@@ -6,7 +6,7 @@ To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and contin
 
 ## The site (built on `revamp`)
 
-The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `main` on 30 November (pull request 1, `954f690`) and Vercel deployed it: **it is live at riyanmaknojia.com**. Newer work is on `revamp` and not pushed.
+The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `main` on 30 November (pull request 1, `954f690`) and Vercel deployed it: **it is live at riyanmaknojia.com**. Newer work is on `revamp`, pushed on 30 November for a preview and not merged.
 
 **Look at it:** `git switch revamp && npm install && npm run build && npm start`, then open `http://localhost:3000`.
 
@@ -72,7 +72,7 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 ## Where we are
 
 - **Phase:** launched. The site is live; the next features are being chosen.
-- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, not pushed. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
+- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the purple cursor and the entrance; pushed at `ab268cd`, preview https://personal-website-8rgeplbo2-riyanmaks-projects.vercel.app (Vercel sign-in). Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
 - **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.
 - **Asked for next** (30 November): interests on the site (videogames, anime, food and more, with ideas from Claude) and a music section showing what Riyan is listening to, on repeat and this month. Riyan uses Apple Music.
 
@@ -97,8 +97,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 ## What to do next
 
 1. **Live now and needing attention:** the live site still shows five "Placeholder" frames in Off duty until `revamp` is merged; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
-2. **Riyan reviews the colours and the work below**, then Claude pushes `revamp` for a preview if asked.
-3. **Built on 30 November, on `revamp`, not pushed. Riyan reviews these next, on a real machine and a real phone:**
+2. **Riyan reviews the colours and the work below on the Vercel preview.** Merge to `main` only when Riyan says so.
+3. **Built on 30 November, on `revamp`. Riyan reviews these next, on a real machine and a real phone:**
    - **Globe** in Off duty, in place of the five empty frames (`stops/offduty.ts`; coastlines from Natural Earth 1:110m, public domain). It travels `JOURNEY` in `content.ts`: Mumbai (originally from), Austin (Riyan's city), then Dallas (lives there now), an arc growing to each. Riyan: "it starts in mumbai then austin then dallas and make it slow", so the stop is deliberately long (`length: 7.5`). A longer hop gets more of the scroll (`schedule` in `offduty.ts`), and the camera eases latitude and longitude on their own because riding the arc over the pole spun the globe. Trips are not on it yet; after adding any, check the zoom, which stays close once it has zoomed in on Texas.
    - **Purple cursor** (`eraser.ts`, drawn by `renderer.ts`): erases what it passes over, stays purple on every colour, mouse only, off under reduced motion. It replaced the Infinity bending Riyan first asked for and then moved on from.
    - **Entrance** (`entrance.ts`, `components/schematic/Entrance.tsx`, the boot script in `layout.tsx`): a figure on a tall chair in a hall, "ようこそ、私の世界へ", then it breaks like glass. An original drawing in homage to Aizen's throne scene, not the character or the manga art. About 6.7 s, **once per tab** (`sessionStorage` key `sch-entrance`, written by the boot script, so a skipped or timed-out entrance counts too; open a new tab to see it again). Any click, key or scroll ends it, and a key that would scroll only skips. Phones show the full name in the top bar while it plays; the role line only appears after it. Never with reduced motion, without WebGL or JavaScript, or for a link to a section. If the 3D has not started within 1.8 s the page is shown instead (on a throttled slow phone it starts at 3.9 s, so those visitors skip it; good 4G starts at 0.9 s).
