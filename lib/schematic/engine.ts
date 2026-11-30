@@ -1,10 +1,12 @@
 // One frame of the page: where the scroll is, what colour the background is, and what gets drawn.
 // Ported from the frame function in design/prototypes/schematic.html. Scrolling itself belongs to Lenis.
 
+import { createCards } from './cards'
 import { $, $$, docTop } from './dom'
 import { HUB_D, HUB_R, createHub } from './hub'
 import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
+import { deckWires, type Entry } from './wires'
 
 export interface EngineOptions { reduce: boolean; fine: boolean }
 export interface Engine { frame(t: number): void; measure(): void; destroy(): void }
@@ -24,6 +26,10 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
   const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
   const hub = createHub()
+  const deckTitle = $('#skills .fxw')
+  // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
+  const cards = motion ? createCards(deckSec) : null
+  const nextIn: Entry = { x: 0, y: 0, a: 0 }
 
   const colors = { line: BLACK, accent: BLACK, deep: BLACK }
   const readColors = () => {
@@ -40,7 +46,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const onLeave = () => { mouse.on = false }
 
   let W = 1, H = 1, phone = false, T = 0, last = 0, sv = 0, lastY = scrollY, settled = !motion, barColour = ''
-  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true
+  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, titleKey = ''
 
   function measure() {
     W = root.clientWidth
@@ -57,6 +63,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dLen = Math.max(1, deckSec.offsetHeight - H)
     dBot = dTop + deckSec.offsetHeight
     kTop = docTop(contact)
+    cards?.layout(W, H, phone, dLen)
   }
 
   // The name leaves line by line as the page starts to move.
@@ -66,6 +73,24 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       el.style.transform = `translate3d(0,${(-118 * eInOut(seg(k, i * 0.14, 0.72 + i * 0.28))).toFixed(1)}%,0) scale(1,${stretch.toFixed(3)})`
     })
     heroFoot.style.opacity = (1 - seg(y, 0.03 * H, 0.3 * H)).toFixed(2)
+  }
+
+  // "What I'm good at": an outline that grows through the dive, fills in, and gives way to the cards.
+  function title(y: number, p: number, bg: Rgb, stretch: number, K: number) {
+    const tp = seg(p, 0, 0.22 * K), s = 0.7 + 3.6 * tp ** 2.4, fill = sm(seg(y, dTop - 0.3 * H, dTop + 0.1 * dLen))
+    const key = s.toFixed(3) + (s * stretch).toFixed(3) + fill.toFixed(2) + bg.join()
+    if (tp < 1 && key !== titleKey) {
+      titleKey = key
+      deckTitle.style.transform = `translate3d(0,-50%,0) scale(${s.toFixed(3)},${(s * stretch).toFixed(3)})`
+      deckTitle.style.color = `rgb(${mix(bg, colors.line, fill)})`
+    }
+    deckTitle.style.opacity = (1 - seg(tp, 0.72, 1)).toFixed(2)
+  }
+
+  function drawDeckWires(y: number, p: number) {
+    if (!cards || y <= dTop - H || y >= kTop) return
+    const off = y < dTop ? dTop - y : y > dTop + dLen ? dTop + dLen - y : 0
+    deckWires(p, off, T, { W, H, phone, ch: cards.height, K: cards.K, flipAt: cards.flipAt, cards: cards.positions() }, nextIn)
   }
 
   function drawHubLayer(u: number, p: number, hubAlpha: number, labelOpacity: number) {
@@ -114,12 +139,15 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (motion && settled) landing(y, stretch)
     const labelOpacity = hubAlpha > 0.01 ? (motion ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
     hubTagBox.style.opacity = labelOpacity.toFixed(2)
+    if (cards) title(y, p, bg, stretch, cards.K)
 
     // draw
     renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
     renderer.begin(colors.line, colors.accent)
     if (hubAlpha > 0.01) drawHubLayer(u, p, hubAlpha, labelOpacity)
     else hub.dial(0)
+    drawDeckWires(y, p)
+    flush(1, renderer)
     renderer.end()
   }
 
@@ -131,7 +159,14 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   root.classList.add('drawn')
   // the CSS intro of the name plays first; after it, scrolling moves the name
   const settleTimer = motion ? window.setTimeout(() => { root.classList.add('settled'); settled = true }, Math.max(0, 1500 - performance.now())) : 0
-  window.__sch = { ready: false, stops: [], stopY: () => -1, deckY: p => dTop + p * dLen, cards: () => [], frameMs: [] }
+  window.__sch = {
+    ready: false,
+    stops: [],
+    stopY: () => -1,
+    deckY: p => dTop + p * dLen,
+    cards: () => (cards ? cards.positions().map((at, i) => ({ ...at, flipped: cards.flipped(i) })) : []),
+    frameMs: [],
+  }
 
   return {
     frame,
@@ -149,6 +184,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       root.classList.remove('drawn', 'settled')
       lines.forEach(el => { el.style.transform = '' })
       heroFoot.style.opacity = ''
+      cards?.destroy()
+      deckTitle.removeAttribute('style')
       delete window.__sch
     },
   }

@@ -35,6 +35,7 @@ const target = (page, name) => page.evaluate(n => {
   if (n === 'landing') return 0
   if (n === 'dive') return H * 1.4
   if (n === 'cards') return window.__sch.deckY(0.9)
+  if (n.startsWith('deck:')) return window.__sch.deckY(Number(n.slice(5)))
   if (n === 'contact') return document.documentElement.scrollHeight
   const [id, q] = n.split(':')
   return window.__sch.stopY(id, Number(q))
