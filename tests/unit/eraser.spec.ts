@@ -29,3 +29,23 @@ test('the cursor erases what lies under it, in purple whatever the page colour',
 test('with no cursor nothing is cut', () => {
   expect(frame(0)).toHaveLength(3)
 })
+
+function wire(x1: number, y1: number, x2: number, y2: number, dashed: boolean, mx: number, my: number) {
+  const r = createRenderer()
+  r.setLens(mx, my, 1)
+  r.begin([255, 255, 255], [255, 36, 64])
+  r.segment(x1, y1, x2, y2, 1, dashed, false, 1)
+  r.end()
+  return drawn(r).filter(isLine)
+}
+
+test('a long diagonal wire passing well away from the cursor is left whole', () => {
+  expect(wire(0, 0, 1000, 800, true, 800, 100)).toHaveLength(1)
+})
+
+test('a dashed wire keeps its pattern where it is cut', () => {
+  const pieces = wire(0, MY, 1000, MY, true, MX, MY)
+  expect(pieces.length).toBeGreaterThan(1)
+  // the shader restarts its 8 px dash cycle on every piece, so each piece has to begin on a cycle boundary
+  expect(pieces.filter(p => p.ends[0] % 8 !== 0)).toEqual([])
+})

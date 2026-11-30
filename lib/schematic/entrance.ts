@@ -6,8 +6,6 @@ import { L, RAD, TAU, discard, flush, glint, lerp, setCam, setLight, span, type 
 import type { Renderer, Rgb } from './renderer'
 
 export const ENTRANCE = { words: 3.1, leave: 5.9, end: 6.7 }
-/** The sessionStorage key that stops it playing twice in a visit. The boot script in app/layout.tsx reads it. */
-export const SEEN = 'sch-entrance'
 const DRAW = 0.45 // seconds a stroke takes to draw
 
 interface Stroke { a: Vec3; b: Vec3; from: number; alpha: number; accent: number }
@@ -234,7 +232,6 @@ export function drawEntrance(t: number, W: number, H: number) {
 export function createEntrance() {
   const root = document.documentElement
   if (!root.classList.contains('entrance')) return null
-  try { sessionStorage.setItem(SEEN, 'seen') } catch { /* storage refused: it may play again */ }
   const events = ['pointerdown', 'keydown', 'click'] as const
   const stopListening = () => events.forEach(type => window.removeEventListener(type, finish))
   function finish() {

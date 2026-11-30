@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Archivo, Martian_Mono } from "next/font/google";
 import { SITE } from "@/lib/schematic/content";
-import { SEEN } from "@/lib/schematic/entrance";
+
+// The sessionStorage key that stops the entrance playing twice in a tab.
+const SEEN = "sch-entrance";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
@@ -51,10 +53,11 @@ const personJsonLd = {
 // Runs before first paint: picks the accent for this load and, if motion is allowed and the graphics card can draw
 // (not a software fallback), switches on the pinned layout, sized by the visible height (phone toolbars make it
 // shorter than 100vh) so a reload or shared link lands where it will stay. A string, so it need not wait for React.
-// A first visit that arrives at the top of the page also gets the entrance. Until the 3D starts drawing it (when
-// lib/schematic/entrance.ts takes over), a click, key or scroll, or 1.8 s without it, shows the page instead: the
-// cover must never become a loader that people wait on.
-const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(!location.hash&&!sessionStorage.getItem('${SEEN}')){d.classList.add('entrance');var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,1800);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
+// A first visit to the top of the home page also gets the entrance. It counts as seen right here, however it ends.
+// Until the 3D starts drawing it (when lib/schematic/entrance.ts takes over), a click, key or scroll, or 1.8 s
+// without it, shows the page instead: the cover must never become a loader that people wait on. A key that would
+// scroll only skips: its keydown listener is registered first, while the class is still there to be seen.
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(location.pathname==='/'&&!location.hash&&!sessionStorage.getItem('${SEEN}')){sessionStorage.setItem('${SEEN}','seen');d.classList.add('entrance');addEventListener('keydown',function(e){if(d.classList.contains('entrance')&&/^( |PageDown|ArrowDown|End)$/.test(e.key))e.preventDefault()});var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,1800);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
 
 export default function RootLayout({
   children,

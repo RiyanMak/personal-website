@@ -165,9 +165,13 @@ export function createRenderer(): Renderer {
         put(x1, y1, x2, y2, rgb, alpha, half, LINE, dash)
         return
       }
-      const n = Math.min(120, Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 6)))
+      const length = Math.hypot(x2 - x1, y2 - y1) || 1
+      // a dashed line is cut only between its 8 px cycles, because the shader restarts the pattern on every piece
+      const step = dashed ? 8 * Math.max(1, Math.ceil(length / 960)) : Math.max(6, length / 120)
+      const n = Math.max(1, Math.ceil(length / step - 1e-6))
       for (let i = 0; i < n; i++) {
-        const ax = x1 + ((x2 - x1) * i) / n, ay = y1 + ((y2 - y1) * i) / n, bx = x1 + ((x2 - x1) * (i + 1)) / n, by = y1 + ((y2 - y1) * (i + 1)) / n
+        const from = (i * step) / length, to = Math.min(1, ((i + 1) * step) / length)
+        const ax = x1 + (x2 - x1) * from, ay = y1 + (y2 - y1) * from, bx = x1 + (x2 - x1) * to, by = y1 + (y2 - y1) * to
         const gap = eraser.clearance((ax + bx) / 2, (ay + by) / 2)
         if (gap < 0) continue
         const torn = gap < ERASER.edge // the torn edge glows purple

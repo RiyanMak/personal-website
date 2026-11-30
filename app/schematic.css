@@ -161,6 +161,9 @@ html:not(.live) .agents li { color: var(--line); }
 @media (max-width: 720px) {
   .mark .full, .bar nav .wide { display: none; }
   .mark .short { display: inline; }
+  /* during the entrance the bar is the only thing that says whose page this is, so it says it in full */
+  html.entrance .mark .full { display: inline; }
+  html.entrance .mark .short { display: none; }
   .bar { gap: 10px; }
   .bar nav { gap: 11px; }
   .bar nav a { font-size: 12.5px; }

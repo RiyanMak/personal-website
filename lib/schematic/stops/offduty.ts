@@ -1,7 +1,7 @@
 // Stop 07: Off duty. A globe drawn in the page's own lines, travelling Riyan's journey (JOURNEY in ../content.ts):
 // it faces each place in turn while an arc grows to it. Coastlines come from Natural Earth (see coastline.ts).
 import { JOURNEY, type Place } from '../content'
-import { L, RAD, TAU, Y0, clamp, eInOut, eye, glint, lerp, live, mkPath, pulse, ring, span, type Vec3 } from '../kit'
+import { L, RAD, TAU, Y0, clamp, eInOut, eye, glint, lerp, live, mkPath, pulse, ring, sm, span, type Vec3 } from '../kit'
 import { COASTLINE } from './coastline'
 import type { SceneDef, Tag } from './types'
 
@@ -73,9 +73,11 @@ function drawEdge(alpha: number) {
   }
 }
 
+const angle = (a: Vec3, b: Vec3) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1))
+
 // A great-circle arc from a to b, lifted off the surface, as unit directions and their heights.
 function arc(a: Vec3, b: Vec3) {
-  const omega = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1))
+  const omega = angle(a, b)
   const lift = 0.06 + 0.22 * (omega / Math.PI)
   return Array.from({ length: ARC_STEPS + 1 }, (_, i) => {
     const s = i / ARC_STEPS
@@ -88,32 +90,41 @@ function arc(a: Vec3, b: Vec3) {
 
 export interface GlobeScene extends SceneDef { centre: Vec3 }
 
-// when each leg of the journey is flown; the globe rests between them
-const LEGS: [number, number][] = [[0.14, 0.42], [0.52, 0.68]]
+// when each leg of the journey is flown: a longer hop gets more of the scroll, and the globe rests between them
+const FIRST = 0.1, LAST = 0.72
+function schedule(spots: Vec3[]): [number, number][] {
+  const weights = spots.slice(1).map((spot, i) => 30 * RAD + angle(spots[i], spot))
+  const rest = Math.min(0.07, 0.2 / weights.length)
+  const sum = (list: number[]) => list.reduce((total, weight) => total + weight, 0)
+  const perWeight = (LAST - FIRST - rest * (weights.length - 1)) / sum(weights)
+  return weights.map((weight, i) => {
+    const from = FIRST + i * rest + sum(weights.slice(0, i)) * perWeight
+    return [from, from + weight * perWeight]
+  })
+}
 
 export function createOffDuty(journey: Place[]): GlobeScene {
   const spots = journey.map(place => unit(place.lat, place.lon))
-  const legs = journey.slice(1).map((_, i) => LEGS[i] ?? LEGS[LEGS.length - 1])
+  const legs = schedule(spots)
   const arcs = legs.map((_, i) => arc(spots[i], spots[i + 1]))
   // places that share a patch of screen: zoom in on them and part their labels
-  const near = spots.map((spot, i) => i > 0 && Math.acos(clamp(spots[i - 1][0] * spot[0] + spots[i - 1][1] * spot[1] + spots[i - 1][2] * spot[2], -1, 1)) < NEAR)
+  const near = spots.map((spot, i) => i > 0 && angle(spots[i - 1], spot) < NEAR)
   const above = '-180%'
   const tags: Tag[] = journey.map((place, i) => ({
     id: `P${i}`, t: place.name, at: [0, 0, 0] as Vec3,
     ...(near[i + 1] ? { ax: '-100%', ay: '60%' } : near[i] ? { ax: '0%', ay: above } : { ay: above }),
   }))
 
-  // where the traveller is: resting on a place, or somewhere along the arc between two
-  function viewAt(q: number): { lat: number; lon: number } {
-    let u: Vec3 = spots[0]
-    legs.forEach(([from, to], i) => {
-      const k = eInOut(span(q, from, to))
-      if (k <= 0) return
-      const x = k * ARC_STEPS, j = Math.min(ARC_STEPS - 1, Math.floor(x)), a = arcs[i][j].u, b = arcs[i][j + 1].u, f = x - j
-      u = [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]
-    })
-    const length = Math.hypot(...u) || 1
-    return { lat: Math.asin(clamp(u[1] / length, -1, 1)) / RAD, lon: Math.atan2(u[0], u[2]) / RAD }
+  // Where the camera looks. It does not ride the arc, which passes near the pole and would spin the globe: latitude
+  // and longitude ease on their own, the shorter way round, leaning north on a long hop to keep the arc in sight.
+  function viewAt(q: number): View {
+    return legs.reduce<View>((view, [from, to], i) => {
+      const k = sm(span(q, from, to))
+      if (k <= 0) return view
+      const a = journey[i], b = journey[i + 1], round = ((b.lon - a.lon + 540) % 360) - 180
+      const lean = (25 * Math.sin(Math.PI * k) * angle(spots[i], spots[i + 1])) / Math.PI
+      return { lat: lerp(a.lat, b.lat, k) + lean, lon: a.lon + round * k }
+    }, journey[0])
   }
 
   const closeness = (q: number) => legs.reduce((most, [from, to], i) => (near[i + 1] ? Math.max(most, span(q, from - 0.04, to)) : most), 0)
@@ -158,7 +169,7 @@ export function createOffDuty(journey: Place[]): GlobeScene {
 
       const done: Record<string, number> = {}
       legs.forEach(([from, to], i) => {
-        const progress = eInOut(span(q, from, to))
+        const progress = sm(span(q, from, to))
         if (progress > 0) drawArc(i, progress, t)
       })
 

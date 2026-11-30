@@ -6,7 +6,11 @@ export function createEraser() {
   const pointer = { x: 0, y: 0, k: 0 }
   const trail: { x: number; y: number; age: number }[] = []
 
-  const inside = (p: { x: number; y: number }, minX: number, minY: number, maxX: number, maxY: number) => p.x > minX && p.x < maxX && p.y > minY && p.y < maxY
+  const distance = (p: { x: number; y: number }, ax: number, ay: number, bx: number, by: number) => {
+    const dx = bx - ax, dy = by - ay, squared = dx * dx + dy * dy
+    const k = squared ? Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / squared)) : 0
+    return Math.hypot(p.x - ax - dx * k, p.y - ay - dy * k)
+  }
 
   return {
     pointer,
@@ -25,8 +29,7 @@ export function createEraser() {
     /** Whether a line from (ax, ay) to (bx, by) could be touched at all. */
     near(ax: number, ay: number, bx: number, by: number) {
       const reach = ERASER.hole + 10
-      const minX = Math.min(ax, bx) - reach, maxX = Math.max(ax, bx) + reach, minY = Math.min(ay, by) - reach, maxY = Math.max(ay, by) + reach
-      return (pointer.k > 0.05 && inside(pointer, minX, minY, maxX, maxY)) || trail.some(p => inside(p, minX, minY, maxX, maxY))
+      return (pointer.k > 0.05 && distance(pointer, ax, ay, bx, by) < reach) || trail.some(p => distance(p, ax, ay, bx, by) < reach)
     },
     /** Distance from the edge of what is erased: negative means this point is gone. */
     clearance(x: number, y: number) {
