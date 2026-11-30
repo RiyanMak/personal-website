@@ -3,6 +3,7 @@
 
 import { createCards } from './cards'
 import { $, $$, docTop } from './dom'
+import { createEntrance } from './entrance'
 import { HUB_D, HUB_R, createHub } from './hub'
 import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
@@ -41,6 +42,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const cards = motion ? createCards(deckSec) : null
   const nextIn: Entry = { x: 0, y: 0, a: 0 }
   const stops = createStops(SCENES)
+  const entrance = createEntrance()
   const view: View = { W: 1, H: 1, phone: false, motion, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }
 
   const colors = { line: BLACK, accent: BLACK, deep: BLACK }
@@ -155,8 +157,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   }
 
   function frame(t: number) {
-    const dt = clamp(t - last, 0.001, 0.05)
+    const elapsed = t - last
+    const dt = clamp(elapsed, 0.001, 0.05)
     last = t
+    // the entrance has the screen to itself; the page's own clock, and the model growing in, wait for it
+    if (entrance?.frame(clamp(elapsed, 0, 0.25), W, H, renderer, colors.line, colors.accent)) return
     if (motion) T += dt
     const y = scrollY
     sv = lerp(sv, (y - lastY) / dt, 1 - Math.exp(-dt * 10))
@@ -250,6 +255,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     },
     destroy() {
       alive = false
+      entrance?.destroy()
       window.clearTimeout(settleTimer)
       window.removeEventListener('pointermove', onMove)
       root.removeEventListener('pointerleave', onLeave)

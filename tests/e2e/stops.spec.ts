@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 test('CareRelay plays: caption, legend, labels and drawing follow the scroll', async ({ page }) => {
   const errors = watchErrors(page)

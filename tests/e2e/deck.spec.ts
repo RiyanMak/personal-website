@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { type Page } from '@playwright/test'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 async function atDeck(page: Page, p: number) {
   await page.evaluate(progress => scrollTo(0, window.__sch!.deckY(progress)), p)

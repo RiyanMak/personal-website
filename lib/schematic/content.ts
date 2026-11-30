@@ -26,6 +26,9 @@ export const SITE = {
   roleRest: 'building across AI Agents, Full Stack and Architecting Solutions.',
 } as const
 
+// What the entrance says (lib/schematic/entrance.ts draws the scene behind it).
+export const WELCOME = { ja: 'ようこそ、私の世界へ', romaji: 'Yōkoso, watashi no sekai e.', en: 'Welcome to my world.' } as const
+
 /** `icon` is the inner markup of a 24×24 SVG. */
 export const CARDS: { title: string; icon: string; items: string[] }[] = [
   {

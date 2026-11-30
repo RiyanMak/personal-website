@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
+import { expect, test } from './helpers'
 
 // The Text tier: everything must read with no JavaScript, and so with no 3D.
 test.describe('without JavaScript', () => {

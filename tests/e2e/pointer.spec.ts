@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 // The middle of the landing model, where its seven spokes meet.
 const CORE = { x: 892, y: 544 }

@@ -1,7 +1,6 @@
 import { gzipSync } from 'node:zlib'
-import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 const initialScripts = (html: string) =>
   [...html.matchAll(/<script[^>]*\ssrc="([^"]+\.js)"[^>]*>/g)].filter(m => !/noModule/i.test(m[0])).map(m => m[1])

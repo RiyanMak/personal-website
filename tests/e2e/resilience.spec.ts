@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 const bsg = STOPS.find(stop => stop.id === 'bsg')!
 const BSG_HALF = bsg.steps[4] // the caption showing half way through BSG

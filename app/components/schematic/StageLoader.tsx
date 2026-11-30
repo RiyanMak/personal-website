@@ -8,6 +8,8 @@ import { Component, useEffect, useState, type ComponentType, type ReactNode } fr
 const fallBack = (error: unknown) => {
   console.warn('The 3D stage could not start; showing the page without it.', error)
   const root = document.documentElement
+  root.classList.remove('entrance') // never leave the page covered
+  delete root.dataset.entrance
   if (!root.classList.contains('live')) return
   const middle = innerHeight / 2
   const reading = [...document.querySelectorAll('main > section')].find(section => {
