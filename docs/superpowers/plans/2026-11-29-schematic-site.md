@@ -320,3 +320,48 @@ Judged by eye against the version without it.
 - [ ] Failing test: a dot at the focus distance has `blur` 0; one at twice the distance has `blur` above 0.
 - [ ] Implement: a blurred dot grows up to 3× and fades in proportion, with a soft edge in its shader. `?flat=1` turns it off.
 - [ ] Take paired screenshots for Riyan. Keep it only if Riyan says so. Commit: `feat: soft focus on points`.
+
+---
+
+## Decisions made while building
+
+Copied from the build ledger. Each says what was decided, why, and what it costs if wrong. "T3" means Task 3.
+
+- Ruling: branch is `revamp`, not `revamp/2026-11-29` — Riyan named it — none.
+- Ruling: keep the plan's "All projects" link although HerHope is deferred — without it /projects has no way in from the home page — one line to delete.
+- Ruling: kit also exports glint2(x,y,r), light(x,z), far(), torch (read-only) — needed for a faithful port — none.
+- Ruling: kit setTorch is setTorch(mx: number|null, my?: number) — plan's notation was ambiguous — none.
+- Ruling: deckWires(p, off, t, geometry, next) — same behaviour, complete inputs — none.
+- Ruling: do it in T5 (hub) and T7 (stops) — plan's own constraint — none.
+- Task 2: Ruling: name and role line rise with a CSS animation at first paint instead of waiting for `.ready` — the prototype hid the name until its script ran, which the real site would delay by ~290 kB — if wrong, the intro timing differs slightly.
+- Task 2: Ruling: added aria-label to the top-left mark (it had no accessible name on phones); hid .fig, #copy and .accents where they cannot work — cheap, no visual change when JS runs.
+- Task 2: Ruling: no @theme tokens added to Tailwind; the plan did not call for them and nothing uses them — the proposal mentioned them.
+- Task 2: Note: home-text test was not watched failing before implementation; verified afterwards by removing STOPS.map (it failed), then restored.
+- Task 2: Finding (pre-existing, not fixed): /projects holds 1215px in a 900px window and cannot scroll; no favicon (404 on /favicon.ico).
+- Task 5: Ruling: window.__sch type lives in global.d.ts — next build type-checks tests, which reference it before the engine exists — none.
+- Task 5: Ruling: hub labels are server-rendered links (the prototype injected them by script); hidden until the model is drawn — avoids invisible focus targets — none.
+- Task 5: Ruling: added lib/schematic/dom.ts (place, $, docTop) shared by stage modules — not in the plan's file list — none.
+- Task 5: Note: Stage already re-measures on canvas size change; Task 9 adds the 90px threshold and its test.
+- Task 6: Ruling: renderer rewritten as one instanced quad shader with normal blending (plan: 8 additive LineSegments2 batches) — additive blending washed the accent to near white where sparks crossed wires; needs per-primitive alpha that LineMaterial lacks — Sink unchanged; CAPACITY/primitive() replace SEGMENT_CAPACITY/batch(); T7 capacity check is per frame; T11 adds its blur to this shader.
+- Task 6: Ruling: card timeline in lib/schematic/cards.ts rather than engine.ts — file size — none.
+- Task 6: Note: deep-colour test passed before this task (behaviour shipped in T5); proved it can fail by removing linear/legacy from the canvas (got 162,69,59 vs 92,15,11).
+- Task 7: Ruling: kit.flush joins collinear overlapping segments per bucket — the canvas painted a bucket as one path; without it shared wire trunks looked bolder — a few ms of CPU if wrong.
+- Task 7: Ruling: stop runtime in lib/schematic/stop-runtime.ts (plan: engine.ts) — file size — none.
+- Task 7: Ruling: ink-bar test uses a 240px window — on normal windows the 78vh contact block never reaches the bar, same as the prototype; the plan assumed it would — none.
+- Task 7: Note: "a broken scene is switched off" is implemented but has no test (it would need a test-only hook).
+- Task 8: Ruling: stop unit test requires >20 primitives only for q>0 — Leading draws nothing until q=0.05, as the prototype does.
+- Task 8: Ruling: label avoid-boxes subtract the reveal transform — measuring mid-reveal made label visibility depend on timing; differs from the prototype in one place (YOLO "Question" label now shows; 11px clear of text).
+- Task 10: Ruling: kept a short fade-free rise on the role line and added failIfMajorPerformanceCaveat after Lighthouse showed LCP 4.1 s — forced software rendering still scores 68 (Chrome accepts the probe); detecting software renderers by name left to Riyan.
+- Final: fixed fallback loses the reader's place — "stays on the section" and "shared link ... fails to download" RED→GREEN, suite 57/57
+- Final: fixed phone toolbar reload lands on wrong caption — "browser toolbar ... reloads to the same caption" RED→GREEN, suite 57/57
+- Final: fixed faded landing links stay in tab order — "leave the tab order" RED→GREEN, suite 57/57
+- Final: fixed (re-graded from minor: leaves pinned empty sections) refused context keeps pinned layout — "refused after the layout was pinned" RED→GREEN, suite 57/57
+- Final: minor (deferred): in-page links never update the URL, so Back leaves the site
+- Final: minor (deferred): captions hidden while the 3D downloads
+- Final: minor (deferred): tablets get the desktop tier (plan said touch gets the lighter one)
+- Final: minor (deferred): --vh stays set after fallback, so text-page hero ignores rotation
+- Final: Ruling: no re-creation of the 3D after a lost context returns — the spec falls back to text — the visitor must reload.
+- Final: Ruling: errors in hub/deck/join drawing are not isolated like stops — no input found that triggers one — if one did, the canvas would stop updating while text stays.
+- Final: Ruling: 90px toolbar threshold, sync WebGL probe in <head>, and Lenis mid-glide on resize stand as in the prototype/plan — cosmetic or theoretical.
+- Final: Ruling: no deep-colour panel behind cards when JS runs without WebGL — cosmetic.
+- Task 11: not started — optional and judged by Riyan; offered.
