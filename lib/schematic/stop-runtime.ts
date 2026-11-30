@@ -77,9 +77,10 @@ function updateText(s: StopState, view: View, q: number, opacity: number) {
   s.tagBox.style.opacity = opacity.toFixed(2)
   if (opacity <= 0.01) return
   for (const { li, tag } of s.tags) {
-    const at = (tag.from ?? 0) > q ? null : project(...tag.at) // a label for something drawn later waits for it
+    const at = tag.hidden || (tag.from ?? 0) > q ? null : project(...tag.at) // not drawn yet, or out of sight
     if (!at) { li.style.opacity = '0'; continue }
-    const x = at.x, y = at.y, depth = at.z, ly = y - s.off, x0 = tag.ax ? x - 170 : x - 70, x1 = tag.ax ? x : x + 70
+    // the room a label takes beside its point: to the right when anchored by its left edge, to the left by its right
+    const x = at.x, y = at.y, depth = at.z, ly = y - s.off, x0 = tag.ax === '0%' ? x : tag.ax ? x - 170 : x - 70, x1 = tag.ax === '0%' ? x + 170 : tag.ax ? x : x + 70
     const clear = x > 30 && x < view.W - 30 && y > 70 && y < view.H - 20 && !s.avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])
     li.style.opacity = (clear ? clamp(0.35 + clamp(1.4 - (depth / far()) * 1.6) * light(tag.at[0], tag.at[2])) : 0).toFixed(2)
     place(li, x, ly, tag.ax ?? '-50%', tag.ay ?? '-100%')
@@ -87,11 +88,27 @@ function updateText(s: StopState, view: View, q: number, opacity: number) {
   }
 }
 
+/** Points the camera at a stop's scene for scroll position q at t seconds; `shift` rides it up or down the screen. */
+export function poseCamera(def: SceneDef, q: number, view: View, t: number, shift: number) {
+  const { W, H, phone, motion, par } = view
+  const c = def.camera(motion ? q : 0.5, phone)
+  setCam(
+    c.x, c.y ?? 0.45, c.z,
+    c.az * RAD + (motion ? Math.sin(t * 0.3) * 1.4 * RAD : 0) + par.x * 0.05,
+    c.el * RAD - par.y * 0.03,
+    c.dist * (motion ? 1 : 1.45),
+    W * (c.cx ?? (phone ? 0.5 : 0.53)),
+    H * (c.cy ?? (phone ? 0.6 : 0.58)) + shift,
+    true, // upright: a node's stem and the wire that leaves it make one straight line
+  )
+  setLight(c.lx ?? c.x + 0.4, c.lz ?? c.z, motion ? c.lr2 ?? 40 : 400, 0.2)
+}
+
 export function createStops(scenes: SceneDef[]) {
   const stops = scenes.map(mount).filter((s): s is StopState => s !== null)
 
   function drawOne(s: StopState, i: number, y: number, t: number, view: View, sink: Sink) {
-    const { W, H, phone, motion, par, mouse } = view
+    const { H, motion, mouse } = view
     const def = s.def, off = y < s.top ? s.top - y : y > s.top + s.len ? s.top + s.len - y : 0
     s.vis = false
     s.q = clamp((y - s.top) / s.len)
@@ -107,16 +124,7 @@ export function createStops(scenes: SceneDef[]) {
       return
     }
     try {
-      const c = def.camera(motion ? s.q : 0.5, phone)
-      setCam(
-        c.x, c.y ?? 0.45, c.z,
-        c.az * RAD + (motion ? Math.sin(t * 0.3) * 1.4 * RAD : 0) + par.x * 0.05,
-        c.el * RAD - par.y * 0.03,
-        c.dist * (motion ? 1 : 1.45),
-        W * (c.cx ?? (phone ? 0.5 : 0.53)),
-        H * (c.cy ?? (phone ? 0.6 : 0.58)) + (motion && !fadeIn ? off : 0),
-      )
-      setLight(c.lx ?? c.x + 0.4, c.lz ?? c.z, motion ? c.lr2 ?? 40 : 400, 0.2)
+      poseCamera(def, s.q, view, t, motion && !fadeIn ? off : 0)
       if (mouse.on) setTorch(mouse.x, mouse.y)
       for (let k = 0; k < s.dots.length; k += 2) dot(s.dots[k], 0, s.dots[k + 1], 0.5)
       s.done = def.draw(motion ? s.q : 1, t)

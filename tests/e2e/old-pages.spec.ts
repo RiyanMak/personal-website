@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './helpers'
 
 // The redesign replaces the home page only. These pages and files must keep working and looking as they did.
 for (const path of ['/projects', '/skills'])

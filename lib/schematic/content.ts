@@ -26,6 +26,9 @@ export const SITE = {
   roleRest: 'building across AI Agents, Full Stack and Architecting Solutions.',
 } as const
 
+// What the entrance says (lib/schematic/entrance.ts draws the scene behind it).
+export const WELCOME = { ja: 'ようこそ、私の世界へ', romaji: 'Yōkoso, watashi no sekai e.', en: 'Welcome to my world.' } as const
+
 /** `icon` is the inner markup of a 24×24 SVG. */
 export const CARDS: { title: string; icon: string; items: string[] }[] = [
   {
@@ -48,6 +51,17 @@ export const CARDS: { title: string; icon: string; items: string[] }[] = [
     icon: '<path d="M12 3l7 17-7-4.5L5 20z"/>',
     items: ['RiverHacks committee chair', 'Fifteen officers led', 'ACM UTD', 'Three hackathon podiums', 'An eye for the small fixes'],
   },
+]
+
+export interface Place { name: string; lat: number; lon: number; caption: string }
+
+// The Off duty globe travels these in order, drawing an arc from each to the next.
+// Riyan, 30 November: "it starts in mumbai then austin then dallas".
+// TODO(content): trips, at city level only, once Riyan lists them.
+export const JOURNEY: Place[] = [
+  { name: 'Mumbai', lat: 19.08, lon: 72.88, caption: 'Mumbai, India is where I’m originally from.' },
+  { name: 'Austin', lat: 30.27, lon: -97.74, caption: 'Austin, Texas is my city.' },
+  { name: 'Dallas', lat: 32.78, lon: -96.8, caption: 'Dallas is where I live now, studying at UT Dallas.' },
 ]
 
 export const STOPS: StopCopy[] = [
@@ -167,19 +181,17 @@ export const STOPS: StopCopy[] = [
     legend: ['CareRelay', 'Ares', 'HeadAI'],
   },
   {
-    // TODO(content): Riyan's photos, songs and named spots. The five frames are drawn empty until they arrive.
+    // TODO(content): Riyan's photos, songs and named spots.
     id: 'offduty',
     name: 'Off duty',
-    length: 2.6,
+    length: 7.5, // long on purpose: the journey is not to be rushed
     lede: 'Outside code: friends, music, matcha, coffee, food and trips.',
-    meta: 'Five empty frames, waiting for the photos and songs. Placeholder until I add them.',
+    meta: 'From Mumbai to Austin to Dallas. Trips go on the globe next.',
     steps: [
+      ...JOURNEY.map(place => place.caption),
       'Friends come first.',
-      'Music, Indian music most of all. A song will go here.',
-      'Matcha and coffee. I like trying new places.',
-      'Food, the same way: new places to try.',
-      'Trips. Photos from travelling will hang here.',
-      'Every frame is a placeholder for now.',
+      'Music, Indian music most of all.',
+      'Matcha, coffee and food: I like trying new places.',
     ],
   },
 ]

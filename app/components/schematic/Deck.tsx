@@ -23,15 +23,21 @@ function backSvg(): string {
 }
 
 const BACK = backSvg()
-const two = (n: number) => String(n).padStart(2, '0')
 
 export default function Deck() {
   return (
     <section className="deck-sec" id="skills" aria-labelledby="skills-h">
       <div className="deck-pin">
-        <h2 className="deck-title" id="skills-h" tabIndex={-1}><span className="fxw">What I’m good at</span></h2>
+        <div className="deck-head">
+          <h2 className="deck-title" id="skills-h" tabIndex={-1}><span className="l1">What I’m</span> <span className="l2">good at</span></h2>
+          {/* The four hands, named and drawn small. The cards below say the same, so this is decoration to a reader. */}
+          <div className="deck-aside" aria-hidden="true">
+            <p className="label">{CARDS.map(card => card.title).join(' · ')}</p>
+            <span className="chips">{CARDS.map(card => <svg key={card.title} viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: card.icon }} />)}</span>
+          </div>
+        </div>
         <div className="deck">
-          {CARDS.map((card, i) => (
+          {CARDS.map(card => (
             <article className="pcard" key={card.title}>
               <div className="inner">
                 {/* Both SVG strings are constants written in this repo. */}
@@ -42,7 +48,8 @@ export default function Deck() {
                     <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: card.icon }} />
                   </header>
                   <ul>{card.items.map(item => <li key={item}>{item}</li>)}</ul>
-                  <footer className="label"><span>{card.items.length} skills</span><span>{two(i + 1)} / {two(CARDS.length)}</span></footer>
+                  {/* the head again, upside down, as on a playing card */}
+                  <footer aria-hidden="true"><span>{card.title}</span><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: card.icon }} /></footer>
                 </div>
               </div>
             </article>

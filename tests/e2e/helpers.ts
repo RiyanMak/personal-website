@@ -1,4 +1,13 @@
-import type { Page } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
+
+export { expect } from '@playwright/test'
+/** Every spec but the entrance's own arrives as a returning visitor, who is not shown the entrance again. */
+export const test = base.extend({
+  page: async ({ page }, run) => {
+    await page.addInitScript(() => { try { sessionStorage.setItem('sch-entrance', 'seen') } catch { /* a blank frame has no storage */ } })
+    await run(page)
+  },
+})
 
 /** Page and console errors. The site has no favicon, so that one 404 is not counted. */
 export function watchErrors(page: Page) {

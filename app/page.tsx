@@ -1,5 +1,8 @@
+import { Fragment } from 'react'
+import Awards from './components/schematic/Awards'
 import Contact from './components/schematic/Contact'
 import Deck from './components/schematic/Deck'
+import Entrance from './components/schematic/Entrance'
 import Hero from './components/schematic/Hero'
 import StageLoader from './components/schematic/StageLoader'
 import Stop from './components/schematic/Stop'
@@ -11,11 +14,18 @@ export default function Home() {
   return (
     <>
       <TopBar />
+      <Entrance />
       <StageLoader />
       <main>
         <Hero />
         <Deck />
-        {STOPS.map(stop => <Stop key={stop.id} stop={stop} />)}
+        {STOPS.map(stop => (
+          <Fragment key={stop.id}>
+            <Stop stop={stop} />
+            {/* Leading ends on the three hackathon podiums; this is where they are shown. */}
+            {stop.id === 'leading' && <Awards />}
+          </Fragment>
+        ))}
         <Contact />
       </main>
     </>

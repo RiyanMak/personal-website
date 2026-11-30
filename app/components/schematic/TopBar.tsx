@@ -1,5 +1,4 @@
 import { SITE, STOPS } from '@/lib/schematic/content'
-import AccentSwitch from './AccentSwitch'
 
 export default function TopBar() {
   return (
@@ -15,7 +14,6 @@ export default function TopBar() {
         <a href={SITE.resume} target="_blank" rel="noopener">Résumé</a>
         <a href="#contact">Contact</a>
       </nav>
-      <AccentSwitch />
     </header>
   )
 }

@@ -22,10 +22,10 @@ const errors = []
 async function open(url) {
   const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone })
   const page = await context.newPage()
+  await page.addInitScript(() => { Math.random = () => 0 }) // both pages load their first accent, purple
   page.on('pageerror', e => errors.push(`${url} ${e}`))
   await page.goto(url, { waitUntil: 'networkidle' })
   await page.waitForFunction(() => window.__sch?.ready, null, { timeout: 15000 })
-  await page.keyboard.press('1') // both pages on the same accent
   await page.waitForTimeout(2800)
   return page
 }

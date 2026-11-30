@@ -35,19 +35,34 @@ export function setLive(value: boolean) { live = value }
 const NEAR = 0.35
 let W = 1
 let H = 1
-const cam = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, f: 1000, cx: 0, cy: 0, focus: 10, far: 30, lx: 0, lz: 0, lr2: 49, lmin: 0 }
+const cam = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, sx: 1000, sy: 1000, cx: 0, cy: 0, focus: 10, far: 30, lx: 0, lz: 0, lr2: 49, lmin: 0 }
 /** The pointer's pool of light on the floor. Read-only outside this module. */
 export const torch = { on: false, x: 0, z: 0 }
 
 export function setViewport(w: number, h: number) { W = w; H = h }
 
-export function setCam(tx: number, ty: number, tz: number, az: number, el: number, dist: number, cx: number, cy: number) {
-  const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az)
+/**
+ * Orbits the target (tx, ty, tz), which lands on screen at (cx, cy). Tilted down, the camera makes upright lines lean
+ * towards a point under the screen. `upright` shifts the lens instead, as an architect's camera does: the picture plane
+ * stays vertical, so every vertical line in the world is vertical on screen, while the target keeps its place, its size
+ * and its foreshortening.
+ */
+export function setCam(tx: number, ty: number, tz: number, az: number, el: number, dist: number, cx: number, cy: number, upright = false) {
+  const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az), f = (H / 2) / Math.tan(16 * RAD)
   cam.px = tx + dist * sa * ce; cam.py = ty + dist * se; cam.pz = tz + dist * ca * ce
-  cam.fx = -sa * ce; cam.fy = -se; cam.fz = -ca * ce
   cam.rx = ca; cam.ry = 0; cam.rz = -sa
-  cam.ux = -sa * se; cam.uy = ce; cam.uz = -ca * se
-  cam.f = (H / 2) / Math.tan(16 * RAD); cam.cx = cx; cam.cy = cy; cam.focus = dist; cam.far = dist * 2.4 + 6
+  cam.cx = cx
+  if (upright) {
+    cam.fx = -sa; cam.fy = 0; cam.fz = -ca
+    cam.ux = 0; cam.uy = 1; cam.uz = 0
+    cam.sx = f * ce; cam.sy = f * ce * ce; cam.cy = cy - f * se * ce
+  } else {
+    cam.fx = -sa * ce; cam.fy = -se; cam.fz = -ca * ce
+    cam.ux = -sa * se; cam.uy = ce; cam.uz = -ca * se
+    cam.sx = f; cam.sy = f; cam.cy = cy
+  }
+  const depth = upright ? ce : 1 // how far away the target counts as, measured the way this camera measures
+  cam.focus = dist * depth; cam.far = (dist * 2.4 + 6) * depth
 }
 
 /** One light per scene: brightness falls off from (lx, lz). */
@@ -55,15 +70,16 @@ export function setLight(lx: number, lz: number, lr2: number, lmin: number) { ca
 
 export const far = () => cam.far
 export const focus = () => cam.focus
+/** Where the camera is. */
+export const eye = (): Vec3 => [cam.px, cam.py, cam.pz]
 
 const pt = { x: 0, y: 0, z: 0 }
 /** Screen position of a world point, or null if it is behind the camera. The returned object is reused. */
 export function project(x: number, y: number, z: number): typeof pt | null {
   const dx = x - cam.px, dy = y - cam.py, dz = z - cam.pz, vz = dx * cam.fx + dy * cam.fy + dz * cam.fz
   if (vz < NEAR) return null
-  const s = cam.f / vz
-  pt.x = cam.cx + (dx * cam.rx + dy * cam.ry + dz * cam.rz) * s
-  pt.y = cam.cy - (dx * cam.ux + dy * cam.uy + dz * cam.uz) * s
+  pt.x = cam.cx + ((dx * cam.rx + dy * cam.ry + dz * cam.rz) * cam.sx) / vz
+  pt.y = cam.cy - ((dx * cam.ux + dy * cam.uy + dz * cam.uz) * cam.sy) / vz
   pt.z = vz
   return pt
 }
@@ -77,7 +93,7 @@ export function light(x: number, z: number) {
 /** Puts the torch where the ray through screen point (mx, my) meets the floor; null switches it off. */
 export function setTorch(mx: number | null, my = 0) {
   if (mx === null) { torch.on = false; return }
-  const kx = (mx - cam.cx) / cam.f, ky = (cam.cy - my) / cam.f
+  const kx = (mx - cam.cx) / cam.sx, ky = (cam.cy - my) / cam.sy
   const dy = cam.fy + cam.ry * kx + cam.uy * ky
   if (dy > -1e-3) { torch.on = false; return }
   const s = -cam.py / dy
@@ -106,8 +122,7 @@ export function L(ax: number, ay: number, az: number, bx: number, by: number, bz
   if (z1 < NEAR && z2 < NEAR) return
   if (z1 < NEAR) { const k = (NEAR - z1) / (z2 - z1); x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; z1 = NEAR }
   else if (z2 < NEAR) { const k = (NEAR - z2) / (z1 - z2); x2 += (x1 - x2) * k; y2 += (y1 - y2) * k; z2 = NEAR }
-  const s1 = cam.f / z1, s2 = cam.f / z2
-  const X1 = cam.cx + x1 * s1, Y1 = cam.cy - y1 * s1, X2 = cam.cx + x2 * s2, Y2 = cam.cy - y2 * s2
+  const X1 = cam.cx + (x1 * cam.sx) / z1, Y1 = cam.cy - (y1 * cam.sy) / z1, X2 = cam.cx + (x2 * cam.sx) / z2, Y2 = cam.cy - (y2 * cam.sy) / z2
   if ((X1 < -40 && X2 < -40) || (X1 > W + 40 && X2 > W + 40) || (Y1 < -40 && Y2 < -40) || (Y1 > H + 40 && Y2 > H + 40)) return
   const zm = (z1 + z2) / 2
   const wi = clamp(Math.round(1 + Math.log2(cam.focus / zm) * 2.2) + bold, 0, 3) // nearer wires draw thicker

@@ -8,6 +8,7 @@ import {
   InterleavedBufferAttribute, Mesh, ShaderMaterial,
 } from 'three'
 import type { Sink } from './kit'
+import { ERASER, createEraser } from './eraser'
 
 export type Rgb = [number, number, number]
 
@@ -25,6 +26,8 @@ export interface Renderer extends Sink {
   begin(line: Rgb, accent: Rgb): void
   end(): void
   resize(w: number, h: number): void
+  /** The purple cursor at (x, y): from now on, what arrives under it is erased. Strength 0 switches it off. */
+  setLens(x: number, y: number, strength: number): void
   stats(): { count: number; dropped: number }
   primitive(index: number): Primitive
   dispose(): void
@@ -119,6 +122,14 @@ export function createRenderer(): Renderer {
     count++
   }
 
+  const eraser = createEraser()
+  const PURPLE: Rgb = [162, 77, 255] // the torn edges stay purple whatever colour the page loaded in
+  let last = 0
+
+  function point(x: number, y: number, rgb: Rgb, alpha: number, size: number, kind: number) {
+    if (eraser.clearance(x, y) >= 0) put(x, y, x, y, rgb, alpha, size, kind, 0)
+  }
+
   return {
     group,
     background,
@@ -127,12 +138,33 @@ export function createRenderer(): Renderer {
       accent = nextAccent
       count = 0
       dropped = 0
+      const now = performance.now() / 1000
+      const dt = last ? Math.min(0.05, now - last) : 0
+      last = now
+      eraser.step(dt)
     },
     segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha) {
-      put(x1, y1, x2, y2, isAccent ? accent : line, alpha, WIDTHS[widthIndex] / 2, LINE, dashed ? 1 : 0)
+      const rgb = isAccent ? accent : line, half = WIDTHS[widthIndex] / 2, dash = dashed ? 1 : 0
+      if (!eraser.near(x1, y1, x2, y2)) {
+        put(x1, y1, x2, y2, rgb, alpha, half, LINE, dash)
+        return
+      }
+      const length = Math.hypot(x2 - x1, y2 - y1) || 1
+      // a dashed line is cut only between its 8 px cycles, because the shader restarts the pattern on every piece
+      const step = dashed ? 8 * Math.max(1, Math.ceil(length / 960)) : Math.max(6, length / 120)
+      const n = Math.max(1, Math.ceil(length / step - 1e-6))
+      for (let i = 0; i < n; i++) {
+        const from = (i * step) / length, to = Math.min(1, ((i + 1) * step) / length)
+        const ax = x1 + (x2 - x1) * from, ay = y1 + (y2 - y1) * from, bx = x1 + (x2 - x1) * to, by = y1 + (y2 - y1) * to
+        const gap = eraser.clearance((ax + bx) / 2, (ay + by) / 2)
+        if (gap < 0) continue
+        const torn = gap < Math.max(ERASER.edge, step) // the torn edge glows purple, however long the pieces are
+        put(ax, ay, bx, by, torn ? PURPLE : rgb, torn ? Math.max(alpha, 0.6) : alpha, half, LINE, dash)
+      }
     },
-    dot(x, y, size, alpha) { put(x, y, x, y, line, alpha, size / 2, SQUARE, 0) },
-    glint(x, y, radius, alpha) { put(x, y, x, y, accent, alpha, radius, DISC, 0) },
+    dot(x, y, size, alpha) { point(x, y, line, alpha, size / 2, SQUARE) },
+    glint(x, y, radius, alpha) { point(x, y, accent, alpha, radius, DISC) },
+    setLens(x, y, strength) { eraser.move(x, y, strength) },
     end() {
       geometry.instanceCount = count
       mesh.visible = count > 0

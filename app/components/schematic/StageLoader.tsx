@@ -8,6 +8,8 @@ import { Component, useEffect, useState, type ComponentType, type ReactNode } fr
 const fallBack = (error: unknown) => {
   console.warn('The 3D stage could not start; showing the page without it.', error)
   const root = document.documentElement
+  root.classList.remove('entrance') // never leave the page covered
+  delete root.dataset.entrance
   if (!root.classList.contains('live')) return
   const middle = innerHeight / 2
   const reading = [...document.querySelectorAll('main > section')].find(section => {
@@ -30,6 +32,7 @@ export default function StageLoader() {
   const [lost, setLost] = useState(false)
 
   useEffect(() => {
+    document.documentElement.dataset.app = 'ran' // from here on, a script that fails to load is handled by the code
     // a browser that says it could only draw this badly keeps the text page
     if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) {
       if (document.documentElement.classList.contains('live')) fallBack(new Error('no graphics context'))

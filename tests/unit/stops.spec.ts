@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { RAD, discard, flush, setCam, setLight, setViewport } from '../../lib/schematic/kit'
+import { discard, flush, setViewport } from '../../lib/schematic/kit'
 import { CAPACITY } from '../../lib/schematic/renderer'
+import { poseCamera } from '../../lib/schematic/stop-runtime'
 import { SCENES } from '../../lib/schematic/stops'
 
 for (const scene of SCENES) {
@@ -17,9 +18,7 @@ for (const scene of SCENES) {
       setViewport(w, h)
       for (const q of [0, 0.25, 0.5, 0.75, 1]) {
         discard()
-        const c = scene.camera(q, w < 720)
-        setCam(c.x, c.y ?? 0.45, c.z, c.az * RAD, c.el * RAD, c.dist, w * (c.cx ?? 0.53), h * (c.cy ?? 0.58))
-        setLight(c.lx ?? c.x + 0.4, c.lz ?? c.z, c.lr2 ?? 40, 0.2)
+        poseCamera(scene, q, { W: w, H: h, phone: w < 720, motion: true, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }, 0, 0)
         expect(typeof scene.draw(q, 1)).toBe('object')
         let count = 0
         let broken = 0

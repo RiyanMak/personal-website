@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
+import { expect, test } from './helpers'
 
 // The Text tier: everything must read with no JavaScript, and so with no 3D.
 test.describe('without JavaScript', () => {
@@ -28,7 +28,7 @@ test.describe('without JavaScript', () => {
   })
 })
 
-test('each load picks one of the three accents, and the switch changes it', async ({ page }) => {
+test('each load picks one of the three accents at random, and nothing on the page changes it', async ({ page }) => {
   const seen = new Set<string>()
   for (let i = 0; i < 20; i++) {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
@@ -38,9 +38,34 @@ test('each load picks one of the three accents, and the switch changes it', asyn
   expect(seen.size).toBeGreaterThan(1)
 
   await page.goto('/', { waitUntil: 'networkidle' })
-  await page.keyboard.press('3')
-  await expect(page.locator('html')).toHaveAttribute('data-accent', 'blue')
-  await page.getByRole('button', { name: 'Red' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-accent', 'red')
-  await expect(page.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
+  const loaded = await page.evaluate(() => document.documentElement.dataset.accent)
+  await expect(page.getByRole('group', { name: 'Accent colour' })).toHaveCount(0)
+  for (const key of ['1', '2', '3']) await page.keyboard.press(key)
+  expect(await page.evaluate(() => document.documentElement.dataset.accent)).toBe(loaded)
+})
+
+test('every accent stays readable where text sits on it', async ({ page }) => {
+  await page.goto('/')
+  for (const accent of ['purple', 'red', 'blue']) {
+    const ratios = await page.evaluate(name => {
+      document.documentElement.dataset.accent = name
+      const css = getComputedStyle(document.documentElement)
+      const luminance = (hex: string) => {
+        const n = parseInt(hex.trim().slice(1), 16)
+        const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const contrast = (a: string, b: string) => {
+        const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+        return (high + 0.05) / (low + 0.05)
+      }
+      const read = (token: string) => css.getPropertyValue(token)
+      return {
+        'accent on black': contrast(read('--accent'), read('--bg')),
+        'ink on accent': contrast(read('--ink'), read('--accent')),
+        'line on deep': contrast(read('--line'), read('--deep')),
+      }
+    }, accent)
+    for (const [pair, ratio] of Object.entries(ratios)) expect(ratio, `${accent}: ${pair}`).toBeGreaterThanOrEqual(4.5)
+  }
 })

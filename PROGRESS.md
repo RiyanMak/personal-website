@@ -1,12 +1,12 @@
 # Portfolio revamp: progress
 
-Last updated: 30 November 2026, after the site build.
+Last updated: 30 November 2026, after the merge, with the colour change on `revamp`.
 
 To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and continue from 'What to do next'."**
 
 ## The site (built on `revamp`)
 
-The Schematic is now the home page of the Next.js site, on the branch `revamp`. It is committed, **not pushed and not merged**. Merging to `main` would, as far as we know, put it live.
+The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `main` on 30 November (pull request 1, `954f690`) and Vercel deployed it: **it is live at riyanmaknojia.com**. Newer work is on `revamp`, pushed on 30 November for a preview and not merged.
 
 **Look at it:** `git switch revamp && npm install && npm run build && npm start`, then open `http://localhost:3000`.
 
@@ -16,12 +16,14 @@ The Schematic is now the home page of the Next.js site, on the branch `revamp`. 
 |---|---|
 | `lib/schematic/content.ts` | Every word on the page, and each stop's length |
 | `lib/schematic/kit.ts` | The camera maths and drawing calls |
-| `lib/schematic/renderer.ts` | One three.js shader that draws everything |
+| `lib/schematic/renderer.ts`, `eraser.ts` | One three.js shader that draws everything; the purple cursor |
+| `lib/schematic/entrance.ts` | The first-visit entrance scene |
+| `lib/schematic/awards.ts`, `linger.ts` | The Awards effect, on its own canvas; which eye is open |
 | `lib/schematic/engine.ts`, `cards.ts`, `wires.ts`, `hub.ts`, `stop-runtime.ts` | Scroll, card section, wires, landing model, stops |
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 57. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 110. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -53,9 +55,15 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - Tablets get the full desktop drawing. The plan said touch devices get the lighter one.
 - After falling back to text, the top screen does not resize when a phone is rotated.
 - A stop that crashes is switched off, but no test covers that.
+- (Review, 30 November, not fixed) In Firefox, if one app script fails to load, the boot script usually misses the error and the cards stay off screen. Chrome and WebKit recover.
+- (30 November, not checked) The card flip has not been seen on a real iPhone: look at the face-down stage there.
 - Older, not from this work: `/projects` cannot scroll, so its last project is unreachable; the site has no favicon; five old components are unused.
 
-**Left out:** soft focus (the plan's last task), which needs Riyan's eye.
+**Blur: removed, and still wanted another way.** Riyan, 30 November: "can you remove the blur you didnt implement it the way i wanted". What was removed (commit "revert: remove the depth of field and scroll haze") was depth of field plus a haze while scrolling. **Ask Riyan what the effect should look like before building anything**; do not infer it from the lusion notes again. The slight heading stretch with scroll speed was kept.
+
+**Card section, second pass** (30 November). Riyan: "it has just text that comes up to the screen then disappears i dont like that its just too basic". lusion.co/about was captured frame by frame again and its behaviour brought over, drawn our way (`cards.ts`, `Deck.tsx`, `ribbon()` in `wires.ts`): a two-line heading with four glyph chips rides up while one back rises; the stack fans and spreads, each card at its own 3D angle, with a ribbon of strands swinging behind; they turn over left to right and settle flat; the held row floats; each face repeats its head upside down. lusion's cards do not react to the pointer, so ours do not either. **Cause of the "only text" view found on the way:** a local `next start` left running across rebuilds served 500 for a script, so the cards never moved from off screen. Restart the server after building; and if an app script fails to load, the pinned layout now switches itself off (`layout.tsx`, marked by `StageLoader`).
+
+**Upright lines** (30 November, "see how the line is tilted"). Project cameras use `setCam(..., upright = true)`, a shifted lens, so every vertical in the world is vertical on screen. The landing and entrance keep the tilted camera. The wire between projects can still pass behind a caption.
 
 ## The current prototype: "The Schematic"
 
@@ -66,12 +74,14 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - **Riyan's verdict so far:** on the first three scenes (landing, cards, CareRelay), "This looks very good." Riyan has not yet seen the six stops added after that.
 - **Where the files are:** `design/prototypes/schematic.html` and the folder `design/prototypes/schematic/`. The section "How The Schematic is built" below explains them.
 
+**Preview of the unpushed work:** https://claude.ai/artifact/EfiqvsGXQhMu8zj1Eark99 (private, 30 November): the whole page with the globe and the Infinity pointer, bundled from the site's drawing code with the email hidden. The same link now has a switcher for pointer effects Riyan is choosing between (30 November: "bending space is good but do you have any other ideas?"): true Infinity (lights slow and never arrive), Blue, Red and Purple, Six Eyes, Unlimited Void, and the current bending. The experiment code and how to rebuild the preview are in `design/prototypes/infinity-lab/`; whichever Riyan picks gets built properly, with tests, in `lib/schematic/`. **Riyan picked Purple, toned down** ("can you lessen the effect"), and asked for an entrance on page load after Aizen's throne scene. Preview of both: https://claude.ai/artifact/Fu9AHmxH8ghKqbmn4YHHRY (private; `infinity-lab/throne.ts`). Riyan then said "Go ahead and implement this in the actual codebase": done, see "What to do next". The previews are earlier drafts and do not show the extra detail or the new globe journey. `design/prototypes/infinity-lab/` is now only history and can be deleted.
+
 ## Where we are
 
-- **Phase:** built and verified (Phases 3 and 4 of the brief). Checkpoint 3 closed on 29 November: Riyan said "go ahead and start working on it".
-- **Site code:** rebuilt on `revamp`, see "The site" above. Next.js 16.4.6 (pinned), React 19.3.1, three.js, React Three Fiber, Lenis, GSAP, Playwright.
-- **Git:** `main` is as Riyan left it (`6e3eee5`). All work since is on `revamp`, committed, not pushed.
-- **Direction:** a technical base first. The crew of small agents comes back afterwards as a layer on top.
+- **Phase:** launched. The site is live; the next features are being chosen.
+- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the cursor, the entrance, the upright drawings, the rebuilt cards and the Awards section; last pushed on 30 November after Riyan said of the cards "I love this its amazing thank you and push this so i can merege with main". The merge is Riyan's to do. Each push builds a new preview behind Vercel sign-in; its link is on the commit's Vercel check. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
+- **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.
+- **Asked for next** (30 November): interests on the site (videogames, anime, food and more, with ideas from Claude) and a music section showing what Riyan is listening to, on repeat and this month. Riyan uses Apple Music.
 
 ## What Riyan has decided
 
@@ -93,12 +103,16 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## What to do next
 
-1. **Riyan looks at the built site** (see "The site") and says what to change.
-2. **Riyan decides when to merge `revamp` into `main`.** That is likely to publish it.
-3. **Riyan sends the photos and songs** for Off duty. Until then the live page would show five "Placeholder" frames.
-4. **Before launch, Riyan rules on** every `TODO(content)`: HeadAI's description, BSG's stack wording, Ares' link and Riyan's own part, and the Off duty material. HerHope and NeuroCam are deferred ("dont worry about HerHope and NeuroCam right now").
-5. **Optional:** the known gaps above, soft focus, and republishing the prototype link (blocked on 29 November by the permission classifier; the local file holds the change).
-6. **Second pass: the crew.** Riyan's call when. A matching three.js camera is needed if the crew are solid 3D.
+1. **Live now and needing attention:** the live site still shows five "Placeholder" frames in Off duty until `revamp` is merged; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
+2. **Riyan reviews the colours and the work below on the Vercel preview.** Merge to `main` only when Riyan says so.
+3. **Built on 30 November, on `revamp`. Riyan reviews these next, on a real machine and a real phone:**
+   - **Globe** in Off duty, in place of the five empty frames (`stops/offduty.ts`; coastlines from Natural Earth 1:110m, public domain). It travels `JOURNEY` in `content.ts`: Mumbai (originally from), Austin (Riyan's city), then Dallas (lives there now), an arc growing to each. Riyan: "it starts in mumbai then austin then dallas and make it slow", so the stop is deliberately long (`length: 7.5`). A longer hop gets more of the scroll (`schedule` in `offduty.ts`), and the camera eases latitude and longitude on their own because riding the arc over the pole spun the globe. Trips are not on it yet; after adding any, check the zoom, which stays close once it has zoomed in on Texas.
+   - **Awards, with Gojo's eyes** (`Awards.tsx`, `AwardsStage.tsx`, `awards.ts`, `linger.ts`): between Leading and Off duty. The cursor's wake lights the giant word; lingering on one side opens that side's eye (on a phone the word is two lines, one eye each, and it mostly plays by itself). Riyan, 30 November: "I like the 1 + 2 idea go ahead and implement that", with a frame of Gojo's eye: "I want a color like that, dont have too much detail on it and make it smooth", placement left to Claude. There is no official hex, so the colours are measured from that frame (`#0f124e #2244c8 #42a6e5 #7ff3f8 #edfeff`, pupil `#2144db`) and stay blue whatever the page's accent. The eyes are drawn in the shader; no anime art is used. Earlier preview of five ideas: https://claude.ai/artifact/YJJS2gNiwNp3dJ5twJDsQH (`design/prototypes/gojo-eyes.html`).
+   - **Purple cursor** (`eraser.ts`, drawn by `renderer.ts`): erases what it passes over (no orb or ring since 30 November), stays purple on every colour, mouse only, off under reduced motion. It replaced the Infinity bending Riyan first asked for and then moved on from.
+   - **Entrance** (`entrance.ts`, `components/schematic/Entrance.tsx`, the boot script in `layout.tsx`): a figure on a tall chair in a hall, "ようこそ、私の世界へ", then it breaks like glass. An original drawing in homage to Aizen's throne scene, not the character or the manga art. About 6.7 s, **once per tab** (`sessionStorage` key `sch-entrance`, written by the boot script, so a skipped or timed-out entrance counts too; open a new tab to see it again). Any click, key or scroll ends it, and a key that would scroll only skips. Phones show the full name in the top bar while it plays; the role line only appears after it. Never with reduced motion, without WebGL or JavaScript, or for a link to a section. If the 3D has not started within 1.8 s the page is shown instead (on a throttled slow phone it starts at 3.9 s, so those visitors skip it; good 4G starts at 0.9 s).
+   **To do later: music from Last.fm** ("sure make the last.fm a todo feature"): playing now, this week and this month, which needs a Last.fm account and an app that sends Apple Music plays to it, plus an Apple Music playlist embed for "on repeat". Apple's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top. Proposed and not picked: an AniList watch log, a games loadout, a food and matcha tasting log and a small wire puzzle. Whether Off duty becomes the home for interests is undecided.
+4. **Then design it** (Impeccable owns design) and plan before building. Any API key goes in Vercel's environment variables: the repository is public.
+5. **Left over:** the known gaps above, a favicon, soft focus, the crew.
 
 ## How The Schematic is built
 

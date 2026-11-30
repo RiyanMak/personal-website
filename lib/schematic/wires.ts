@@ -79,9 +79,42 @@ export function joins(stops: StopState[], t: number, H: number) {
   })
 }
 
+const STRANDS = 3 // either side of the middle one
+const STEPS = 56
+
+// where the ribbon's spine is at fraction s: across the screen, curling back on itself as it goes
+function spine(s: number, wind: number, W: number, H: number): [number, number] {
+  return [
+    W * (-0.1 + 1.2 * s + 0.07 * Math.sin(s * 9 + wind * 0.8)),
+    H * (0.5 + 0.34 * Math.sin(s * 6 + wind * 0.55) * (0.65 + 0.35 * Math.sin(s * 3 - wind * 0.3))),
+  ]
+}
+
+/** A ribbon of strands that swings round behind the cards: the scroll winds it along, and it sways by itself. */
+export function ribbon(p: number, off: number, t: number, W: number, H: number) {
+  const grown = seg(p, 0.1, 0.3) // it runs in from the left as the stack fans
+  if (grown <= 0) return
+  const wind = p * 9 + t * 0.35
+  let last: [number, number][] = []
+  for (let i = 0; i <= Math.round(STEPS * grown); i++) {
+    const s = i / STEPS
+    const [x, y] = spine(s, wind, W, H), [ax, ay] = spine(s + 0.002, wind, W, H)
+    const length = Math.hypot(ax - x, ay - y) || 1, nx = -(ay - y) / length, ny = (ax - x) / length
+    const half = 1.5 + 6.5 * Math.abs(Math.sin(s * 7 - wind * 0.7)) // it twists: now its face, now its edge
+    const across: [number, number][] = []
+    for (let k = -STRANDS; k <= STRANDS; k++) across.push([x + nx * k * half, y + off + ny * k * half])
+    last.forEach(([x1, y1], j) => {
+      const edge = j === 0 || j === last.length - 1, middle = j === STRANDS
+      line2(x1, y1, across[j][0], across[j][1], middle ? 1 : edge ? 0.85 : 0.36, middle ? 1 : 0, edge || middle ? 3 : 2)
+    })
+    last = across
+  }
+}
+
 /** One wire comes down to the deck, splits to the four cards, and leaves again as one. */
 export function deckWires(p: number, off: number, t: number, deck: DeckGeometry, next: Entry) {
   const { W, H, phone, ch, K, flipAt, cards } = deck
+  ribbon(p, off, t, W, H)
   const ax = W / 2, ay = H * 0.52 + off, top = off - 14, jy = ay - ch / 2 - (phone ? 38 : 76)
   const trunk = eOut(seg(p, 0.01, 0.11 * K))
   if (trunk <= 0) return

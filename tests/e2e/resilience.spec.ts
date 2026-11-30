@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 const bsg = STOPS.find(stop => stop.id === 'bsg')!
 const BSG_HALF = bsg.steps[4] // the caption showing half way through BSG
@@ -164,4 +164,14 @@ test('if a graphics context is refused after the layout was pinned, the page unp
   })
   await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+})
+
+test('if the app’s scripts fail to load, nothing is left waiting off screen for them', async ({ page }) => {
+  await page.route('**/_next/static/**/*.js', route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+  for (const face of await page.locator('.face').all()) {
+    await face.scrollIntoViewIfNeeded()
+    await expect(face).toBeInViewport()
+  }
 })

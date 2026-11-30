@@ -3,6 +3,7 @@
 
 import { createCards } from './cards'
 import { $, $$, docTop } from './dom'
+import { createEntrance } from './entrance'
 import { HUB_D, HUB_R, createHub } from './hub'
 import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
@@ -34,13 +35,16 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   discard()
   const root = document.documentElement
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
-  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
+  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar'), awardsSec = $('#awards')
+  let aTop = 0, aLen = 1
   const hub = createHub()
-  const deckTitle = $('#skills .fxw')
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null
   const nextIn: Entry = { x: 0, y: 0, a: 0 }
   const stops = createStops(SCENES)
+  const stopHeads = stops.list.map(s => $('h2', s.sec))
+  let headScale = ''
+  const entrance = createEntrance()
   const view: View = { W: 1, H: 1, phone: false, motion, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }
 
   const colors = { line: BLACK, accent: BLACK, deep: BLACK }
@@ -54,11 +58,22 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
 
   const mouse = { x: 0, y: 0, on: false }
   const par = { x: 0, y: 0 }
+  // the purple cursor trails the mouse a touch, and swells and fades as it arrives and leaves
+  const lens = { x: 0, y: 0, strength: 0 }
+  const follow = (dt: number) => {
+    if (mouse.on) {
+      const k = lens.strength < 0.02 ? 1 : 1 - Math.exp(-dt * 18)
+      lens.x = lerp(lens.x, mouse.x, k)
+      lens.y = lerp(lens.y, mouse.y, k)
+    }
+    lens.strength = lerp(lens.strength, mouse.on ? 1 : 0, 1 - Math.exp(-dt * 8))
+    renderer.setLens(lens.x, lens.y, lens.strength < 0.005 ? 0 : lens.strength)
+  }
   const onMove = (e: PointerEvent) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true } }
   const onLeave = () => { mouse.on = false }
 
   let W = 1, H = 1, phone = false, T = 0, last = 0, sv = 0, lastY = scrollY, settled = !motion, barColour = ''
-  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, titleKey = '', measured = false
+  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, measured = false
   // where the reader is, in terms that survive a new layout: a stop or the card section, and how far through it
   let reading: { id: string; q: number } | null = null
   // true while the layout on screen is the one that was measured (small height changes are mobile toolbars)
@@ -79,10 +94,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dLen = Math.max(1, deckSec.offsetHeight - H)
     dBot = dTop + deckSec.offsetHeight
     kTop = docTop(contact)
+    aTop = docTop(awardsSec)
+    aLen = Math.max(1, awardsSec.offsetHeight)
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
-    titleKey = ''
     measured = true
   }
 
@@ -90,10 +106,14 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (!settledLayout()) return
     if (y >= dTop && y <= dTop + dLen) { reading = { id: 'skills', q: p }; return }
     const stop = stops.list.find(s => y >= s.top && y <= s.top + s.len)
-    reading = stop ? { id: stop.def.id, q: (y - stop.top) / stop.len } : null
+    if (stop) { reading = { id: stop.def.id, q: (y - stop.top) / stop.len }; return }
+    // Awards is not a stop: the reader is there when it covers the middle of the screen
+    const middle = (y + H / 2 - aTop) / aLen
+    reading = middle >= 0 && middle < 1 ? { id: 'awards', q: (y - aTop) / aLen } : null
   }
 
   function restore(place: { id: string; q: number }) {
+    if (place.id === 'awards') { scrollTo(0, aTop + place.q * aLen); return }
     const stop = stops.list.find(s => s.def.id === place.id)
     scrollTo(0, stop ? stop.top + place.q * stop.len : dTop + place.q * dLen)
   }
@@ -105,18 +125,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       el.style.transform = `translate3d(0,${(-118 * eInOut(seg(k, i * 0.14, 0.72 + i * 0.28))).toFixed(1)}%,0) scale(1,${stretch.toFixed(3)})`
     })
     heroFoot.style.opacity = (1 - seg(y, 0.03 * H, 0.3 * H)).toFixed(2)
-  }
-
-  // "What I'm good at": an outline that grows through the dive, fills in, and gives way to the cards.
-  function title(y: number, p: number, bg: Rgb, stretch: number, K: number) {
-    const tp = seg(p, 0, 0.22 * K), s = 0.7 + 3.6 * tp ** 2.4, fill = sm(seg(y, dTop - 0.3 * H, dTop + 0.1 * dLen))
-    const key = s.toFixed(3) + (s * stretch).toFixed(3) + fill.toFixed(2) + bg.join()
-    if (tp < 1 && key !== titleKey) {
-      titleKey = key
-      deckTitle.style.transform = `translate3d(0,-50%,0) scale(${s.toFixed(3)},${(s * stretch).toFixed(3)})`
-      deckTitle.style.color = `rgb(${mix(bg, colors.line, fill)})`
-    }
-    deckTitle.style.opacity = (1 - seg(tp, 0.72, 1)).toFixed(2)
   }
 
   function drawDeckWires(y: number, p: number) {
@@ -144,8 +152,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   }
 
   function frame(t: number) {
-    const dt = clamp(t - last, 0.001, 0.05)
+    const elapsed = t - last
+    const dt = clamp(elapsed, 0.001, 0.05)
     last = t
+    // the entrance has the screen to itself; the page's own clock, and the model growing in, wait for it
+    if (entrance?.frame(clamp(elapsed, 0, 0.25), W, H, renderer, colors.line, colors.accent)) return
     if (motion) T += dt
     const y = scrollY
     sv = lerp(sv, (y - lastY) / dt, 1 - Math.exp(-dt * 10))
@@ -174,10 +185,15 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const labelOpacity = hubAlpha > 0.01 ? (motion ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
     hubTagBox.style.opacity = labelOpacity.toFixed(2)
     hubTagBox.style.visibility = labelOpacity > 0.01 ? '' : 'hidden' // faded links must also leave the tab order
-    if (cards) title(y, p, bg, stretch, cards.K)
+    if (cards && y < dBot) cards.float(T, p)
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
+    // moving fast: the project headings stretch like the name does
+    const stretched = motion && stretch > 1.002 ? `1 ${stretch.toFixed(3)}` : ''
+    if (stretched !== headScale) { headScale = stretched; stopHeads.forEach(h => { h.style.scale = stretched }) }
+
     // draw
+    follow(dt)
     renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
     renderer.begin(colors.line, colors.accent)
     if (hubAlpha > 0.01) drawHubLayer(u, p, hubAlpha, labelOpacity)
@@ -194,7 +210,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     renderer.end()
   }
 
-  window.addEventListener('accent', readColors)
   if (fine && motion) {
     window.addEventListener('pointermove', onMove, { passive: true })
     root.addEventListener('pointerleave', onLeave)
@@ -229,6 +244,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       const place = reading
       measure()
       if (place) restore(place)
+      lastY = scrollY // a jump made by the new layout is not the reader scrolling fast
     },
     positionOf(id) {
       if (id === 'top') return 0
@@ -239,19 +255,19 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     },
     destroy() {
       alive = false
+      entrance?.destroy()
       window.clearTimeout(settleTimer)
-      window.removeEventListener('accent', readColors)
       window.removeEventListener('pointermove', onMove)
       root.removeEventListener('pointerleave', onLeave)
       root.classList.remove('drawn', 'settled')
       lines.forEach(el => { el.style.transform = '' })
+      stopHeads.forEach(h => { h.style.scale = '' })
       heroFoot.style.opacity = ''
       hubTagBox.removeAttribute('style')
       cards?.destroy()
       stops.destroy()
       bar.classList.remove('ink')
       bar.style.removeProperty('--barbg')
-      deckTitle.removeAttribute('style')
       delete window.__sch
     },
   }

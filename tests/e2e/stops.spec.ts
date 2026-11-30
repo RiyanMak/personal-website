@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test'
 import { STOPS } from '../../lib/schematic/content'
-import { patchColours, stageReady, watchErrors } from './helpers'
+import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 test('CareRelay plays: caption, legend, labels and drawing follow the scroll', async ({ page }) => {
   const errors = watchErrors(page)
@@ -60,4 +59,47 @@ test('which labels clear the text does not depend on when the page was measured'
   await page.evaluate(() => scrollTo(0, window.__sch!.stopY('yolo', 1)))
   // this label clears the paragraph by 11px once the text has settled
   await expect.poll(async () => Number(await page.locator('#yolo .tags li', { hasText: 'Question' }).evaluate(li => (li as HTMLElement).style.opacity))).toBeGreaterThan(0.5)
+})
+
+test('off duty goes from Mumbai to Austin to Dallas, with the Texas labels clear of each other', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await expect(page.locator('main')).not.toContainText(/placeholder/i)
+  const label = (name: string) => page.locator('#offduty .tags li', { hasText: new RegExp(`^${name}$`) })
+  const opacity = (name: string) => async () => Number(await label(name).evaluate(li => (li as HTMLElement).style.opacity))
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 0.1)))
+  await expect.poll(opacity('Mumbai')).toBeGreaterThan(0.4)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 1)))
+  for (const name of ['Austin', 'Dallas']) await expect.poll(opacity(name), { message: name }).toBeGreaterThan(0.4)
+  const [a, d] = [await label('Austin').boundingBox(), await label('Dallas').boundingBox()]
+  expect(a!.x + a!.width <= d!.x || d!.x + d!.width <= a!.x || a!.y + a!.height <= d!.y || d!.y + d!.height <= a!.y, JSON.stringify({ a, d })).toBe(true)
+})
+
+test('a project heading stretches while the page moves fast, and settles back', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('ares', 0.2)))
+  const scale = () => page.locator('#ares h2').evaluate(el => (el as HTMLElement).style.scale)
+  await expect.poll(scale).toBe('')
+  await page.mouse.move(700, 450)
+  const stretched = page.waitForFunction(() => document.querySelector<HTMLElement>('#ares h2')!.style.scale !== '', null, { polling: 'raf', timeout: 3000 })
+  await page.mouse.wheel(0, 700)
+  await stretched
+  await expect.poll(scale, { timeout: 4000 }).toBe('')
+})
+
+test('a resize in the middle of a project does not count as scrolling fast', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('bsg', 0.5)))
+  await page.waitForTimeout(1200)
+  // remember any stretch the heading is given from here on, however briefly
+  await page.evaluate(() => {
+    const heading = document.querySelector<HTMLElement>('#bsg h2')!
+    new MutationObserver(() => { if (heading.style.scale) document.body.dataset.stretched = heading.style.scale })
+      .observe(heading, { attributes: true, attributeFilter: ['style'] })
+  })
+  await page.setViewportSize({ width: 900, height: 760 })
+  await page.waitForTimeout(900)
+  expect(await page.evaluate(() => document.body.dataset.stretched ?? '')).toBe('')
 })
