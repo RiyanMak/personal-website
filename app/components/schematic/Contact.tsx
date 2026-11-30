@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- a full page load keeps this page's global styles off the old pages */
 import { SITE } from '@/lib/schematic/content'
 import CopyEmail from './CopyEmail'
 
@@ -12,6 +11,7 @@ export default function Contact() {
           <a href={SITE.github} target="_blank" rel="noopener">GitHub</a>
           <a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a>
           <a href={SITE.resume} target="_blank" rel="noopener">Résumé</a>
+          {/* A plain link on purpose: a full page load keeps this page's global styles off the old pages. */}
           <a href={SITE.projects}>All projects</a>
         </p>
       </div>
