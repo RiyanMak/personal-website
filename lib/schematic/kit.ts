@@ -54,6 +54,7 @@ export function setCam(tx: number, ty: number, tz: number, az: number, el: numbe
 export function setLight(lx: number, lz: number, lr2: number, lmin: number) { cam.lx = lx; cam.lz = lz; cam.lr2 = lr2; cam.lmin = lmin }
 
 export const far = () => cam.far
+export const focus = () => cam.focus
 
 const pt = { x: 0, y: 0, z: 0 }
 /** Screen position of a world point, or null if it is behind the camera. The returned object is reused. */

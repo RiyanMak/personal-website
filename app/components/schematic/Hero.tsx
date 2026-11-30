@@ -13,9 +13,10 @@ export default function Hero() {
         </div>
         <ul className="tags label" id="hub-tags" aria-label="The seven stops">
           {STOPS.map((stop, i) => (
-            <li key={stop.id}><b>{String(i + 1).padStart(2, '0')}</b>{stop.name}</li>
+            <li key={stop.id}><a href={`#${stop.id}`}><b>{String(i + 1).padStart(2, '0')}</b>{stop.name}</a></li>
           ))}
         </ul>
+        <div className="dial" aria-hidden="true">{['000', '090', '180', '270'].map(degrees => <span key={degrees}>{degrees}</span>)}</div>
       </div>
     </section>
   )

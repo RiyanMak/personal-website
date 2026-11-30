@@ -174,3 +174,8 @@ html:not(.live) .agents li { color: var(--line); }
 html:not(.drawn) .fig { display: none; }
 html:not(.js) #copy, html:not(.js) .accents { display: none; }
 html:not(.live) .steps { margin-top: 22px; }
+
+/* the landing model's labels exist only when the model is drawn */
+html:not(.drawn) #hub-tags, html:not(.drawn) .dial { display: none; }
+.dial { position: absolute; inset: 0; pointer-events: none; }
+.dial span { position: absolute; left: 0; top: 0; opacity: 0; font: 500 9px/1 var(--mono); color: var(--line); }

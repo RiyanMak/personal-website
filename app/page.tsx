@@ -1,6 +1,7 @@
 import Contact from './components/schematic/Contact'
 import Deck from './components/schematic/Deck'
 import Hero from './components/schematic/Hero'
+import StageLoader from './components/schematic/StageLoader'
 import Stop from './components/schematic/Stop'
 import TopBar from './components/schematic/TopBar'
 import { STOPS } from '@/lib/schematic/content'
@@ -10,6 +11,7 @@ export default function Home() {
   return (
     <>
       <TopBar />
+      <StageLoader />
       <main>
         <Hero />
         <Deck />
