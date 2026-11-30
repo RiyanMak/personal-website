@@ -54,6 +54,17 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
 
   const mouse = { x: 0, y: 0, on: false }
   const par = { x: 0, y: 0 }
+  // the Infinity pointer trails the cursor a touch, and swells and fades as the cursor arrives and leaves
+  const lens = { x: 0, y: 0, strength: 0 }
+  const follow = (dt: number) => {
+    if (mouse.on) {
+      const k = lens.strength < 0.02 ? 1 : 1 - Math.exp(-dt * 18)
+      lens.x = lerp(lens.x, mouse.x, k)
+      lens.y = lerp(lens.y, mouse.y, k)
+    }
+    lens.strength = lerp(lens.strength, mouse.on ? 1 : 0, 1 - Math.exp(-dt * 8))
+    renderer.setLens(lens.x, lens.y, lens.strength < 0.005 ? 0 : lens.strength)
+  }
   const onMove = (e: PointerEvent) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true } }
   const onLeave = () => { mouse.on = false }
 
@@ -178,6 +189,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
     // draw
+    follow(dt)
     renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
     renderer.begin(colors.line, colors.accent)
     if (hubAlpha > 0.01) drawHubLayer(u, p, hubAlpha, labelOpacity)

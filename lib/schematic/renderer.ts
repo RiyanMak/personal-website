@@ -8,6 +8,7 @@ import {
   InterleavedBufferAttribute, Mesh, ShaderMaterial,
 } from 'three'
 import type { Sink } from './kit'
+import { bend, bendSegment } from './lens'
 
 export type Rgb = [number, number, number]
 
@@ -25,6 +26,8 @@ export interface Renderer extends Sink {
   begin(line: Rgb, accent: Rgb): void
   end(): void
   resize(w: number, h: number): void
+  /** The Infinity pointer: from now on, what arrives bends away from (x, y). Strength 0 switches it off. */
+  setLens(x: number, y: number, strength: number): void
   stats(): { count: number; dropped: number }
   primitive(index: number): Primitive
   dispose(): void
@@ -119,6 +122,17 @@ export function createRenderer(): Renderer {
     count++
   }
 
+  const lens = { x: 0, y: 0, strength: 0 }
+  const centre: [number, number] = [0, 0]
+  // the line being bent, shared with `piece` so bending allocates no closure per line
+  const bending = { rgb: line, alpha: 0, size: 0, dashed: 0 }
+  const piece = (x1: number, y1: number, x2: number, y2: number) => put(x1, y1, x2, y2, bending.rgb, bending.alpha, bending.size, LINE, bending.dashed)
+
+  function point(x: number, y: number, rgb: Rgb, alpha: number, size: number, kind: number) {
+    if (lens.strength > 0) [x, y] = bend(x, y, lens.x, lens.y, lens.strength, centre)
+    put(x, y, x, y, rgb, alpha, size, kind, 0)
+  }
+
   return {
     group,
     background,
@@ -129,10 +143,19 @@ export function createRenderer(): Renderer {
       dropped = 0
     },
     segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha) {
-      put(x1, y1, x2, y2, isAccent ? accent : line, alpha, WIDTHS[widthIndex] / 2, LINE, dashed ? 1 : 0)
+      bending.rgb = isAccent ? accent : line
+      bending.alpha = alpha
+      bending.size = WIDTHS[widthIndex] / 2
+      bending.dashed = dashed ? 1 : 0
+      bendSegment(x1, y1, x2, y2, lens.x, lens.y, lens.strength, piece)
     },
-    dot(x, y, size, alpha) { put(x, y, x, y, line, alpha, size / 2, SQUARE, 0) },
-    glint(x, y, radius, alpha) { put(x, y, x, y, accent, alpha, radius, DISC, 0) },
+    dot(x, y, size, alpha) { point(x, y, line, alpha, size / 2, SQUARE) },
+    glint(x, y, radius, alpha) { point(x, y, accent, alpha, radius, DISC) },
+    setLens(x, y, strength) {
+      lens.x = x
+      lens.y = y
+      lens.strength = strength
+    },
     end() {
       geometry.instanceCount = count
       mesh.visible = count > 0
