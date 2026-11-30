@@ -287,7 +287,6 @@ export function createLab() {
       }
       real.end()
     },
-    setHaze: real.setHaze,
     resize: real.resize,
     stats: real.stats,
     primitive: real.primitive,

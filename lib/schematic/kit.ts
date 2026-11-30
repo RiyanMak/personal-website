@@ -5,11 +5,10 @@
 export type Vec3 = [number, number, number]
 export interface Path { pts: Vec3[]; len: number[]; total: number }
 
-/** `soft` is a blur radius in pixels: depth of field. */
 export interface Sink {
-  segment(x1: number, y1: number, x2: number, y2: number, widthIndex: number, dashed: boolean, accent: boolean, alpha: number, soft?: number): void
-  dot(x: number, y: number, size: number, alpha: number, soft?: number): void
-  glint(x: number, y: number, radius: number, alpha: number, soft?: number): void
+  segment(x1: number, y1: number, x2: number, y2: number, widthIndex: number, dashed: boolean, accent: boolean, alpha: number): void
+  dot(x: number, y: number, size: number, alpha: number): void
+  glint(x: number, y: number, radius: number, alpha: number): void
 }
 
 // ---------- maths ----------
@@ -103,13 +102,7 @@ export function setTorch(mx: number | null, my = 0) {
   torch.on = true
 }
 
-// ---------- depth of field: what is far from the focus distance goes soft ----------
-const SOFT = [0, 0.7, 1.5, 2.5] // blur radius in pixels, by level
-const softAt = (z: number) => clamp(Math.ceil((Math.abs(1 - cam.focus / z) - 0.14) / 0.12), 0, 3)
-/** Extra blur over the whole drawing while the page scrolls fast, from the speed in pixels per second. */
-export const hazeAt = (speed: number) => 2.5 * clamp((Math.abs(speed) - 150) / 1500)
-
-// ---------- primitives, sorted into width, dash, colour, alpha and softness buckets ----------
+// ---------- primitives, sorted into width, dash, colour and alpha buckets ----------
 const buckets = new Map<number, number[]>()
 const dots: number[][] = Array.from({ length: 8 }, () => [])
 const glints: number[] = []
@@ -134,7 +127,7 @@ export function L(ax: number, ay: number, az: number, bx: number, by: number, bz
   const zm = (z1 + z2) / 2
   const wi = clamp(Math.round(1 + Math.log2(cam.focus / zm) * 2.2) + bold, 0, 3) // nearer wires draw thicker
   const ai = Math.round(clamp(alpha * light((ax + bx) / 2, (az + bz) / 2) * clamp(1.25 - zm / cam.far)) * 15)
-  if (ai) push(col | (dash << 1) | (wi << 2) | (ai << 4) | (softAt(zm) << 8), X1, Y1, X2, Y2)
+  if (ai) push(col | (dash << 1) | (wi << 2) | (ai << 4), X1, Y1, X2, Y2)
 }
 
 /** A long line, cut up so the light can fall off along it. */
@@ -150,18 +143,18 @@ export function line2(x1: number, y1: number, x2: number, y2: number, alpha: num
 }
 
 /** An accent dot given in screen pixels. */
-export function glint2(x: number, y: number, radius: number) { glints.push(x, y, radius, 0) }
+export function glint2(x: number, y: number, radius: number) { glints.push(x, y, radius) }
 
 /** An accent dot in the world. */
 export function glint(x: number, y: number, z: number, size = 2.6) {
-  if (project(x, y, z)) glints.push(pt.x, pt.y, clamp((size * cam.focus) / pt.z, 1.5, 6), SOFT[softAt(pt.z)])
+  if (project(x, y, z)) glints.push(pt.x, pt.y, clamp((size * cam.focus) / pt.z, 1.5, 6))
 }
 
 /** A faint floor point. */
 export function dot(x: number, y: number, z: number, a: number) {
   if (!project(x, y, z) || pt.x < -4 || pt.x > W + 4 || pt.y < -4 || pt.y > H + 4) return
   const ai = Math.round(clamp(a * light(x, z) * clamp(1.25 - pt.z / cam.far)) * 7)
-  if (ai) dots[ai].push(pt.x, pt.y, clamp((1.15 * cam.focus) / pt.z, 0.8, 2.2), SOFT[softAt(pt.z)])
+  if (ai) dots[ai].push(pt.x, pt.y, clamp((1.15 * cam.focus) / pt.z, 0.8, 2.2))
 }
 
 type Span = [t0: number, t1: number, x0: number, y0: number, x1: number, y1: number]
@@ -204,16 +197,16 @@ function union(b: number[]) {
 export function flush(mul: number, sink: Sink) {
   for (let ai = 1; ai < 8; ai++) {
     const b = dots[ai]
-    for (let i = 0; i < b.length; i += 4) sink.dot(b[i], b[i + 1], b[i + 2], (ai / 7) * mul, b[i + 3])
+    for (let i = 0; i < b.length; i += 3) sink.dot(b[i], b[i + 1], b[i + 2], (ai / 7) * mul)
     b.length = 0
   }
   for (const [key, b] of buckets) {
-    const widthIndex = (key >> 2) & 3, dashed = ((key >> 1) & 1) === 1, accent = (key & 1) === 1, alpha = (((key >> 4) & 15) / 15) * mul, soft = SOFT[key >> 8]
+    const widthIndex = (key >> 2) & 3, dashed = ((key >> 1) & 1) === 1, accent = (key & 1) === 1, alpha = ((key >> 4) / 15) * mul
     const lines = dashed ? b : union(b) // dashes restart on every segment, so those stay as they are
-    for (let i = 0; i < lines.length; i += 4) sink.segment(lines[i], lines[i + 1], lines[i + 2], lines[i + 3], widthIndex, dashed, accent, alpha, soft)
+    for (let i = 0; i < lines.length; i += 4) sink.segment(lines[i], lines[i + 1], lines[i + 2], lines[i + 3], widthIndex, dashed, accent, alpha)
     b.length = 0
   }
-  for (let i = 0; i < glints.length; i += 4) sink.glint(glints[i], glints[i + 1], glints[i + 2], mul, glints[i + 3])
+  for (let i = 0; i < glints.length; i += 3) sink.glint(glints[i], glints[i + 1], glints[i + 2], mul)
   glints.length = 0
 }
 
@@ -277,7 +270,7 @@ export function pulse(path: Path, s: number, tail = 0.12) {
     if (i) L(px, py, pz, c[0], c[1], c[2], 0.2 + (0.8 * i) / 5, 1, 0, 1)
     px = c[0]; py = c[1]; pz = c[2]
   }
-  if (project(px, py, pz)) glints.push(pt.x, pt.y, clamp((2.6 * cam.focus) / pt.z, 1.6, 4.6), SOFT[softAt(pt.z)])
+  if (project(px, py, pz)) glints.push(pt.x, pt.y, clamp((2.6 * cam.focus) / pt.z, 1.6, 4.6))
 }
 
 /** An agent or service: a square on a stem, with pins and its outline on the floor. */

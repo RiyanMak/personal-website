@@ -16,9 +16,9 @@ export type Rgb = [number, number, number]
 export const CAPACITY = 16384
 const WIDTHS = [0.8, 1.15, 1.7, 2.5]
 const LINE = 0, SQUARE = 1, DISC = 2
-const STRIDE = 12 // ends x1 y1 x2 y2 · rgba · half width or radius, kind, dashed, blur radius
+const STRIDE = 11 // ends x1 y1 x2 y2 · rgba · half width or radius, kind, dashed
 
-export interface Primitive { ends: number[]; rgba: number[]; form: number[]; soft: number }
+export interface Primitive { ends: number[]; rgba: number[]; form: number[] }
 
 export interface Renderer extends Sink {
   group: Group
@@ -28,8 +28,6 @@ export interface Renderer extends Sink {
   resize(w: number, h: number): void
   /** The purple cursor at (x, y): from now on, what arrives under it is erased. Strength 0 switches it off. */
   setLens(x: number, y: number, strength: number): void
-  /** Blurs the whole drawing by this many pixels, on top of each primitive's own softness. */
-  setHaze(radius: number): void
   stats(): { count: number; dropped: number }
   primitive(index: number): Primitive
   dispose(): void
@@ -38,17 +36,14 @@ export interface Renderer extends Sink {
 const vertexShader = /* glsl */ `
   attribute vec4 ends;
   attribute vec4 rgba;
-  attribute vec4 form;
-  uniform float haze;
+  attribute vec3 form;
   varying vec4 vColor;
   varying vec2 vLocal;
   varying vec3 vForm;
   varying float vLength;
-  varying float vBlur;
 
   void main() {
-    vBlur = form.w + haze;
-    float pad = 1.0 + vBlur; // room for the antialiased or blurred edge
+    float pad = 1.0; // room for the antialiased edge
     vec2 p;
     vLength = 0.0;
     if (form.y < 0.5) {
@@ -65,7 +60,7 @@ const vertexShader = /* glsl */ `
       p = ends.xy + vLocal;
     }
     vColor = rgba;
-    vForm = form.xyz;
+    vForm = form;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
   }
 `
@@ -75,27 +70,22 @@ const fragmentShader = /* glsl */ `
   varying vec2 vLocal;
   varying vec3 vForm;
   varying float vLength;
-  varying float vBlur;
 
-  // how much of a soft or one-pixel edge lies inside, for an edge that is "inside" pixels away
-  float edge(float inside, float feather) { return clamp(inside / feather + 0.5, 0.0, 1.0); }
+  // how much of a device pixel lies inside an edge that is "inside" pixels away
+  float edge(float inside, float pixel) { return clamp(inside / pixel + 0.5, 0.0, 1.0); }
 
   void main() {
     float pixel = max(fwidth(vLocal.y), 1e-4);
-    float feather = pixel + 2.0 * vBlur;
     float cover;
     if (vForm.y < 0.5) {
-      // flat ends, and 3 on 5 off when dashed, as the canvas drew them. Only the sides are blurred: soft ends would
-      // leave a dip at every joint of a line the cursor has cut into pieces.
-      cover = edge(vForm.x - abs(vLocal.y), feather) * edge(min(vLocal.x, vLength - vLocal.x), pixel);
+      // flat ends, and 3 on 5 off when dashed, as the canvas drew them
+      cover = edge(vForm.x - abs(vLocal.y), pixel) * edge(min(vLocal.x, vLength - vLocal.x), pixel);
       if (vForm.z > 0.5 && mod(vLocal.x, 8.0) > 3.0) cover = 0.0;
     } else if (vForm.y < 1.5) {
-      cover = edge(vForm.x - abs(vLocal.x), feather) * edge(vForm.x - abs(vLocal.y), feather);
+      cover = edge(vForm.x - abs(vLocal.x), pixel) * edge(vForm.x - abs(vLocal.y), pixel);
     } else {
-      cover = edge(vForm.x - length(vLocal), feather);
+      cover = edge(vForm.x - length(vLocal), pixel);
     }
-    // spread much the same ink over the wider mark, so soft things get fainter rather than bolder
-    cover *= (vForm.x + 0.5) / (vForm.x + 0.5 + 0.3 * vBlur);
     if (cover <= 0.0) discard;
     gl_FragColor = vec4(vColor.rgb, vColor.a * cover);
   }
@@ -109,10 +99,9 @@ export function createRenderer(): Renderer {
   geometry.setIndex([0, 1, 2, 0, 2, 3])
   geometry.setAttribute('ends', new InterleavedBufferAttribute(buffer, 4, 0))
   geometry.setAttribute('rgba', new InterleavedBufferAttribute(buffer, 4, 4))
-  geometry.setAttribute('form', new InterleavedBufferAttribute(buffer, 4, 8))
+  geometry.setAttribute('form', new InterleavedBufferAttribute(buffer, 3, 8))
   geometry.instanceCount = 0
-  const uniforms = { haze: { value: 0 } }
-  const material = new ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide })
+  const material = new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide })
   const mesh = new Mesh(geometry, material)
   mesh.frustumCulled = false
   const group = new Group()
@@ -124,12 +113,12 @@ export function createRenderer(): Renderer {
   let count = 0
   let dropped = 0
 
-  function put(x1: number, y1: number, x2: number, y2: number, rgb: Rgb, alpha: number, size: number, kind: number, dashed: number, soft: number) {
+  function put(x1: number, y1: number, x2: number, y2: number, rgb: Rgb, alpha: number, size: number, kind: number, dashed: number) {
     if (count >= CAPACITY) { dropped++; return }
     const o = count * STRIDE
     data[o] = x1; data[o + 1] = y1; data[o + 2] = x2; data[o + 3] = y2
     data[o + 4] = rgb[0] / 255; data[o + 5] = rgb[1] / 255; data[o + 6] = rgb[2] / 255; data[o + 7] = alpha
-    data[o + 8] = size; data[o + 9] = kind; data[o + 10] = dashed; data[o + 11] = soft
+    data[o + 8] = size; data[o + 9] = kind; data[o + 10] = dashed
     count++
   }
 
@@ -137,8 +126,8 @@ export function createRenderer(): Renderer {
   const PURPLE: Rgb = [162, 77, 255] // the torn edges stay purple whatever colour the page loaded in
   let last = 0
 
-  function point(x: number, y: number, rgb: Rgb, alpha: number, size: number, kind: number, soft: number) {
-    if (eraser.clearance(x, y) >= 0) put(x, y, x, y, rgb, alpha, size, kind, 0, soft)
+  function point(x: number, y: number, rgb: Rgb, alpha: number, size: number, kind: number) {
+    if (eraser.clearance(x, y) >= 0) put(x, y, x, y, rgb, alpha, size, kind, 0)
   }
 
   return {
@@ -154,10 +143,10 @@ export function createRenderer(): Renderer {
       last = now
       eraser.step(dt)
     },
-    segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha, soft = 0) {
+    segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha) {
       const rgb = isAccent ? accent : line, half = WIDTHS[widthIndex] / 2, dash = dashed ? 1 : 0
       if (!eraser.near(x1, y1, x2, y2)) {
-        put(x1, y1, x2, y2, rgb, alpha, half, LINE, dash, soft)
+        put(x1, y1, x2, y2, rgb, alpha, half, LINE, dash)
         return
       }
       const length = Math.hypot(x2 - x1, y2 - y1) || 1
@@ -170,13 +159,12 @@ export function createRenderer(): Renderer {
         const gap = eraser.clearance((ax + bx) / 2, (ay + by) / 2)
         if (gap < 0) continue
         const torn = gap < Math.max(ERASER.edge, step) // the torn edge glows purple, however long the pieces are
-        put(ax, ay, bx, by, torn ? PURPLE : rgb, torn ? Math.max(alpha, 0.6) : alpha, half, LINE, dash, soft)
+        put(ax, ay, bx, by, torn ? PURPLE : rgb, torn ? Math.max(alpha, 0.6) : alpha, half, LINE, dash)
       }
     },
-    dot(x, y, size, alpha, soft = 0) { point(x, y, line, alpha, size / 2, SQUARE, soft) },
-    glint(x, y, radius, alpha, soft = 0) { point(x, y, accent, alpha, radius, DISC, soft) },
+    dot(x, y, size, alpha) { point(x, y, line, alpha, size / 2, SQUARE) },
+    glint(x, y, radius, alpha) { point(x, y, accent, alpha, radius, DISC) },
     setLens(x, y, strength) { eraser.move(x, y, strength) },
-    setHaze(radius) { uniforms.haze.value = radius },
     end() {
       geometry.instanceCount = count
       mesh.visible = count > 0
@@ -192,7 +180,7 @@ export function createRenderer(): Renderer {
     stats: () => ({ count, dropped }),
     primitive(index) {
       const values = Array.from(data.subarray(index * STRIDE, (index + 1) * STRIDE))
-      return { ends: values.slice(0, 4), rgba: values.slice(4, 8), form: values.slice(8, 11), soft: values[11] }
+      return { ends: values.slice(0, 4), rgba: values.slice(4, 8), form: values.slice(8, 11) }
     },
     dispose() {
       geometry.dispose()

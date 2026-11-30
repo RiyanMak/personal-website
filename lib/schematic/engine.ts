@@ -5,7 +5,7 @@ import { createCards } from './cards'
 import { $, $$, docTop } from './dom'
 import { createEntrance } from './entrance'
 import { HUB_D, HUB_R, createHub } from './hub'
-import { RAD, clamp, discard, eInOut, eOut, flush, hazeAt, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
+import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
 import { createStops, type View } from './stop-runtime'
 import { SCENES } from './stops'
@@ -195,10 +195,9 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (cards) title(y, p, bg, stretch, cards.K)
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
-    // moving fast: the project headings stretch like the name does, and the drawing goes a little soft
+    // moving fast: the project headings stretch like the name does
     const stretched = motion && stretch > 1.002 ? `1 ${stretch.toFixed(3)}` : ''
     if (stretched !== headScale) { headScale = stretched; stopHeads.forEach(h => { h.style.scale = stretched }) }
-    renderer.setHaze(motion ? hazeAt(sv) : 0)
 
     // draw
     follow(dt)
