@@ -64,6 +64,33 @@ export const JOURNEY: Place[] = [
   { name: 'Dallas', lat: 32.78, lon: -96.8, caption: 'Dallas is where I live now, studying at UT Dallas.' },
 ]
 
+/** A photo in public/photos/. `open` links it to the full file, for one that has to be read. `focus` is what to keep
+ *  in view where a frame crops it, as a CSS object-position. */
+export interface Shot { file: string; width: number; height: number; alt: string; caption?: string; open?: boolean; focus?: string }
+
+/** Shown with the placings in Awards. */
+export const WINS: Partial<Record<StopId, Shot>> = {
+  carerelay: { file: 'carerelay-win', width: 1800, height: 1350, alt: 'Four teammates holding first place certificates in front of palm plants.' },
+  ares: { file: 'ares-hackutd', width: 1152, height: 1536, focus: '50% 63%', alt: 'Six people on the HackUTD stage, four of them holding boxed tablets.' },
+  headai: { file: 'headai-win', width: 1800, height: 1350, alt: 'Four teammates holding Best Hackathon Team certificates beside a Scale representative, under the Austin Hackathon screen.' },
+}
+
+/** A row of photos right after a stop. */
+export const ROWS: Partial<Record<StopId, Shot[]>> = {
+  yolo: [
+    { file: 'yolo-team', width: 1800, height: 1350, alt: 'Five students in white shirts standing beside the YOLO research poster.', caption: 'Presenting YOLO at UT Dallas.' },
+    { file: 'yolo-poster', width: 1024, height: 768, alt: 'The research poster, “YOLO: Intent-Aware Scene Descriptions and Memory for the Blind”.', caption: 'The poster. Select it to read it.', open: true },
+  ],
+  leading: [
+    { file: 'riverhacks', width: 1800, height: 1350, alt: 'A large group posing together indoors in front of a wall of wooden silhouettes.', caption: 'RiverHacks: my team, our MLH coach, the judges, faculty and campus staff, and the volunteers who made it happen.' },
+  ],
+  offduty: [
+    { file: 'matcha-trung-nguyen', width: 1050, height: 1400, alt: 'An iced matcha topped with a slice of cake and a Biscoff biscuit.', caption: 'Trung Nguyen Energy Café' },
+    { file: 'matcha-pair', width: 1050, height: 1400, alt: 'Two layered iced matcha drinks on a wooden table.', caption: 'Roche Coffee' },
+    { file: 'matcha-kilo', width: 1050, height: 1400, alt: 'An iced matcha with a cream top and an orange paper band.', caption: 'Kilo Coffee, Dallas' },
+  ],
+}
+
 export const STOPS: StopCopy[] = [
   {
     id: 'carerelay',

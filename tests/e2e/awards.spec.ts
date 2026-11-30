@@ -45,6 +45,19 @@ test('the placings are listed between Leading and Off duty', async ({ page }) =>
   }
 })
 
+test('the three winning photos are shown the same size, on a desktop and a phone', async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    const sizes = await page.locator('#awards li img').evaluateAll(all => all.map(img => [Math.round(img.getBoundingClientRect().width), Math.round(img.getBoundingClientRect().height)]))
+    expect(sizes).toHaveLength(won.length)
+    for (const [width, height] of sizes) {
+      expect(Math.abs(width - sizes[0][0]), `${viewport.width}: widths ${sizes.join(' ')}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(height - sizes[0][1]), `${viewport.width}: heights ${sizes.join(' ')}`).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 

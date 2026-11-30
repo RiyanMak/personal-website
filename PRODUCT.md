@@ -78,7 +78,7 @@ Working assumptions, not yet confirmed by Riyan:
 - Built (30 November 2026): The Schematic is the home page on the branch `revamp`, not yet merged. Measured results and known gaps are in `PROGRESS.md`.
 - **Open, marked `TODO(content):` in `lib/schematic/content.ts`:** Riyan's part in Ares and its link; BSG's stack wording; HeadAI's description; Off duty's trips for the globe, photos, songs and named spots. HerHope and NeuroCam are not on the new home page; Riyan deferred that on 29 November.
 - Places, from Riyan on 30 November: "Austin Texas is my city but i am originally from mumbai india and i live at Dallas right now".
-- Third-party material on the page: the globe's coastlines come from Natural Earth's 1:110m data (public domain, naturalearthdata.com).
+- Third-party material on the page: the globe's coastlines and its Texas outline come from Natural Earth's 1:110m data (public domain, naturalearthdata.com).
 - **Open:** voice.
 - **Open:** anti-references.
 - **Open:** what Riyan does and does not want from logartis.info and animejs.com.

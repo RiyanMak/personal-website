@@ -169,14 +169,6 @@ export function createStops(scenes: SceneDef[]) {
       }
     },
 
-    /** How much of the deep colour the stops ask for behind them at scroll y. */
-    warm(y: number, H: number) {
-      let warm = 0
-      for (const s of stops)
-        if (s.def.warm) warm = Math.max(warm, s.def.warm * sm(seg(y, s.top - 0.9 * H, s.top - 0.1 * H)) * (1 - sm(seg(y, s.bot - 0.9 * H, s.bot - 0.1 * H))))
-      return warm
-    },
-
     draw(y: number, t: number, view: View, sink: Sink) {
       stops.forEach((s, i) => drawOne(s, i, y, t, view, sink))
     },

@@ -61,7 +61,7 @@ test('every accent stays readable where text sits on it', async ({ page }) => {
       }
       const read = (token: string) => css.getPropertyValue(token)
       return {
-        'accent on black': contrast(read('--accent'), read('--bg')),
+        'accent on the page': contrast(read('--accent'), read('--bg')),
         'ink on accent': contrast(read('--ink'), read('--accent')),
         'line on deep': contrast(read('--line'), read('--deep')),
       }

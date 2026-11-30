@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { JOURNEY, STOPS } from '../../lib/schematic/content'
-import { RAD, discard, flush, setViewport } from '../../lib/schematic/kit'
+import { RAD, discard, flush, project, setViewport } from '../../lib/schematic/kit'
 import { poseCamera } from '../../lib/schematic/stop-runtime'
 import { createOffDuty } from '../../lib/schematic/stops/offduty'
 
@@ -35,6 +35,56 @@ test('it takes its time: long scroll, captions matching the stages, and arcs tha
   expect(scene.stepAt).toHaveLength(copy.steps.length - 1)
   expect(copy.steps.slice(0, 3)).toEqual(JOURNEY.map(p => p.caption))
   expect(frame(scene, 0.45)).toBeGreaterThan(frame(scene, 0.12))
+})
+
+test('arriving in Dallas, the flight from Austin is big enough to see', () => {
+  for (const [width, height, phone, least] of [[1440, 900, false, 150], [390, 844, true, 80]] as const) {
+    const scene = createOffDuty(JOURNEY)
+    setViewport(width, height)
+    discard()
+    poseCamera(scene, 1, { W: width, H: height, phone, motion: true, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }, 0, 0)
+    scene.draw(1, 0)
+    const [, austin, dallas] = scene.tags.map(tag => { const at = project(...tag.at)!; return [at.x, at.y] })
+    expect(Math.hypot(austin[0] - dallas[0], austin[1] - dallas[1])).toBeGreaterThan(least)
+    discard()
+  }
+})
+
+test('the magnifier keeps what it draws inside the globe’s outline', () => {
+  const scene = createOffDuty(JOURNEY)
+  setViewport(1440, 900)
+  discard()
+  poseCamera(scene, 1, { W: 1440, H: 900, phone: false, motion: true, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }, 0, 0)
+  // the outline as the camera sees it: the extent of the globe before any magnifying
+  const [cx, cy, cz] = scene.centre, r = scene.entry[1] - cy
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
+  for (let lat = -90; lat <= 90; lat++) {
+    for (let lon = 0; lon < 360; lon += 2) {
+      const p = project(cx + r * Math.cos(lat * RAD) * Math.sin(lon * RAD), cy + r * Math.sin(lat * RAD), cz + r * Math.cos(lat * RAD) * Math.cos(lon * RAD))!
+      left = Math.min(left, p.x); right = Math.max(right, p.x); top = Math.min(top, p.y); bottom = Math.max(bottom, p.y)
+    }
+  }
+  scene.draw(1, 0)
+  const x = (left + right) / 2, y = (top + bottom) / 2, rx = (right - left) / 2, ry = (bottom - top) / 2
+  let worst = 0 // pixels past the outline, in its upper half (the stem and floor ring are below it on purpose)
+  const check = (px: number, py: number) => { if (py < y) worst = Math.max(worst, (Math.hypot((px - x) / rx, (py - y) / ry) - 1) * rx) }
+  flush(1, { segment: (x1, y1, x2, y2) => { check(x1, y1); check(x2, y2) }, dot: () => {}, glint: () => {} })
+  expect(worst).toBeLessThan(1.5)
+})
+
+test('the same place twice running does not blank the globe', () => {
+  for (const place of JOURNEY) {
+    const scene = createOffDuty([place, { ...place, name: 'Again' }])
+    expect(frame(scene, 1), place.name).toBeGreaterThan(50)
+    expect(scene.tags.every(tag => tag.at.every(Number.isFinite)), place.name).toBe(true)
+  }
+})
+
+test('magnified, a far-off place is not labelled over the page', () => {
+  const [mumbai, austin, dallas] = JOURNEY
+  const scene = createOffDuty([mumbai, { name: 'New York', lat: 40.71, lon: -74.01, caption: 'Test data.' }, austin, dallas])
+  frame(scene, 1)
+  expect(shown(scene)).toEqual(['Austin', 'Dallas'])
 })
 
 test('the globe never whips round: no place swings far in one small step of scrolling', () => {

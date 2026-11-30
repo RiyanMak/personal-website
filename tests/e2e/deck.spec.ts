@@ -46,16 +46,26 @@ test('on a phone the cards end in two rows of two', async ({ page }) => {
   expect(Math.abs(a.x - c.x)).toBeLessThan(5)
 })
 
-test('the deep colour behind the cards is the accent’s own, unconverted', async ({ page }) => {
+test('the page is one flat colour: the same at the top, behind the cards and further down', async ({ page }) => {
   await page.goto('/')
   await stageReady(page)
-  await atDeck(page, 0.5)
-  const [common] = await patchColours(page, { x: 2, y: 430, width: 40, height: 40 })
-  const deep = await page.evaluate(() => {
-    const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--deep').trim().slice(1), 16)
+  const flat = await page.evaluate(() => {
+    const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().slice(1), 16)
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   })
-  common.forEach((channel, i) => expect(Math.abs(channel - deep[i]), `channel ${i}: ${common} vs ${deep}`).toBeLessThanOrEqual(2))
+  expect(flat).not.toEqual([0, 0, 0])
+  const places = [
+    () => page.evaluate(() => scrollTo(0, 0)),
+    () => atDeck(page, 0.5),
+    () => page.evaluate(() => scrollTo(0, window.__sch!.stopY('ares', 0.5))),
+    () => page.evaluate(() => scrollTo(0, window.__sch!.stopY('leading', 0.5))),
+  ]
+  for (const [place, go] of places.entries()) {
+    await go()
+    await page.waitForTimeout(400)
+    const [common] = await patchColours(page, { x: 2, y: 430, width: 40, height: 40 })
+    common.forEach((channel, i) => expect(Math.abs(channel - flat[i]), `place ${place}, channel ${i}: ${common} vs ${flat}`).toBeLessThanOrEqual(2))
+  }
 })
 
 test('the two-line heading rides up and out while the first card rises, instead of zooming away', async ({ page }) => {
