@@ -106,3 +106,62 @@ test('watching the page does not log errors while it resizes', async ({ page }) 
   }
   expect(errors).toEqual([])
 })
+
+const loseContext = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLCanvasElement>('#scene canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+
+test('if the graphics context is lost, the reader stays on the section they were reading', async ({ page }) => {
+  await open(page)
+  await to(page, 'bsg', 0.5)
+  await page.waitForTimeout(400)
+  await loseContext(page)
+  await expect(page.locator('#scene')).toHaveCount(0)
+  await expect(page.locator('#bsg h2')).toBeInViewport()
+})
+
+test('a shared link still lands on its stop when the 3D fails to download', async ({ page, request }) => {
+  const html = await (await request.get('/')).text()
+  const initial = [...html.matchAll(/<script[^>]*\ssrc="([^"]+\.js)"[^>]*>/g)].map(match => match[1])
+  await page.route('**/*.js', async route => {
+    if (initial.includes(new URL(route.request().url()).pathname)) return route.continue()
+    await new Promise(resolve => setTimeout(resolve, 800)) // fails after the browser has jumped to the link
+    return route.abort()
+  })
+  await page.goto('/#bsg')
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+  await expect(page.locator('#bsg h2')).toBeInViewport()
+})
+
+test('a phone whose browser toolbar shortens the screen reloads to the same caption', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => Object.defineProperty(window, 'innerHeight', { get: () => 760, configurable: true }))
+  await open(page)
+  await to(page, 'bsg', 0.5)
+  await expect(page.locator('#bsg .steps li.on')).toHaveText(BSG_HALF)
+  await page.reload()
+  await stageReady(page)
+  await page.waitForTimeout(500)
+  await expect(page.locator('#bsg .steps li.on')).toHaveText(BSG_HALF)
+})
+
+test('the landing links leave the tab order once they have faded', async ({ page }) => {
+  await open(page)
+  await page.waitForTimeout(2800)
+  await expect(page.locator('#hub-tags a').first()).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 5000))
+  await expect(page.locator('#hub-tags a').first()).toBeHidden()
+})
+
+test('if a graphics context is refused after the layout was pinned, the page unpins', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown
+    let probes = 0
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      const strict = (args[1] as WebGLContextAttributes | undefined)?.failIfMajorPerformanceCaveat
+      if (strict && ++probes > 1) return null
+      return original.apply(this, args)
+    } as typeof HTMLCanvasElement.prototype.getContext
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+})

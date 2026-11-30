@@ -4,9 +4,18 @@
 
 import { Component, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 
+// Back to the text layout. The pinned sections shorten when that happens, so the reader's section is put back in view.
 const fallBack = (error: unknown) => {
   console.warn('The 3D stage could not start; showing the page without it.', error)
-  document.documentElement.classList.remove('live')
+  const root = document.documentElement
+  if (!root.classList.contains('live')) return
+  const middle = innerHeight / 2
+  const reading = [...document.querySelectorAll('main > section')].find(section => {
+    const box = section.getBoundingClientRect()
+    return box.top <= middle && box.bottom > middle
+  })
+  root.classList.remove('live')
+  if (scrollY > 0) reading?.scrollIntoView()
 }
 
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -22,7 +31,10 @@ export default function StageLoader() {
 
   useEffect(() => {
     // a browser that says it could only draw this badly keeps the text page
-    if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) return
+    if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) {
+      if (document.documentElement.classList.contains('live')) fallBack(new Error('no graphics context'))
+      return
+    }
     let cancelled = false
     import('./Stage').then(module => { if (!cancelled) setStage(() => module.default) }, fallBack)
     return () => { cancelled = true }

@@ -173,6 +173,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (motion && settled) landing(y, stretch)
     const labelOpacity = hubAlpha > 0.01 ? (motion ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
     hubTagBox.style.opacity = labelOpacity.toFixed(2)
+    hubTagBox.style.visibility = labelOpacity > 0.01 ? '' : 'hidden' // faded links must also leave the tab order
     if (cards) title(y, p, bg, stretch, cards.K)
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
@@ -245,6 +246,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       root.classList.remove('drawn', 'settled')
       lines.forEach(el => { el.style.transform = '' })
       heroFoot.style.opacity = ''
+      hubTagBox.removeAttribute('style')
       cards?.destroy()
       stops.destroy()
       bar.classList.remove('ink')
