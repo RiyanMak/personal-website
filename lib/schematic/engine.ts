@@ -38,7 +38,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar'), awardsSec = $('#awards')
   let aTop = 0, aLen = 1
   const hub = createHub()
-  const deckTitle = $('#skills .fxw')
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null
   const nextIn: Entry = { x: 0, y: 0, a: 0 }
@@ -74,7 +73,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const onLeave = () => { mouse.on = false }
 
   let W = 1, H = 1, phone = false, T = 0, last = 0, sv = 0, lastY = scrollY, settled = !motion, barColour = ''
-  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, titleKey = '', measured = false
+  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, measured = false
   // where the reader is, in terms that survive a new layout: a stop or the card section, and how far through it
   let reading: { id: string; q: number } | null = null
   // true while the layout on screen is the one that was measured (small height changes are mobile toolbars)
@@ -100,7 +99,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
-    titleKey = ''
     measured = true
   }
 
@@ -127,18 +125,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       el.style.transform = `translate3d(0,${(-118 * eInOut(seg(k, i * 0.14, 0.72 + i * 0.28))).toFixed(1)}%,0) scale(1,${stretch.toFixed(3)})`
     })
     heroFoot.style.opacity = (1 - seg(y, 0.03 * H, 0.3 * H)).toFixed(2)
-  }
-
-  // "What I'm good at": an outline that grows through the dive, fills in, and gives way to the cards.
-  function title(y: number, p: number, bg: Rgb, stretch: number, K: number) {
-    const tp = seg(p, 0, 0.22 * K), s = 0.7 + 3.6 * tp ** 2.4, fill = sm(seg(y, dTop - 0.3 * H, dTop + 0.1 * dLen))
-    const key = s.toFixed(3) + (s * stretch).toFixed(3) + fill.toFixed(2) + bg.join()
-    if (tp < 1 && key !== titleKey) {
-      titleKey = key
-      deckTitle.style.transform = `translate3d(0,-50%,0) scale(${s.toFixed(3)},${(s * stretch).toFixed(3)})`
-      deckTitle.style.color = `rgb(${mix(bg, colors.line, fill)})`
-    }
-    deckTitle.style.opacity = (1 - seg(tp, 0.72, 1)).toFixed(2)
   }
 
   function drawDeckWires(y: number, p: number) {
@@ -199,7 +185,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const labelOpacity = hubAlpha > 0.01 ? (motion ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
     hubTagBox.style.opacity = labelOpacity.toFixed(2)
     hubTagBox.style.visibility = labelOpacity > 0.01 ? '' : 'hidden' // faded links must also leave the tab order
-    if (cards) title(y, p, bg, stretch, cards.K)
+    if (cards && y < dBot) cards.float(T, p)
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
     // moving fast: the project headings stretch like the name does
@@ -282,7 +268,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       stops.destroy()
       bar.classList.remove('ink')
       bar.style.removeProperty('--barbg')
-      deckTitle.removeAttribute('style')
       delete window.__sch
     },
   }

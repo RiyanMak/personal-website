@@ -23,7 +23,7 @@ The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 102. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 109. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -58,6 +58,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - Older, not from this work: `/projects` cannot scroll, so its last project is unreachable; the site has no favicon; five old components are unused.
 
 **Blur: removed, and still wanted another way.** Riyan, 30 November: "can you remove the blur you didnt implement it the way i wanted". What was removed (commit "revert: remove the depth of field and scroll haze") was depth of field plus a haze while scrolling. **Ask Riyan what the effect should look like before building anything**; do not infer it from the lusion notes again. The slight heading stretch with scroll speed was kept.
+
+**Card section, second pass** (30 November). Riyan: "it has just text that comes up to the screen then disappears i dont like that its just too basic". lusion.co/about was captured frame by frame again and its behaviour brought over, drawn our way (`cards.ts`, `Deck.tsx`, `ribbon()` in `wires.ts`): a two-line heading with four glyph chips rides up while one back rises; the stack fans and spreads, each card at its own 3D angle, with a ribbon of strands swinging behind; they turn over left to right and settle flat; the held row floats; each face repeats its head upside down. lusion's cards do not react to the pointer, so ours do not either. **Cause of the "only text" view found on the way:** a local `next start` left running across rebuilds served 500 for a script, so the cards never moved from off screen. Restart the server after building; and if an app script fails to load, the pinned layout now switches itself off (`layout.tsx`, marked by `StageLoader`).
 
 **Upright lines** (30 November, "see how the line is tilted"). Project cameras use `setCam(..., upright = true)`, a shifted lens, so every vertical in the world is vertical on screen. The landing and entrance keep the tilted camera. The wire between projects can still pass behind a caption.
 

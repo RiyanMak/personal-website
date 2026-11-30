@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test'
+import { CARDS } from '../../lib/schematic/content'
 import { expect, test, patchColours, stageReady, watchErrors } from './helpers'
 
 async function atDeck(page: Page, p: number) {
@@ -24,7 +25,7 @@ test('the cards start below the screen and end face up in one row', async ({ pag
   expect(cards.every(card => card.flipped)).toBe(true)
   const row = await boxes(page)
   for (let i = 1; i < 4; i++) {
-    expect(Math.abs(row[i].y - row[0].y)).toBeLessThan(5)
+    expect(Math.abs(row[i].y - row[0].y)).toBeLessThan(14) // they float a little
     expect(row[i].x).toBeGreaterThan(row[i - 1].x + 100)
   }
 
@@ -39,8 +40,8 @@ test('on a phone the cards end in two rows of two', async ({ page }) => {
   await stageReady(page)
   await atDeck(page, 1)
   const [a, b, c, d] = await boxes(page)
-  expect(Math.abs(a.y - b.y)).toBeLessThan(5)
-  expect(Math.abs(c.y - d.y)).toBeLessThan(5)
+  expect(Math.abs(a.y - b.y)).toBeLessThan(14)
+  expect(Math.abs(c.y - d.y)).toBeLessThan(14)
   expect(c.y).toBeGreaterThan(a.y + 100)
   expect(Math.abs(a.x - c.x)).toBeLessThan(5)
 })
@@ -55,4 +56,69 @@ test('the deep colour behind the cards is the accent’s own, unconverted', asyn
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   })
   common.forEach((channel, i) => expect(Math.abs(channel - deep[i]), `channel ${i}: ${common} vs ${deep}`).toBeLessThanOrEqual(2))
+})
+
+test('the two-line heading rides up and out while the first card rises, instead of zooming away', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await expect(page.locator('#skills-h .l1')).toHaveText('What I’m')
+  await expect(page.locator('#skills-h .l2')).toHaveText('good at')
+  const title = () => page.locator('#skills-h').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width } })
+  await atDeck(page, 0)
+  const start = await title()
+  expect(start.top).toBeGreaterThan(50)
+  expect(start.bottom).toBeLessThan(900)
+  await atDeck(page, 0.16)
+  const mid = await title()
+  expect(mid.top).toBeLessThan(start.top - 100)
+  expect(Math.abs(mid.width - start.width)).toBeLessThan(2)
+  expect((await boxes(page))[0].top).toBeLessThan(900) // the card is already coming up under it
+  await atDeck(page, 0.42)
+  expect((await title()).bottom).toBeLessThan(0)
+})
+
+/** How far each card is turned about its upright axis: 0 is square on. */
+const turned = (page: Page) => page.locator('.pcard').evaluateAll(cards => cards.map(card => Math.abs(new DOMMatrix(getComputedStyle(card).transform).m13)))
+
+test('the cards turn in three dimensions: each at its own angle as they fan, square once face up', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await atDeck(page, 0.4)
+  const fanned = await turned(page)
+  expect(Math.max(...fanned)).toBeGreaterThan(0.12)
+  expect(new Set(fanned.map(v => v.toFixed(2))).size).toBeGreaterThan(1)
+  await atDeck(page, 1)
+  expect(Math.max(...await turned(page))).toBeLessThan(0.01)
+})
+
+test('face up, the row keeps floating by itself', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await atDeck(page, 1)
+  const tops = () => page.locator('.inner').evaluateAll(all => all.map(el => el.getBoundingClientRect().top))
+  const before = await tops()
+  await page.waitForTimeout(1100)
+  const after = await tops()
+  expect(Math.max(...before.map((top, i) => Math.abs(top - after[i])))).toBeGreaterThan(1)
+})
+
+test('each face repeats its name upside down at the foot, like a playing card', async ({ page }) => {
+  await page.goto('/')
+  const feet = page.locator('.face footer')
+  await expect(feet).toHaveCount(CARDS.length)
+  for (const [i, card] of CARDS.entries()) {
+    await expect(feet.nth(i)).toHaveText(card.title)
+    await expect(feet.nth(i)).toHaveAttribute('aria-hidden', 'true')
+  }
+  expect(await feet.first().evaluate(el => getComputedStyle(el).rotate)).toBe('180deg')
+})
+
+test('every face fits inside its card, on a wide screen, a laptop and small phones', async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 680 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size)
+    await page.goto('/')
+    await stageReady(page)
+    const over = await page.locator('.face').evaluateAll(faces => faces.map(face => face.scrollHeight - face.clientHeight))
+    expect(Math.max(...over), `${size.width}x${size.height}`).toBeLessThanOrEqual(1)
+  }
 })

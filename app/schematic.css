@@ -91,25 +91,32 @@ html.js .tags { display: block; }
 .deck-sec { position: relative; }
 html:not(.js) .deck-sec { background: var(--deep); }
 .deck-pin { padding: clamp(96px, 14vh, 150px) var(--gr) 120px var(--gl); }
-.deck-title { margin: 0 0 0.4em; font: 500 clamp(2.4rem, 8.3vw, 9.6rem)/0.9 var(--sans); font-stretch: 112%; letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; }
-.fxw { display: block; transform-origin: 50% 50%; }
+.deck-title { margin: 0; font: 500 clamp(2.4rem, 10.2vw, 10.5rem)/0.92 var(--sans); font-stretch: 112%; letter-spacing: -0.035em; text-transform: uppercase; }
+/* two lines, the second stepped in */
+.deck-title span { display: block; white-space: nowrap; }
+.deck-title .l2 { padding-left: 1.1em; }
+.deck-aside { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 18px; color: var(--dim); }
+.deck-aside p { margin: 0; max-width: 34ch; }
+.chips { display: flex; gap: 8px; }
+.chips svg { width: 30px; height: 30px; box-sizing: border-box; padding: 5px; border: 1px solid currentColor; border-radius: 6px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 28px; }
 .pcard { position: relative; min-height: 330px; }
 .inner { position: absolute; inset: 0; }
 .back { display: none; color: var(--accent); }
 .back svg { display: block; width: 100%; height: 100%; }
 .face { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); color: var(--ink); border-radius: 14px; }
-.face header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 16px 16px 13px; }
-.face h3 { margin: 0; min-width: 0; font: 600 clamp(15px, calc(var(--cw, 250px) * 0.088), 26px)/0.95 var(--sans); font-stretch: 105%; letter-spacing: -0.02em; text-transform: uppercase; }
-.face header svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--deep); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+.face header, .face footer { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 16px 16px 13px; }
+.face h3, .face footer span { margin: 0; min-width: 0; font: 600 clamp(15px, calc(var(--cw, 250px) * 0.088), 26px)/0.95 var(--sans); font-stretch: 105%; letter-spacing: -0.02em; text-transform: uppercase; }
+.face header svg, .face footer svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--deep); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
 .face ul { margin: 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
-.face li { padding: 7px 0; border-bottom: 1px solid var(--rule); font: 500 clamp(10.5px, calc(var(--cw, 250px) * 0.052), 13.5px)/1.3 var(--sans); }
-.face footer { display: flex; justify-content: space-between; margin-top: auto; padding: 12px 16px 14px; color: var(--note); }
+.face li { padding: 7px 0; border-bottom: 1px dotted var(--note); font: 500 clamp(10.5px, calc(var(--cw, 250px) * 0.052), 13.5px)/1.3 var(--sans); }
+.face footer { margin-top: auto; rotate: 180deg; }
 
 html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.4); }
 html.live .deck-pin { position: sticky; top: 0; height: var(--vh, 100vh); box-sizing: border-box; padding: 0; overflow: hidden; }
-html.live .deck-title { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; white-space: nowrap; }
-html.live .deck-title .fxw { transform: translate3d(0, -50%, 0); -webkit-text-stroke: 1.5px var(--line); paint-order: stroke fill; }
+/* the heading sits where the cards will land, and rides up out of their way (cards.ts) */
+html.live .deck-head { position: absolute; left: var(--gl); right: var(--gr); top: 24%; }
+html.live .deck-aside { position: absolute; right: 0; bottom: calc(100% + 16px); align-items: flex-end; margin: 0; text-align: right; }
 html.live .deck { position: absolute; left: 50%; top: 52%; width: 0; height: 0; margin: 0; display: block; }
 html.live .pcard { position: absolute; left: 0; top: 0; min-height: 0; width: var(--cw); height: var(--ch); transform-origin: 50% 140%; will-change: transform; transform: translate3d(-50%, 120vh, 0); }
 html.live .inner { transform-style: preserve-3d; will-change: transform; }
@@ -189,11 +196,13 @@ html:not(.live) .agents li { color: var(--line); }
   .role span, .role span + span { max-width: none; white-space: normal; text-align: left; }
   .fig { display: none; }
   .tags li b { display: none; }
-  .face header { padding: 14px 14px 11px; gap: 6px; }
-  .face header svg { width: 16px; height: 16px; }
-  .face h3 { font-stretch: 88%; }
-  .face ul { margin: 0 14px; }
-  .face footer { padding: 10px 14px 12px; }
+  .face header { padding: 12px 12px 9px; gap: 6px; }
+  .face footer { padding: 8px 12px; gap: 6px; }
+  .face header svg, .face footer svg { width: 16px; height: 16px; }
+  .face h3, .face footer span { font-stretch: 88%; }
+  .face ul { margin: 0 12px; }
+  .deck-title { font-size: 12.5vw; }
+  html.live .deck-aside { position: static; align-items: flex-start; margin-top: 18px; text-align: left; }
   html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.0); }
   .meta { font-size: 13px; line-height: 1.42; }
   .steps { font-size: 16px; max-width: 30ch; }

@@ -165,3 +165,13 @@ test('if a graphics context is refused after the layout was pinned, the page unp
   await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
 })
+
+test('if the app’s scripts fail to load, nothing is left waiting off screen for them', async ({ page }) => {
+  await page.route('**/_next/static/**/*.js', route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+  for (const face of await page.locator('.face').all()) {
+    await face.scrollIntoViewIfNeeded()
+    await expect(face).toBeInViewport()
+  }
+})
