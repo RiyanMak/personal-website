@@ -79,7 +79,8 @@ function updateText(s: StopState, view: View, q: number, opacity: number) {
   for (const { li, tag } of s.tags) {
     const at = tag.hidden || (tag.from ?? 0) > q ? null : project(...tag.at) // not drawn yet, or out of sight
     if (!at) { li.style.opacity = '0'; continue }
-    const x = at.x, y = at.y, depth = at.z, ly = y - s.off, x0 = tag.ax ? x - 170 : x - 70, x1 = tag.ax ? x : x + 70
+    // the room a label takes beside its point: to the right when anchored by its left edge, to the left by its right
+    const x = at.x, y = at.y, depth = at.z, ly = y - s.off, x0 = tag.ax === '0%' ? x : tag.ax ? x - 170 : x - 70, x1 = tag.ax === '0%' ? x + 170 : tag.ax ? x : x + 70
     const clear = x > 30 && x < view.W - 30 && y > 70 && y < view.H - 20 && !s.avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])
     li.style.opacity = (clear ? clamp(0.35 + clamp(1.4 - (depth / far()) * 1.6) * light(tag.at[0], tag.at[2])) : 0).toFixed(2)
     place(li, x, ly, tag.ax ?? '-50%', tag.ay ?? '-100%')

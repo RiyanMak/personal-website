@@ -1,6 +1,6 @@
-// Stop 07: Off duty. A globe drawn in the page's own lines: continents, a mark where Riyan studies, and an arc to each
-// place Riyan has been (TRIPS in ../content.ts). Coastlines come from Natural Earth (see coastline.ts).
-import { BASE, TRIPS, type Place } from '../content'
+// Stop 07: Off duty. A globe drawn in the page's own lines: continents, a mark at Riyan's city, and an arc to each of
+// Riyan's places (HOME and PLACES in ../content.ts). Coastlines come from Natural Earth (see coastline.ts).
+import { HOME, PLACES, type Place } from '../content'
 import { L, RAD, TAU, Y0, clamp, eInOut, eye, glint, lerp, live, mkPath, pulse, ring, span, type Vec3 } from '../kit'
 import { COASTLINE } from './coastline'
 import type { SceneDef, Tag } from './types'
@@ -9,6 +9,7 @@ const CENTRE: Vec3 = [0, Y0 + 2, 0]
 const R = 2.6
 const EL = 10 // the camera's height above the horizon, in degrees
 const ARC_STEPS = 32
+const NEAR = 8 * RAD // places closer to home than this share a patch of screen: zoom in and part their labels
 
 type View = { lat: number; lon: number }
 
@@ -102,12 +103,18 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
     const length = Math.hypot(...m) || 1
     return { lat: Math.asin(m[1] / length) / RAD, lon: Math.atan2(m[0], m[2]) / RAD }
   })
+  const spots = [home, ...places.map(place => unit(place.lat, place.lon))]
+  const near = spots.map((spot, i) => i > 0 && Math.acos(clamp(home[0] * spot[0] + home[1] * spot[1] + home[2] * spot[2], -1, 1)) < NEAR)
+  const crowded = near.some(Boolean)
   const above = '-180%' // clear of the pin it names, which faces the viewer head on
   const tags: Tag[] = [
-    { id: 'BASE', t: base.name, at: [0, 0, 0], ay: above },
-    ...places.map((place, i) => ({ id: `T${i}`, t: place.name, at: [0, 0, 0] as Vec3, from: starts[i], ay: above })),
+    // with a neighbour, home's label goes below and left of its pin and the neighbour's above and right
+    { id: 'BASE', t: base.name, at: [0, 0, 0], ...(crowded ? { ax: '-100%', ay: '60%' } : { ay: above }) },
+    ...places.map((place, i) => ({ id: `T${i}`, t: place.name, at: [0, 0, 0] as Vec3, from: starts[i], ...(near[i + 1] ? { ax: '0%', ay: above } : { ay: above }) })),
   ]
-  const spots = [home, ...places.map(place => unit(place.lat, place.lon))]
+  // how far into a close-up the camera is: 1 while a neighbour of home has the stage
+  const closeness = (q: number) =>
+    places.reduce((most, _, i) => (near[i + 1] ? Math.max(most, span(q, starts[i] - 0.1, starts[i] + 0.04) - span(q, starts[i] + 0.18, starts[i] + 0.3)) : most), 0)
 
   function viewAt(q: number): View {
     let view = blend({ lat: 15, lon: base.lon - 150 }, base, eInOut(span(q, 0, arrive)))
@@ -140,7 +147,10 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
     floor: [-8, 8, -5, 4],
     entry: [CENTRE[0], CENTRE[1] + R, CENTRE[2]],
     exit: [0, 0, 0],
-    camera: (_, phone) => ({ x: 0, z: 0, y: CENTRE[1], az: 0, el: EL, dist: phone ? 30 : 17, cx: phone ? 0.5 : 0.6, cy: phone ? 0.6 : 0.55, lx: 0, lz: 0, lr2: 60 }),
+    camera: (q, phone) => {
+      const dist = lerp(phone ? 30 : 17, phone ? 22 : 13.5, eInOut(clamp(closeness(q)))) // stays clear of the title and caption
+      return { x: 0, z: 0, y: CENTRE[1], az: 0, el: EL, dist, cx: phone ? 0.5 : 0.6, cy: phone ? 0.6 : 0.55, lx: 0, lz: 0, lr2: 60 }
+    },
     draw(q, t) {
       const view = viewAt(q)
       aim({ lat: view.lat, lon: view.lon + (live && q >= arrive ? Math.sin(t * 0.25) * 3 : 0) })
@@ -177,4 +187,4 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
   }
 }
 
-export default createOffDuty(TRIPS, BASE)
+export default createOffDuty(PLACES, HOME)

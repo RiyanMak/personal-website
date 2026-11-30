@@ -50,14 +50,18 @@ export const CARDS: { title: string; icon: string; items: string[] }[] = [
   },
 ]
 
-export interface Place { name: string; lat: number; lon: number }
+export interface Place { name: string; lat: number; lon: number; caption: string }
 
-/** Where the arcs on the Off duty globe start. */
-export const BASE: Place = { name: 'UT Dallas', lat: 32.99, lon: -96.75 }
+// The Off duty globe. Arcs start at HOME; each place gets an arc, a label and a caption, in this order.
+// Riyan, 30 November: "Austin Texas is my city but i am originally from mumbai india and i live at Dallas right now".
+export const HOME: Place = { name: 'Austin', lat: 30.27, lon: -97.74, caption: 'Austin, Texas is my city.' }
 
-// TODO(content): the places Riyan has been, at city level only, and which city is home. Each place gets an arc from
-// BASE, a label and a caption. None are listed until Riyan gives them.
-export const TRIPS: Place[] = []
+// TODO(content): trips, at city level only, once Riyan lists them. The farthest place stays last, so the finished
+// globe shows both ends of its arc.
+export const PLACES: Place[] = [
+  { name: 'Dallas', lat: 32.78, lon: -96.8, caption: 'Dallas is where I live now, studying at UT Dallas.' },
+  { name: 'Mumbai', lat: 19.08, lon: 72.88, caption: 'Mumbai, India is where I’m originally from.' },
+]
 
 export const STOPS: StopCopy[] = [
   {
@@ -179,15 +183,15 @@ export const STOPS: StopCopy[] = [
     // TODO(content): Riyan's photos, songs and named spots.
     id: 'offduty',
     name: 'Off duty',
-    length: 2.6 + TRIPS.length * 0.4,
+    length: 2.6 + PLACES.length * 0.4,
     lede: 'Outside code: friends, music, matcha, coffee, food and trips.',
-    meta: 'A globe for the places I’ve been. For now it marks UT Dallas; the rest are still to come.',
+    meta: 'My places so far: Austin, Dallas and Mumbai. Trips go on the globe next.',
     steps: [
       'Friends come first.',
       'Music, Indian music most of all.',
       'Matcha, coffee and food: I like trying new places.',
-      'Trips. The globe turns to UT Dallas, where I study.',
-      ...TRIPS.map(place => `${place.name}.`),
+      HOME.caption,
+      ...PLACES.map(place => place.caption),
     ],
   },
 ]
