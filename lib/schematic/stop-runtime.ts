@@ -154,7 +154,9 @@ export function createStops(scenes: SceneDef[]) {
         const pin = s.pin.getBoundingClientRect()
         s.avoid = $$('.sys-text > *, .steps, .agents', s.sec).map(el => {
           const r = el.getBoundingClientRect()
-          return [r.left - pin.left - 12, r.top - pin.top - 10, r.right - pin.left + 12, r.bottom - pin.top + 10]
+          // the reveal animation shifts the text: measure where it settles, not where it is right now
+          const shift = new DOMMatrix(getComputedStyle(el).transform).m42
+          return [r.left - pin.left - 12, r.top - pin.top - shift - 10, r.right - pin.left + 12, r.bottom - pin.top - shift + 10]
         })
       }
     },
