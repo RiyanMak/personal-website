@@ -1,0 +1,158 @@
+// Receives the kit's 2D primitives each frame and draws them on the graphics card with three.js.
+// Everything (lines, floor dots, sparks) is one instanced quad with its own colour and opacity, drawn in one call in
+// the order it arrives, so it paints over what is underneath exactly as the prototype's canvas did.
+// Coordinates are CSS pixels with y down. The buffer is preallocated and rewritten every frame.
+
+import {
+  BufferAttribute, Color, DoubleSide, DynamicDrawUsage, Group, InstancedBufferGeometry, InstancedInterleavedBuffer,
+  InterleavedBufferAttribute, Mesh, ShaderMaterial,
+} from 'three'
+import type { Sink } from './kit'
+
+export type Rgb = [number, number, number]
+
+/** Primitives per frame. A busy frame (two stops and the joins) uses under 6,000. */
+export const CAPACITY = 16384
+const WIDTHS = [0.8, 1.15, 1.7, 2.5]
+const LINE = 0, SQUARE = 1, DISC = 2
+const STRIDE = 11 // ends x1 y1 x2 y2 · rgba · half width or radius, kind, dashed
+
+export interface Primitive { ends: number[]; rgba: number[]; form: number[] }
+
+export interface Renderer extends Sink {
+  group: Group
+  background: Color
+  begin(line: Rgb, accent: Rgb): void
+  end(): void
+  resize(w: number, h: number): void
+  stats(): { count: number; dropped: number }
+  primitive(index: number): Primitive
+  dispose(): void
+}
+
+const vertexShader = /* glsl */ `
+  attribute vec4 ends;
+  attribute vec4 rgba;
+  attribute vec3 form;
+  varying vec4 vColor;
+  varying vec2 vLocal;
+  varying vec3 vForm;
+  varying float vLength;
+
+  void main() {
+    float pad = 1.0; // room for the antialiased edge
+    vec2 p;
+    vLength = 0.0;
+    if (form.y < 0.5) {
+      vec2 d = ends.zw - ends.xy;
+      float len = length(d);
+      vec2 dir = len > 0.0 ? d / len : vec2(1.0, 0.0);
+      float along = position.x * (len + 2.0 * pad) - pad;
+      float across = position.y * (form.x + pad);
+      p = ends.xy + dir * along + vec2(-dir.y, dir.x) * across;
+      vLocal = vec2(along, across);
+      vLength = len;
+    } else {
+      vLocal = vec2(position.x * 2.0 - 1.0, position.y) * (form.x + pad);
+      p = ends.xy + vLocal;
+    }
+    vColor = rgba;
+    vForm = form;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
+  }
+`
+
+const fragmentShader = /* glsl */ `
+  varying vec4 vColor;
+  varying vec2 vLocal;
+  varying vec3 vForm;
+  varying float vLength;
+
+  // how much of a device pixel lies inside an edge that is "inside" pixels away
+  float edge(float inside, float pixel) { return clamp(inside / pixel + 0.5, 0.0, 1.0); }
+
+  void main() {
+    float pixel = max(fwidth(vLocal.y), 1e-4);
+    float cover;
+    if (vForm.y < 0.5) {
+      // flat ends, and 3 on 5 off when dashed, as the canvas drew them
+      cover = edge(vForm.x - abs(vLocal.y), pixel) * edge(min(vLocal.x, vLength - vLocal.x), pixel);
+      if (vForm.z > 0.5 && mod(vLocal.x, 8.0) > 3.0) cover = 0.0;
+    } else if (vForm.y < 1.5) {
+      cover = edge(vForm.x - abs(vLocal.x), pixel) * edge(vForm.x - abs(vLocal.y), pixel);
+    } else {
+      cover = edge(vForm.x - length(vLocal), pixel);
+    }
+    if (cover <= 0.0) discard;
+    gl_FragColor = vec4(vColor.rgb, vColor.a * cover);
+  }
+`
+
+export function createRenderer(): Renderer {
+  const data = new Float32Array(CAPACITY * STRIDE)
+  const buffer = new InstancedInterleavedBuffer(data, STRIDE, 1).setUsage(DynamicDrawUsage)
+  const geometry = new InstancedBufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  geometry.setAttribute('ends', new InterleavedBufferAttribute(buffer, 4, 0))
+  geometry.setAttribute('rgba', new InterleavedBufferAttribute(buffer, 4, 4))
+  geometry.setAttribute('form', new InterleavedBufferAttribute(buffer, 3, 8))
+  geometry.instanceCount = 0
+  const material = new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthTest: false, depthWrite: false, side: DoubleSide })
+  const mesh = new Mesh(geometry, material)
+  mesh.frustumCulled = false
+  const group = new Group()
+  group.add(mesh)
+
+  const background = new Color(0, 0, 0)
+  let line: Rgb = [255, 255, 255]
+  let accent: Rgb = [255, 255, 255]
+  let count = 0
+  let dropped = 0
+
+  function put(x1: number, y1: number, x2: number, y2: number, rgb: Rgb, alpha: number, size: number, kind: number, dashed: number) {
+    if (count >= CAPACITY) { dropped++; return }
+    const o = count * STRIDE
+    data[o] = x1; data[o + 1] = y1; data[o + 2] = x2; data[o + 3] = y2
+    data[o + 4] = rgb[0] / 255; data[o + 5] = rgb[1] / 255; data[o + 6] = rgb[2] / 255; data[o + 7] = alpha
+    data[o + 8] = size; data[o + 9] = kind; data[o + 10] = dashed
+    count++
+  }
+
+  return {
+    group,
+    background,
+    begin(nextLine, nextAccent) {
+      line = nextLine
+      accent = nextAccent
+      count = 0
+      dropped = 0
+    },
+    segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha) {
+      put(x1, y1, x2, y2, isAccent ? accent : line, alpha, WIDTHS[widthIndex] / 2, LINE, dashed ? 1 : 0)
+    },
+    dot(x, y, size, alpha) { put(x, y, x, y, line, alpha, size / 2, SQUARE, 0) },
+    glint(x, y, radius, alpha) { put(x, y, x, y, accent, alpha, radius, DISC, 0) },
+    end() {
+      geometry.instanceCount = count
+      mesh.visible = count > 0
+      buffer.clearUpdateRanges()
+      if (!count) return
+      buffer.addUpdateRange(0, count * STRIDE)
+      buffer.needsUpdate = true
+    },
+    resize(w, h) {
+      group.position.set(-w / 2, h / 2, 0)
+      group.scale.set(1, -1, 1)
+    },
+    stats: () => ({ count, dropped }),
+    primitive(index) {
+      const values = Array.from(data.subarray(index * STRIDE, (index + 1) * STRIDE))
+      return { ends: values.slice(0, 4), rgba: values.slice(4, 8), form: values.slice(8, 11) }
+    },
+    dispose() {
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}

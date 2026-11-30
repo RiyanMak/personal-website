@@ -16,10 +16,14 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
 
-body {
+/* The terminal-style pages (/projects, /skills) keep their own page styles. The home page has schematic.css. */
+body:has(.terminal-page) {
   font-family: 'Geist Mono', 'Courier New', monospace;
+  background: var(--salmon);
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Hide scrollbar inside scroll container */

@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test'
+import { STOPS } from '../../lib/schematic/content'
+import { patchColours, stageReady, watchErrors } from './helpers'
+
+test('CareRelay plays: caption, legend, labels and drawing follow the scroll', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/')
+  await stageReady(page)
+  expect(await page.evaluate(() => window.__sch!.stops)).toContain('carerelay')
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('carerelay', 0.5)))
+  await expect(page.locator('#carerelay .steps li.on')).toHaveText('It fans out again. Wellness covers the wait, Next Steps looks for specialists.')
+  await expect(page.locator('#carerelay .agents li.done')).toHaveCount(4)
+  expect(await page.locator('#carerelay .tags li').count()).toBeGreaterThan(8)
+  await page.waitForTimeout(600)
+  expect((await patchColours(page, { x: 500, y: 350, width: 600, height: 300 })).length).toBeGreaterThan(5)
+  expect(errors).toEqual([])
+})
+
+test('the top bar turns to ink only when the contact block is under it', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  // on a normal window the block is shorter than the screen and never reaches the bar
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(500)
+  await expect(page.locator('.bar')).not.toHaveClass(/\bink\b/)
+
+  await page.setViewportSize({ width: 1440, height: 240 }) // shorter than the block itself
+  await page.waitForTimeout(500)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('.bar')).toHaveClass(/\bink\b/)
+})
+
+test('all seven stops play in order, with no errors across the whole page', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/')
+  await stageReady(page)
+  expect(await page.evaluate(() => window.__sch!.stops)).toEqual(STOPS.map(stop => stop.id))
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y <= height; y += 600) {
+    await page.evaluate(to => scrollTo(0, to), y)
+    await page.waitForTimeout(40)
+  }
+  // a stop that throws is switched off and listed with a leading "!"
+  expect(await page.evaluate(() => window.__sch!.stops)).toEqual(STOPS.map(stop => stop.id))
+  for (const stop of STOPS) {
+    await page.evaluate(id => scrollTo(0, window.__sch!.stopY(id, 0.99)), stop.id)
+    await expect(page.locator(`#${stop.id} .steps li.on`)).toHaveText(stop.steps[stop.steps.length - 1])
+  }
+  expect(errors).toEqual([])
+})
+
+test('which labels clear the text does not depend on when the page was measured', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  // re-measure before the stop has been revealed, as a window resize would
+  await page.setViewportSize({ width: 1439, height: 900 })
+  await page.waitForTimeout(200)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('yolo', 1)))
+  // this label clears the paragraph by 11px once the text has settled
+  await expect.poll(async () => Number(await page.locator('#yolo .tags li', { hasText: 'Question' }).evaluate(li => (li as HTMLElement).style.opacity))).toBeGreaterThan(0.5)
+})

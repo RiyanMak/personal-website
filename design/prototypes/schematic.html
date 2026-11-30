@@ -7,14 +7,14 @@
     color-scheme: dark;
     --bg: #000000; --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
     --paper: #f2efe6; --ink: #0c0c0a; --rule: #cfcabb; --note: #5b584f;
-    --accent: #ffcf33; --deep: #453204;
+    --accent: #a678ff; --deep: #2a0f5c;
     --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
     --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
     --gl: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-left, 0px));
     --gr: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-right, 0px));
   }
-  :root[data-accent="matcha"] { --accent: #b9e26b; --deep: #1d4a1c; }
-  :root[data-accent="signal"] { --accent: #ff6a45; --deep: #5c130b; }
+  :root[data-accent="red"] { --accent: #ff4b3e; --deep: #5c0f0b; }
+  :root[data-accent="blue"] { --accent: #4f7dff; --deep: #0b1f63; }
 
   html { scrollbar-color: #3a3934 #000000; scrollbar-width: thin; }
   body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
@@ -92,7 +92,7 @@
   .face li { padding: 7px 0; border-bottom: 1px solid var(--rule); font: 500 clamp(10.5px, calc(var(--cw, 250px) * 0.052), 13.5px)/1.3 var(--sans); }
   .face footer { display: flex; justify-content: space-between; margin-top: auto; padding: 12px 16px 14px; color: var(--note); }
 
-  html.live .deck-sec { height: calc(var(--vh, 100vh) * 5.2); }
+  html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.4); }
   html.live .deck-pin { position: sticky; top: 0; height: var(--vh, 100vh); box-sizing: border-box; padding: 0; overflow: hidden; }
   html.live .deck-title { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; white-space: nowrap; }
   html.live .deck-title .fxw { transform: translate3d(0, -50%, 0); -webkit-text-stroke: 1.5px var(--line); paint-order: stroke fill; }
@@ -131,16 +131,7 @@
   /* The model runs corner to corner, so the running caption sits in the opposite corner from the title. */
   @media (min-width: 721px) { html.live .steps, html.live .agents { align-self: flex-end; width: min(400px, 100%); } }
 
-  /* ---------- what is not drawn yet, then the one hard edge ---------- */
-  .rest { position: relative; padding: clamp(90px, 18vh, 200px) var(--gr) clamp(80px, 14vh, 170px) var(--gl); }
-  .rest h2 { margin: 0; font: 500 clamp(34px, 5.4vw, 92px)/0.94 var(--sans); font-stretch: 118%; letter-spacing: -0.03em; text-transform: uppercase; }
-  .rest > p { margin: 16px 0 0; max-width: 52ch; color: var(--dim); }
-  .rest ol { list-style: none; margin: clamp(36px, 6vh, 70px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 clamp(24px, 4vw, 64px); counter-reset: stop 1; }
-  .rest li { counter-increment: stop; display: grid; grid-template-columns: 3.4em 1fr; padding: 18px 0 22px; border-top: 1px solid var(--faint); }
-  .rest li::before { content: "0" counter(stop); padding-top: 5px; color: var(--dim); font: 500 11px/1.2 var(--mono); letter-spacing: 0.06em; }
-  .rest h3 { margin: 0; font: 600 20px/1.1 var(--sans); font-stretch: 112%; text-transform: uppercase; letter-spacing: -0.01em; }
-  .rest li p { margin: 8px 0 0; max-width: 38ch; color: var(--dim); font-size: 15px; }
-  .rest li .go { margin-top: 8px; }
+  /* ---------- the one hard edge ---------- */
   .contact { position: relative; z-index: 2; box-sizing: border-box; min-height: 78vh; padding: clamp(84px, 15vh, 170px) var(--gr) clamp(36px, 7vh, 80px) var(--gl); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: var(--accent); color: var(--ink); }
   .contact h2 { margin: 0; font: 500 clamp(36px, min(13.4vw, 24vh), 250px)/0.86 var(--sans); font-stretch: 125%; letter-spacing: -0.035em; text-transform: uppercase; }
   .contact :focus-visible { outline-color: var(--ink); }
@@ -171,7 +162,7 @@
     .face h3 { font-stretch: 88%; }
     .face ul { margin: 0 14px; }
     .face footer { padding: 10px 14px 12px; }
-    html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.8); }
+    html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.0); }
     .meta { font-size: 13px; line-height: 1.42; }
     .steps { font-size: 16px; max-width: 30ch; }
     html.live .steps { height: 4.6em; }
@@ -184,7 +175,7 @@
 <header class="bar">
   <a class="mark" href="#top"><span class="full">Riyan Maknojia</span><span class="short" aria-hidden="true">RM</span></a>
   <nav aria-label="Sections">
-    <a href="#carerelay">Work</a>
+    <a href="#carerelay" id="work">Work</a>
     <a class="wide" href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
     <a class="wide" href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
     <a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
@@ -192,9 +183,9 @@
   </nav>
   <div class="accents" role="group" aria-label="Accent colour">
     <span class="label" aria-hidden="true">Accent</span>
-    <button type="button" data-accent="gold" style="--sw: #ffcf33" aria-pressed="true"><span class="sr">Gold</span></button>
-    <button type="button" data-accent="matcha" style="--sw: #b9e26b" aria-pressed="false"><span class="sr">Matcha</span></button>
-    <button type="button" data-accent="signal" style="--sw: #ff6a45" aria-pressed="false"><span class="sr">Signal red</span></button>
+    <button type="button" data-accent="purple" style="--sw: #a678ff" aria-pressed="true"><span class="sr">Purple</span></button>
+    <button type="button" data-accent="red" style="--sw: #ff4b3e" aria-pressed="false"><span class="sr">Red</span></button>
+    <button type="button" data-accent="blue" style="--sw: #4f7dff" aria-pressed="false"><span class="sr">Blue</span></button>
   </div>
 </header>
 
@@ -207,7 +198,7 @@
         <p class="fig label">Plan of this page: one core, seven stops. Scroll to go in.</p>
       </div>
       <ul class="tags label" id="hub-tags" aria-label="The seven stops">
-        <li><a href="#carerelay"><b>01</b>CareRelay</a></li>
+        <li><b>01</b>CareRelay</li>
         <li><b>02</b>Ares</li>
         <li><b>03</b>BSG</li>
         <li><b>04</b>HeadAI</li>
@@ -254,43 +245,7 @@
     </div>
   </section>
 
-  <section class="sys" id="carerelay" aria-labelledby="care-h">
-    <div class="sys-pin" id="care-pin">
-      <div class="sys-text">
-        <h2 class="rv" id="care-h" tabindex="-1">CareRelay</h2>
-        <p class="lede rv" style="--i: 1">Seven AI agents hand one patient’s case from lab report to booked follow-up.</p>
-        <p class="award label rv" style="--i: 2">First overall, AWS Austin Agentic AI Hackathon</p>
-        <p class="meta rv" style="--i: 3">Built with a team on Amazon Bedrock, AgentCore and Strands Agents. My part: the History agent, the AWS infrastructure and the patient portal. A prototype on synthetic data, not a clinical system.</p>
-        <a class="go rv" style="--i: 4" href="https://github.com/RiyanMak/AWSAgenticHackathon" target="_blank" rel="noopener">Open the repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a>
-      </div>
-      <ol class="steps" id="care-steps" aria-label="How one case moves through it">
-        <li>One patient’s case arrives: a lab PDF, an X-ray, a medical history and an insurance card.</li>
-        <li>Lab, Radiology and History read it in parallel.</li>
-        <li>Summarize merges the three and keeps a ledger of anything incidental.</li>
-        <li>It fans out again. Wellness covers the wait, Next Steps looks for specialists.</li>
-        <li>Next Steps and Insurance trade proposals until the specialists are in network.</li>
-        <li>The proposed follow-ups wait. Nothing is booked until a person confirms.</li>
-        <li>One result goes back to the patient.</li>
-      </ol>
-      <ul class="agents label" id="care-agents" aria-label="The seven agents">
-        <li>Lab</li><li>Radiology</li><li>History</li><li>Summarize</li><li>Wellness</li><li>Next Steps</li><li>Insurance</li>
-      </ul>
-      <ul class="tags label" id="care-tags" aria-hidden="true"></ul>
-    </div>
-  </section>
-
-  <section class="rest" id="rest" aria-labelledby="rest-h">
-    <h2 id="rest-h">Six more to draw</h2>
-    <p>This prototype stops after the first stop. The other six are listed here until they are drawn.</p>
-    <ol>
-      <li><div><h3>Ares</h3><p>A fire drill for AI agent containment. Second overall at HackUTD.</p></div></li>
-      <li><div><h3>BSG</h3><p>Real-time rooms for practising coding interviews together, built with ACM UTD.</p><a class="go" href="https://github.com/acmutd/bsg" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
-      <li><div><h3>HeadAI</h3><p>Routes one question to specialist models and merges their answers. First place at a Scale AI hackathon.</p><a class="go" href="https://github.com/RiyanMak/HeadAI" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
-      <li><div><h3>YOLO</h3><p>Research on describing a scene to people who cannot see it.</p><a class="go" href="https://github.com/anishalle/YOLO" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
-      <li><div><h3>Leading</h3><p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p></div></li>
-      <li><div><h3>Off duty</h3><p>Friends, new food places, matcha runs, Indian music and trips.</p></div></li>
-    </ol>
-  </section>
+  <div id="stops"></div>
 
   <section class="contact" id="contact" aria-labelledby="contact-h">
     <h2 id="contact-h" tabindex="-1">Reach Riyan</h2>
@@ -325,17 +280,15 @@
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`
   function readColors() { const cs = getComputedStyle(root); for (const k in C) C[k] = hex(cs.getPropertyValue('--' + k)) }
   const swatches = $$('.accents button')
-  function setAccent(name, save) {
-    if (name === 'gold') delete root.dataset.accent; else root.dataset.accent = name
+  function setAccent(name) {
+    if (name === 'purple') delete root.dataset.accent; else root.dataset.accent = name
     swatches.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accent === name)))
     readColors()
-    if (save) try { localStorage.setItem('schematic-accent', name) } catch (e) { /* storage can be blocked; the choice then lasts for this visit */ }
   }
-  swatches.forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent, true)))
-  addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName) && '123'.includes(e.key)) setAccent(swatches[+e.key - 1].dataset.accent, true) })
-  let saved = 'gold'
-  try { saved = localStorage.getItem('schematic-accent') || 'gold' } catch (e) { /* same */ }
-  setAccent(swatches.some(b => b.dataset.accent === saved) ? saved : 'gold', false)
+  swatches.forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent)))
+  addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName) && '123'.includes(e.key)) setAccent(swatches[+e.key - 1].dataset.accent) })
+  // Each load picks one of the three at random, as Riyan asked; the switch still lets a visitor try the others.
+  setAccent(swatches[Math.floor(Math.random() * swatches.length)].dataset.accent)
 
   // ---------- camera: orbit a target, project by hand ----------
   let W = 1, H = 1, dpr = 1, phone = false
@@ -554,7 +507,7 @@
     deckEl.style.setProperty('--cw', cw.toFixed(1) + 'px'); deckEl.style.setProperty('--ch', ch.toFixed(1) + 'px')
     dP = -1
   }
-  // The Run's timings, kept as they were over the first 3.4 screens. What is left of the section is a hold on the flipped row.
+  // The Run's timings, compressed into the first 2.8 screens. What is left of the section is a hold on the flipped row.
   const flipAt = i => (0.66 + i * 0.065) * K
   function deckAt(p) {
     const rise = eOut(seg(p, 0.12 * K, 0.3 * K)), fan = eInOut(seg(p, 0.32 * K, 0.47 * K)), spread = eInOut(seg(p, 0.5 * K, 0.64 * K))
@@ -585,8 +538,15 @@
     const a = walk2(pts, Math.max(0, s - len)), ax = a[0], ay = a[1], b = walk2(pts, s)
     line2(ax, ay, b[0], b[1], 1, 1, 2); glints.push(b[0], b[1], 3)
   }
+  // A wire from (sx, sy) down and across into (bx, by). When its start has left the top of the screen, only the last stretch is drawn, fading upward, so it never crosses a title.
+  function wireInto(sx, sy, bx, by, a, up) {
+    const mid = (sy + by) / 2, stub = Math.max(mid, by - 150)
+    if (up > 0) { line2(sx, sy, sx, mid, a * up); line2(sx, mid, bx, mid, a * up); if (stub > mid) line2(bx, mid, bx, stub, a * up) }
+    for (let i = 0; i < 3; i++) line2(bx, lerp(stub, by, i / 3), bx, lerp(stub, by, (i + 1) / 3), a * lerp(up, 1, (i + 1) / 3))
+    return [sx, sy, sx, mid, bx, mid, bx, by]
+  }
   // One wire comes down to the deck, splits to the four cards, and leaves again as one.
-  const careIn = { x: 0, y: 0, a: 0 }
+  const nextIn = { x: 0, y: 0, a: 0 }   // where the first stop's first node is on screen, so the trunk can run into it
   function deckWires(p, off, t) {
     const ax = W / 2, ay = H * 0.52 + off, top = off - 14, jy = ay - ch / 2 - (phone ? 38 : 76)
     const tr = eOut(seg(p, 0.01, 0.11 * K))
@@ -609,56 +569,20 @@
     for (let i = 0; i < 4; i++) { const tx = ax + dk[i].x, y0 = ay + dk[i].y + ch / 2 + 5; line2(tx, y0, tx, lerp(y0, by, e1), 0.75); if (e2 > 0) line2(tx, by, lerp(tx, ax, e2), by, 0.75) }
     if (e3 <= 0) return
     // the trunk runs on to the next system's first node once that system is on screen
-    const join = careIn.a > 0.02 && careIn.y > by + 24 ? careIn.a : 0, endY = lerp(by, H + 30, e3)
-    if (join < 1) line2(ax, by, ax, endY, 0.75 * (1 - join))
-    // Once the deck has scrolled away, only the last stretch of the trunk is drawn, fading upward, so it never crosses the title.
-    const mid = (by + careIn.y) / 2, up = clamp((by + 40) / 120), stub = Math.max(mid, careIn.y - 150)
-    if (join > 0) {
-      if (up > 0) { line2(ax, by, ax, mid, 0.75 * join * up); line2(ax, mid, careIn.x, mid, 0.75 * join * up); if (stub > mid) line2(careIn.x, mid, careIn.x, stub, 0.75 * join * up) }
-      for (let i = 0; i < 3; i++) line2(careIn.x, lerp(stub, careIn.y, i / 3), careIn.x, lerp(stub, careIn.y, (i + 1) / 3), 0.75 * join * lerp(up, 1, (i + 1) / 3))
-    }
-    if (e3 >= 1 && (join < 0.5 || up > 0.3)) for (let i = 0; i < 4; i++) {
+    const join = nextIn.a > 0.02 && nextIn.y > by + 24 ? nextIn.a : 0, up = clamp((by + 40) / 120)
+    if (join < 1 && up > 0) line2(ax, by, ax, lerp(by, H + 30, e3), 0.75 * (1 - join) * up)
+    const route = join > 0 ? wireInto(ax, by, nextIn.x, nextIn.y, 0.75 * join, up) : null
+    if (e3 >= 1 && up > (join > 0.5 ? 0.3 : 0)) for (let i = 0; i < 4; i++) {
       const tx = ax + dk[i].x, y0 = ay + dk[i].y + ch / 2 + 5
-      spark(join > 0.5 ? [tx, y0, tx, by, ax, by, ax, mid, careIn.x, mid, careIn.x, careIn.y] : [tx, y0, tx, by, ax, by, ax, H + 30], (t * 0.3 + i * 0.25) % 1, 0.05)
+      spark(join > 0.5 ? [tx, y0, tx, by, ax, by, ...route.slice(2)] : [tx, y0, tx, by, ax, by, ax, H + 30], (t * 0.3 + i * 0.25) % 1, 0.05)
     }
   }
 
-  // ---------- CareRelay, drawn from the graph in its README ----------
-  const Y0 = 0.75
-  const NODES = [   // id, x, z, kind, label, note
-    ['IN', -7.8, 0, 'term', 'One patient’s case'],
-    ['LAB', -4.6, 2.3, 'chip', 'Lab'], ['RAD', -4.6, 0, 'chip', 'Radiology'], ['HIS', -4.6, -2.3, 'chip', 'History', 'my part'],
-    ['SUM', -1.3, 0, 'chip', 'Summarize'],
-    ['WEL', 2, 1.9, 'chip', 'Wellness'], ['NXT', 2, -1.2, 'chip', 'Next Steps'], ['INS', 2, -4, 'chip', 'Insurance'],
-    ['OUT', 5.9, -1.2, 'term', 'Proposed follow-ups'], ['PAT', 8.2, 0.35, 'term', 'Result for the patient'],
-  ]
+  // ---------- stops: each one is a file in schematic/ that registers a scene with Sch.scene(). SCENE_RULES.md describes the contract. ----------
+  const Y0 = 0.75   // the height every node floats at
   const P3 = (...pts) => mkPath(pts.map(([x, z, y = Y0]) => [x, y, z]))
-  const E = {
-    inLab: P3([-7.8, 0], [-6.2, 0], [-6.2, 2.3], [-4.6, 2.3]), inRad: P3([-7.8, 0], [-4.6, 0]), inHis: P3([-7.8, 0], [-6.2, 0], [-6.2, -2.3], [-4.6, -2.3]),
-    labSum: P3([-4.6, 2.3], [-2.9, 2.3], [-2.9, 0], [-1.3, 0]), radSum: P3([-4.6, 0], [-1.3, 0]), hisSum: P3([-4.6, -2.3], [-2.9, -2.3], [-2.9, 0], [-1.3, 0]),
-    sumWel: P3([-1.3, 0], [0.3, 0], [0.3, 1.9], [2, 1.9]), sumNxt: P3([-1.3, 0], [0.3, 0], [0.3, -1.2], [2, -1.2]),
-    nxtIns: P3([2.28, -1.2], [2.28, -4]), insNxt: P3([1.72, -4], [1.72, -1.2]),
-    nxtGate: P3([2, -1.2], [4.2, -1.2]), gateOut: P3([4.2, -1.2], [5.9, -1.2]),
-    outPat: P3([5.9, -1.2], [7, -1.2], [7, 0.35], [8.2, 0.35]), welPat: P3([2, 1.9], [7, 1.9], [7, 0.35], [8.2, 0.35]),
-    hisWel: P3([-4.6, -2.3], [-4.6, -2.3, 1.75], [2, -2.3, 1.75], [2, 1.9, 1.75], [2, 1.9]),   // the side channel flies over the rest
-  }
-  const CD = []
-  for (let x = -10.4; x <= 11.2; x += 0.8) for (let z = -6.4; z <= 5.2; z += 0.8) CD.push(x, z)
-  const careTagBox = $('#care-tags')
-  const careTags = NODES.map(([id, x, z, kind, label, note]) => {
-    const li = document.createElement('li'); li.textContent = label
-    if (note) { const b = document.createElement('span'); b.className = 'mine'; b.textContent = ' · ' + note; li.append(b) }
-    careTagBox.append(li); return { li, x, y: Y0 + (kind === 'chip' ? 0.62 : 0.7), z, id }
-  })
-  Object.assign(careTags[0], { x: -8.45, y: Y0, ax: '-100%', ay: '-50%' })   // the first label sits beside its node, clear of the wire that arrives from above
-  for (const [text, x, y, z, ay] of [['allergies, current meds, diet', -1.3, 2.02, -2.3, '-50%'], ['a person confirms', 4.55, Y0 - 0.28, -1.2, '0%']]) {
-    const li = document.createElement('li'); li.className = 'wire'; li.textContent = text; careTagBox.append(li); careTags.push({ li, x, y, z, ay })
-  }
-  let avoid = []   // boxes of the pinned text, in the pinned block's own coordinates; labels that would land on them are hidden
-  const stepEls = $$('#care-steps li'), agentEls = $$('#care-agents li'), carePin = $('#care-pin')
-  const STEP_AT = [0.08, 0.27, 0.44, 0.56, 0.75, 0.88], AGENT_AT = [0.27, 0.27, 0.27, 0.44, 0.6, 0.75, 0.75]
-  let stepNow = -1, careDone = {}
-  function chip(x, z, a, on, heat) {
+  const span = (q, a, b) => (q <= a ? 0 : q >= b ? 1 : (q - a) / (b - a))
+  function chip(x, z, a, on = 0, heat = 0) {   // an agent or service: a square on a stem, with pins and its outline on the floor
     const h = 0.42
     L(x - h, Y0, z - h, x + h, Y0, z - h, a); L(x + h, Y0, z - h, x + h, Y0, z + h, a); L(x + h, Y0, z + h, x - h, Y0, z + h, a); L(x - h, Y0, z + h, x - h, Y0, z - h, a)
     for (let k = -1; k <= 1; k++) { L(x + k * 0.24, Y0, z + h, x + k * 0.24, Y0, z + h + 0.13, a * 0.8); L(x + k * 0.24, Y0, z - h, x + k * 0.24, Y0, z - h - 0.13, a * 0.8) }
@@ -666,57 +590,112 @@
     L(x - h, 0, z - h, x + h, 0, z - h, 0.17); L(x + h, 0, z - h, x + h, 0, z + h, 0.17); L(x + h, 0, z + h, x - h, 0, z + h, 0.17); L(x - h, 0, z + h, x - h, 0, z - h, 0.17)
     if (on > 0) { const i = 0.06 + 0.17 * on + 0.05 * heat; L(x - i, Y0, z - i, x + i, Y0, z - i, 1, 1, 0, 1); L(x + i, Y0, z - i, x + i, Y0, z + i, 1, 1, 0, 1); L(x + i, Y0, z + i, x - i, Y0, z + i, 1, 1, 0, 1); L(x - i, Y0, z + i, x - i, Y0, z - i, 1, 1, 0, 1) }
   }
-  function term(x, z, a, on) {
+  function term(x, z, a, on = 0) {   // an input, an output or a person: a ring on a stem
     ring(x, Y0, z, 0.4, a, 0, 4); L(x, 0, z, x, Y0, z, a * 0.55); ring(x, 0, z, 0.4, 0.22, 0, 6)
     if (on > 0) ring(x, Y0, z, 0.06 + 0.16 * on, 1, 1, 6, 1, 1)
   }
-  const span = (q, a, b) => (q <= a ? 0 : q >= b ? 1 : (q - a) / (b - a))
-  function drawCare(q, t) {
-    for (let i = 0; i < CD.length; i += 2) dot(CD[i], 0, CD[i + 1], 0.5)
-    const s1 = span(q, 0.08, 0.2), s2 = span(q, 0.27, 0.38), s3 = span(q, 0.44, 0.55), fly = span(q, 0.3, 0.52), s4 = span(q, 0.6, 0.8)
-    const loop = span(q, 0.56, 0.75) * 4, g1 = span(q, 0.75, 0.81), shut = eInOut(span(q, 0.82, 0.88)), g2 = span(q, 0.88, 0.92), s5 = span(q, 0.92, 0.97)
-    const lit = k => 0.62 + 0.38 * k
-    edge(E.inLab, lit(s1)); edge(E.inRad, lit(s1)); edge(E.inHis, lit(s1))
-    edge(E.labSum, lit(s2)); edge(E.radSum, lit(s2)); edge(E.hisSum, lit(s2))
-    edge(E.sumWel, lit(s3)); edge(E.sumNxt, lit(s3))
-    edge(E.nxtIns, lit(Math.min(1, loop))); edge(E.insNxt, lit(Math.min(1, loop / 2)))
-    edge(E.nxtGate, lit(g1)); edge(E.outPat, lit(s5)); edge(E.welPat, lit(s4)); edge(E.hisWel, 0.6, 0, 1)
-    // the last step is a switch that only a person closes
-    Ls(4.9, Y0, -1.2, 5.9, Y0, -1.2, lit(g2)); ring(4.2, Y0, -1.2, 0.07, 1, shut > 0.5 ? 1 : 0, 12); ring(4.9, Y0, -1.2, 0.07, 1, shut > 0.99 ? 1 : 0, 12)
-    const th = lerp(34, 0, shut) * RAD; L(4.2, Y0, -1.2, 4.2 + Math.cos(th) * 0.7, Y0 + Math.sin(th) * 0.7, -1.2, 1, shut > 0.99 ? 1 : 0, 0, 1)
-    const done = { IN: span(q, 0.02, 0.08), LAB: span(q, 0.2, 0.27), RAD: span(q, 0.2, 0.27), HIS: span(q, 0.2, 0.27), SUM: span(q, 0.38, 0.44), WEL: span(q, 0.55, 0.6), NXT: Math.min(1, loop * 0.9 + span(q, 0.55, 0.56) * 0.1), INS: Math.min(1, Math.max(0, loop - 1)), OUT: span(q, 0.9, 0.93), PAT: Math.max(s4 >= 1 ? 0.5 : 0, s5 >= 1 ? 1 : 0) }
-    const beat = live ? 0.5 + 0.5 * Math.sin(t * 5) : 0
-    careDone = done
-    for (const [id, x, z, kind] of NODES) { const d = done[id]; (kind === 'chip' ? chip : term)(x, z, 0.62 + 0.38 * Math.min(1, d * 3), d, d > 0 && d < 1 ? beat : 0) }
-    if (live) {
-      pulse(E.inLab, s1); pulse(E.inRad, s1); pulse(E.inHis, s1); pulse(E.labSum, s2); pulse(E.radSum, s2); pulse(E.hisSum, s2)
-      pulse(E.sumWel, s3); pulse(E.sumNxt, s3); pulse(E.hisWel, fly, 0.06); pulse(E.welPat, s4, 0.08)
-      if (loop > 0 && loop < 4) pulse(Math.floor(loop) % 2 ? E.insNxt : E.nxtIns, loop % 1, 0.3)
-      pulse(E.nxtGate, g1, 0.2); pulse(E.gateOut, g2, 0.25); pulse(E.outPat, s5)
-      if (g1 >= 1 && g2 <= 0 && proj(4.2, Y0, -1.2)) glints.push(pt.x, pt.y, 3 + beat)   // the case waits at the open switch
-    }
-    careIn.a = proj(-7.8, Y0 + 0.42, 0) ? 1 : 0; careIn.x = pt.x; careIn.y = pt.y
+  function box(x0, y0, z0, x1, y1, z1, a, col = 0, dash = 0, bold = 0) {   // a wire box between two opposite corners
+    for (const y of [y0, y1]) { L(x0, y, z0, x1, y, z0, a, col, dash, bold); L(x1, y, z0, x1, y, z1, a, col, dash, bold); L(x1, y, z1, x0, y, z1, a, col, dash, bold); L(x0, y, z1, x0, y, z0, a, col, dash, bold) }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) L(x, y0, z, x, y1, z, a, col, dash, bold)
   }
-  function careDom(q, op, off) {   // off: how far the pinned block sits from the top of the screen while it scrolls in or out
-    const step = STEP_AT.filter(v => q >= v).length
-    if (step !== stepNow) { stepNow = step; stepEls.forEach((li, i) => li.classList.toggle('on', i === step)) }
-    AGENT_AT.forEach((v, i) => agentEls[i].classList.toggle('done', q >= v))
-    careTagBox.style.opacity = op.toFixed(2)
+  const defs = {}, stops = []
+  window.Sch = {
+    live, TAU, RAD, Y0, clamp, lerp, seg, sm, eOut, eInOut, keyed, span,
+    L, Ls, ring, box, chip, term, mkPath, P3, along, edge, pulse,
+    glint(x, y, z, size = 2.6) { if (proj(x, y, z)) glints.push(pt.x, pt.y, clamp(size * cam.focus / pt.z, 1.5, 6)) },
+    arrow: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg>',
+    scene(def) { defs[def.id] = def },
+  }
+  const STOP_PACE = 0.7   // every stop plays over 70% of the scroll its file asks for, to shorten the page (Riyan, 29 Nov)
+  function mountStop(def) {
+    const sec = document.createElement('section')
+    sec.className = 'sys'; sec.id = def.id; sec.setAttribute('aria-labelledby', def.id + '-h')
+    if (live) sec.style.height = `calc(var(--vh, 100vh) * ${(def.length || 4.6) * STOP_PACE + 1})`
+    sec.innerHTML = `<div class="sys-pin"><div class="sys-text">${def.html}</div><ol class="steps" aria-label="Step by step">${def.steps.map(s => `<li>${s}</li>`).join('')}</ol>`
+      + (def.legend ? `<ul class="agents label" aria-label="${def.legendLabel || 'Parts'}">${def.legend.map(l => `<li>${l[0]}</li>`).join('')}</ul>` : '')
+      + '<ul class="tags label" aria-hidden="true"></ul></div>'
+    $('#stops').append(sec)
+    const h2 = $('h2', sec), tagBox = $('.tags', sec)
+    h2.id = def.id + '-h'; h2.tabIndex = -1
+    $$('.sys-text > *', sec).forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--i', i) })
+    const tags = (def.tags || []).map(o => {
+      const li = document.createElement('li'); li.textContent = o.t
+      if (o.wire) li.className = 'wire'
+      if (o.note) { const b = document.createElement('span'); b.className = 'mine'; b.textContent = ' · ' + o.note; li.append(b) }
+      tagBox.append(li); return { li, x: o.at[0], y: o.at[1], z: o.at[2], id: o.id, ax: o.ax, ay: o.ay, from: o.from }
+    })
+    const f = def.floor || [-10, 11, -6, 5], dots = []
+    for (let x = f[0]; x <= f[1]; x += 0.8) for (let z = f[2]; z <= f[3]; z += 0.8) dots.push(x, z)
+    stops.push({ def, sec, pin: $('.sys-pin', sec), tagBox, tags, dots, stepEls: $$('.steps li', sec), legendEls: $$('.agents li', sec), top: 0, len: 1, bot: 0, avoid: [], step: -1, done: {}, a: 0, q: 0, off: 0, vis: false, shown: false, dead: false, in: { x: 0, y: 0, ok: false }, out: { x: 0, y: 0, ok: false } })
+  }
+  function stopDom(s, q, op, off) {   // off: how far the pinned block sits from the top of the screen while it scrolls in or out
+    const def = s.def, step = (def.stepAt || []).filter(v => q >= v).length
+    if (step !== s.step) { s.step = step; s.stepEls.forEach((li, i) => li.classList.toggle('on', i === step)) }
+    if (def.legend) def.legend.forEach((l, i) => s.legendEls[i].classList.toggle('done', q >= l[1]))
+    s.tagBox.style.opacity = op.toFixed(2)
     if (op <= 0.01) return
-    for (const o of careTags) {
-      if (!proj(o.x, o.y, o.z)) { o.li.style.opacity = 0; continue }
+    for (const o of s.tags) {
+      if (o.from > q || !proj(o.x, o.y, o.z)) { o.li.style.opacity = 0; continue }   // a label for something drawn later waits for it
       const lx = pt.x, ly = pt.y - off, x0 = o.ax ? lx - 170 : lx - 70, x1 = o.ax ? lx : lx + 70
-      const clear = lx > 30 && lx < W - 30 && pt.y > 70 && pt.y < H - 20 && !avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])
+      const clear = lx > 30 && lx < W - 30 && pt.y > 70 && pt.y < H - 20 && !s.avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])
       const vis = clear ? clamp(0.35 + clamp(1.4 - pt.z / cam.far * 1.6) * light(o.x, o.z)) : 0
       o.li.style.opacity = vis.toFixed(2); place(o.li, lx, ly, o.ax || '-50%', o.ay || '-100%')
-      if (o.id) o.li.classList.toggle('lit', careDone[o.id] > 0)
+      if (o.id) o.li.classList.toggle('lit', s.done[o.id] > 0)
+    }
+  }
+  function drawStop(s, i, y, t) {
+    const def = s.def, off = y < s.top ? s.top - y : y > s.top + s.len ? s.top + s.len - y : 0
+    s.vis = false; s.q = clamp((y - s.top) / s.len); s.off = off
+    if (live && !s.shown && y > s.top - 0.45 * H) { s.shown = true; s.pin.classList.add('in') }
+    // The first stop fades in where it stands while the cards leave. Every other stop rides in and out with its own text.
+    const fadeIn = i === 0 && off > 0
+    const alpha = s.dead || (live && Math.abs(off) > H * 1.25) ? 0
+      : live ? (fadeIn ? sm(seg(y, s.top - 0.9 * H, s.top - 0.12 * H)) : 1)
+      : 0.4 * sm(seg(y, s.top - 0.8 * H, s.top - 0.2 * H)) * (1 - sm(seg(y, s.bot - 0.9 * H, s.bot - 0.2 * H)))
+    if (alpha <= 0.01) { if (s.a) { s.a = 0; stopDom(s, s.q, 0, off) } return }
+    try {
+      const c = def.camera(live ? s.q : 0.5, phone)
+      setCam(c.x, c.y ?? 0.45, c.z, c.az * RAD + (live ? Math.sin(t * 0.3) * 1.4 * RAD : 0) + par.x * 0.05, c.el * RAD - par.y * 0.03, c.dist * (live ? 1 : 1.45), W * (c.cx ?? (phone ? 0.5 : 0.53)), H * (c.cy ?? (phone ? 0.6 : 0.58)) + (live && !fadeIn ? off : 0))
+      cam.lx = c.lx ?? c.x + 0.4; cam.lz = c.lz ?? c.z; cam.lr2 = live ? c.lr2 ?? 40 : 400; cam.lmin = 0.2
+      if (mouse.on) torchAt(mouse.x, mouse.y)
+      for (let k = 0; k < s.dots.length; k += 2) dot(s.dots[k], 0, s.dots[k + 1], 0.5)
+      s.done = def.draw(live ? s.q : 1, t) || {}
+    } catch (err) {   // one broken stop must not freeze the page: it is dropped and the rest keeps drawing
+      console.error(`stop "${def.id}" failed and was switched off:`, err); s.dead = true
+      buckets.forEach(b => { b.length = 0 }); dotB.forEach(b => { b.length = 0 }); glints.length = 0; torch.on = false
+      return
+    }
+    const e = def.entry, x = def.exit
+    s.in.ok = !!e && proj(e[0], e[1], e[2]); s.in.x = pt.x; s.in.y = pt.y
+    s.out.ok = !!x && proj(x[0], x[1], x[2]); s.out.x = pt.x; s.out.y = pt.y
+    flush(alpha)
+    s.vis = true; s.a = alpha
+    stopDom(s, s.q, live ? alpha : 0, off)
+    torch.on = false
+  }
+  // The wire out of one stop runs down the page and into the next, so there is always a line to follow between two systems.
+  function joins(t) {
+    for (let i = 0; i < stops.length; i++) {
+      const A = stops[i], B = stops[i + 1]
+      if (A.vis && A.out.ok) {
+        const grow = A.off < 0 ? 1 : eOut(seg(A.q, 0.95, 1)), sx = A.out.x, sy = A.out.y
+        if (grow <= 0) continue
+        if (grow >= 1 && B && B.vis && B.in.ok && B.in.y > sy + 40) {
+          const up = clamp((sy + 160) / 120), route = wireInto(sx, sy, B.in.x, B.in.y, 0.75, up)
+          if (up > 0.3) for (let k = 0; k < 2; k++) spark(route, (t * 0.35 + k * 0.5) % 1, 0.06)
+        } else {
+          const ey = lerp(sy, Math.max(sy, H + 30), grow)
+          line2(sx, sy, sx, ey, 0.75)
+          if (grow >= 1) for (let k = 0; k < 2; k++) spark([sx, sy, sx, ey], (t * 0.35 + k * 0.5) % 1, 0.06)
+        }
+      } else if (B && B.vis && B.in.ok) wireInto(B.in.x, -1000, B.in.x, B.in.y, 0.75 * B.a * (1 - seg(B.q, 0.45, 0.6)), 0)
     }
   }
 
   // ---------- measuring ----------
-  const careSec = $('#carerelay'), contactSec = $('#contact'), bar = $('.bar')
+  const contactSec = $('#contact'), bar = $('.bar')
   const docTop = el => el.getBoundingClientRect().top + scrollY
-  let cTop = 0, cLen = 1, cBot = 0, dBot = 0, kTop = 1e9, lastW = 0, hubY = 0
+  let dBot = 0, kTop = 1e9, lastW = 0, hubY = 0
   const HUB_D = 26
   function measure() {
     W = root.clientWidth; H = innerHeight; phone = W < 720; dpr = Math.min(devicePixelRatio || 1, 2)
@@ -727,11 +706,14 @@
     const nameBottom = $('#name').getBoundingClientRect().bottom + scrollY, ry = HR * (H / 2) / Math.tan(16 * RAD) / HUB_D * Math.sin(24 * RAD)
     hubY = phone ? (nameBottom + H - 150) / 2 + 20 : clamp(nameBottom + ry + 78, H * 0.6, H * 0.72)
     dTop = docTop(deckSec); dLen = Math.max(1, deckSec.offsetHeight - H); dBot = dTop + deckSec.offsetHeight
-    cTop = docTop(careSec); cLen = Math.max(1, careSec.offsetHeight - H); cBot = cTop + careSec.offsetHeight
+    for (const s of stops) {
+      s.top = docTop(s.sec); s.len = Math.max(1, s.sec.offsetHeight - H); s.bot = s.top + s.sec.offsetHeight
+      // boxes of the pinned text, in the pinned block's own coordinates; labels that would land on them are hidden
+      const pin = s.pin.getBoundingClientRect()
+      s.avoid = $$('.sys-text > *, .steps, .agents', s.sec).map(el => { const r = el.getBoundingClientRect(); return [r.left - pin.left - 12, r.top - pin.top - 10, r.right - pin.left + 12, r.bottom - pin.top + 10] })
+    }
     kTop = docTop(contactSec)
-    const pin = carePin.getBoundingClientRect()
-    avoid = $$('.sys-text > *, #care-steps, #care-agents').map(el => { const r = el.getBoundingClientRect(); return [r.left - pin.left - 12, r.top - pin.top - 10, r.right - pin.left + 12, r.bottom - pin.top + 10] })
-    K = Math.min(0.99, 3.4 * H / dLen)
+    K = Math.min(0.99, 2.8 * H / dLen)
     lastW = W
   }
   let resizeT = 0
@@ -758,8 +740,9 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return
     e.preventDefault()
-    const id = a.getAttribute('href').slice(1), el = document.getElementById(id)
-    glide(id === 'top' ? 0 : id === 'carerelay' && live ? cTop + cLen * 0.03 : docTop(el))
+    const id = a.getAttribute('href').slice(1), el = document.getElementById(id), stop = stops.find(s => s.def.id === id)
+    if (!el) return
+    glide(id === 'top' ? 0 : stop && live ? stop.top + stop.len * 0.03 : docTop(el))
     const h = el.querySelector('h2'); if (h) setTimeout(() => h.focus({ preventScroll: true }), easeWheel ? 900 : 60)
   })
   function scrollStep(dt) {
@@ -792,16 +775,16 @@
     par.x = lerp(par.x, mouse.on ? mouse.x / W * 2 - 1 : 0, 1 - Math.exp(-dt * 3.5)); par.y = lerp(par.y, mouse.on ? mouse.y / H * 2 - 1 : 0, 1 - Math.exp(-dt * 3.5))
 
     // where we are
-    const u = live ? clamp(y / (2 * H)) : 0, p = clamp((y - dTop) / dLen), q = clamp((y - cTop) / cLen)
+    const u = live ? clamp(y / (2 * H)) : 0, p = clamp((y - dTop) / dLen), first = stops[0]
     const floodK = live
       ? sm(seg(y, 0.9 * H, dTop + 0.35 * H)) * (1 - sm(seg(y, dTop + dLen - 0.35 * H, dTop + dLen + 0.95 * H)))
       : sm(seg(y, dTop - 0.7 * H, dTop - 0.1 * H)) * (1 - sm(seg(y, dBot - 0.8 * H, dBot - 0.1 * H)))
-    const bg = mix(BLACK, C.deep, floodK), barKey = y + 30 > kTop ? 'accent' : bg.join()
+    // a stop can ask for some of the deep colour back: the light warms for the stops that are about people
+    let warm = 0
+    for (const s of stops) if (s.def.warm) warm = Math.max(warm, s.def.warm * sm(seg(y, s.top - 0.9 * H, s.top - 0.1 * H)) * (1 - sm(seg(y, s.bot - 0.9 * H, s.bot - 0.1 * H))))
+    const bg = mix(BLACK, C.deep, Math.max(floodK, warm)), barKey = y + 30 > kTop ? 'accent' : bg.join()
     if (barKey !== barNow) { barNow = barKey; bar.style.setProperty('--barbg', barKey === 'accent' ? 'var(--accent)' : `rgb(${barKey})`) }
     const hubA = live ? lerp(1, 0.5, sm(seg(u, 0.75, 1))) * (1 - sm(seg(y, dTop + dLen - 0.3 * H, dTop + dLen + 0.5 * H))) : 1 - sm(seg(y, 0.15 * H, 0.9 * H))
-    const careA = live
-      ? sm(seg(y, dTop + dLen + 0.1 * H, cTop - 0.12 * H)) * (1 - sm(seg(y, cTop + cLen + 0.15 * H, cTop + cLen + 0.95 * H)))
-      : 0.4 * sm(seg(y, cTop - 0.8 * H, cTop - 0.2 * H)) * (1 - sm(seg(y, cBot - 0.9 * H, cBot - 0.2 * H)))
 
     // landing: the name leaves line by line, the labels let go
     if (live && settled) {
@@ -825,9 +808,6 @@
       }
       deckTitle.style.opacity = (1 - seg(tp, 0.72, 1)).toFixed(2)
     }
-
-    // the system
-    if (live && !carePin.classList.contains('in') && y > cTop - 0.45 * H) carePin.classList.add('in')
     bar.classList.toggle('ink', y + 30 > kTop)
 
     // draw
@@ -851,22 +831,14 @@
       if (u < 0.6) dial(hubA * grow * (1 - seg(u, 0.3, 0.6)))
       torch.on = false
     }
-    if (live && y > dTop - H && y < cTop + 0.6 * cLen) {
-      deckWires(p, y < dTop ? dTop - y : y > dTop + dLen ? dTop + dLen - y : 0, T); flush(1)
+    stops.forEach((s, i) => drawStop(s, i, y, T))
+    if (live) {
+      nextIn.a = first && first.vis && first.in.ok ? first.a * (1 - seg(first.q, 0.45, 0.6)) : 0
+      if (first) { nextIn.x = first.in.x; nextIn.y = first.in.y }
+      if (y > dTop - H && y < (first ? first.top + 0.6 * first.len : kTop)) deckWires(p, y < dTop ? dTop - y : y > dTop + dLen ? dTop + dLen - y : 0, T)
+      joins(T)
+      flush(1)
     }
-    if (careA > 0.01) {
-      const tx = live ? keyed(q, [[0, -6.7], [0.2, -4.9], [0.38, -1.9], [0.56, 1.3], [0.75, 2.5], [0.92, 5.7], [1, 6.5]]) : 0.2
-      const tz = live ? keyed(q, [[0, 0], [0.44, 0], [0.6, -1.4], [0.78, -1.4], [0.95, -0.2], [1, -0.2]]) : -0.6
-      const drift = live ? Math.sin(T * 0.3) * 1.4 * RAD : 0
-      setCam(tx, 0.45, tz, (live ? -30 + 8 * q : -24) * RAD + drift + par.x * 0.05, 24 * RAD - par.y * 0.03, live ? (phone ? 23 : 14.5) : (phone ? 36 : 21), W * (phone ? 0.5 : 0.53), H * (phone ? 0.6 : 0.58))
-      cam.lx = tx + 0.4; cam.lz = tz; cam.lr2 = live ? 40 : 400; cam.lmin = 0.2
-      if (mouse.on) torchAt(mouse.x, mouse.y)
-      drawCare(live ? q : 1, T)
-      careIn.a *= careA
-      flush(careA)
-      careDom(q, live ? careA : 0, y < cTop ? cTop - y : y > cTop + cLen ? cTop + cLen - y : 0)
-      torch.on = false
-    } else if (careIn.a) { careIn.a = 0; careDom(q, 0, 0) }
     requestAnimationFrame(frame)
   }
 
@@ -886,6 +858,24 @@
     if (live) setTimeout(() => { root.classList.add('settled'); settled = true }, 1500)
     requestAnimationFrame(frame)
   })
-  window.__sch = { deckY: p => dTop + p * dLen, careY: q => cTop + q * cLen, get K() { return K } }
+  // The stops come from their own files, loaded by the script tags below this one, and are mounted in page order. The landing and the cards run without them.
+  const STOPS = ['carerelay', 'ares', 'bsg', 'headai', 'yolo', 'leading', 'offduty']
+  const only = new URLSearchParams(location.search).get('only'), wanted = only ? STOPS.filter(id => only.split(',').includes(id)) : STOPS
+  let ready = false
+  Sch.start = () => {
+    wanted.forEach(id => { if (defs[id]) mountStop(defs[id]) })
+    hubTags.forEach((li, i) => { if (stops.some(s => s.def.id === STOPS[i])) li.innerHTML = `<a href="#${STOPS[i]}">${li.innerHTML}</a>` })
+    if (stops[0]) $('#work').setAttribute('href', '#' + stops[0].def.id)
+    measure(); ready = true
+  }
+  window.__sch = { deckY: p => dTop + p * dLen, stopY: (id, q) => { const s = stops.find(s => s.def.id === id); return s ? s.top + q * s.len : -1 }, get stops() { return stops.map(s => (s.dead ? '!' : '') + s.def.id) }, get ready() { return ready }, get K() { return K } }
 })()
 </script>
+<script src="schematic/carerelay.js"></script>
+<script src="schematic/ares.js"></script>
+<script src="schematic/bsg.js"></script>
+<script src="schematic/headai.js"></script>
+<script src="schematic/yolo.js"></script>
+<script src="schematic/leading.js"></script>
+<script src="schematic/offduty.js"></script>
+<script>Sch.start()</script>

@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Archivo, Martian_Mono } from "next/font/google";
+import { SITE } from "@/lib/schematic/content";
 import "./globals.css";
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const martian = Martian_Mono({ subsets: ["latin"], axes: ["wdth"], variable: "--font-martian" });
+
+const ROLE = `${SITE.roleLead} ${SITE.roleRest}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://riyanmaknojia.com"),
   title: "Riyan Maknojia — CS Student & Full-Stack Developer",
-  description:
-    "Riyan Maknojia is a CS student at UT Dallas focused on machine learning, full-stack development, and systems. Building things that work in production.",
+  description: ROLE,
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "Riyan Maknojia — CS Student & Full-Stack Developer",
-    description:
-      "CS student at UT Dallas. Full-Stack Developer and ML Enthusiast.",
+    description: ROLE,
     url: "https://riyanmaknojia.com",
     siteName: "Riyan Maknojia",
     type: "website",
@@ -48,18 +47,24 @@ const personJsonLd = {
   ],
 };
 
+// Runs before first paint: picks the accent for this load and, if motion is allowed and the graphics card can draw
+// (not a software fallback), switches on the pinned layout, sized by the visible height (phone toolbars make it
+// shorter than 100vh) so a reload or shared link lands where it will stay. A string, so it need not wait for React.
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px')}})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${archivo.variable} ${martian.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
-      <body className={`${geistMono.variable} antialiased bg-[#C97B6E] h-screen overflow-hidden`}>
+      <body>
         {children}
       </body>
     </html>

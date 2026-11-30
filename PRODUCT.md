@@ -74,6 +74,9 @@ Working assumptions, not yet confirmed by Riyan:
 - Riyan's verdict on the ninth prototype, "The Run" (2026-11-29): the card section "should definitely stay for sure", and the little agents are the good part of the landing page. No live trace panel ("I don't want the live trace of the AI agents"), so the technical character has to come from somewhere else. The landing page needs redoing. Sections must not meet at borders: "it should naturally change colors or maybe change the scenic view". Palette: "sort of darker". The full state of the work is in `PROGRESS.md`.
 - Direction after eight prototypes (2026-11-29): Riyan prefers "the crew", a small team of agents that fetch and assemble content when asked. Two corrections from Riyan: the page must not run out of things to do once the agents have fetched ("it gets boring"), and the interface should feel "deeply techy", like AI agents. Named reference: lusion.co/about, for its image quality, its smooth scrolling with a slight blur, its coloured cursor, and its section where a hand of cards fans out and flips over to list areas of expertise ("I definitely want an idea like this"). Riyan asks for 120 fps scrolling.
 - Riyan's ruling of 2026-11-29, second session, which reorders the direction above: "right now the website is cute but it needs to look more technical. I want the website to be technical by default and then we can add the cute stuff on top of that afterwards." The technical look is the base and has to stand without the agents; the agents return later as a layer on top.
+- The tenth prototype, "The Schematic", was built for that ruling (2026-11-29): Riyan's systems drawn as line models on true black. Riyan on its first three scenes: "This looks very good." All seven stops are now drawn and published at https://claude.ai/artifact/L39gZ3vFKAy9MoTGTXtsZB, which Riyan shared with anyone who has the link. Riyan on the full page: "It looks good i like it." Riyan replaced the accent choices: no gold; each load is red, blue or purple at random. `PROGRESS.md` has the detail.
+- Built (30 November 2026): The Schematic is the home page on the branch `revamp`, not yet merged. Measured results and known gaps are in `PROGRESS.md`.
+- **Open, marked `TODO(content):` in `lib/schematic/content.ts`:** Riyan's part in Ares and its link; BSG's stack wording; HeadAI's description; Off duty's photos, songs and named spots. HerHope and NeuroCam are not on the new home page; Riyan deferred that on 29 November.
 - **Open:** voice.
 - **Open:** anti-references.
 - **Open:** what Riyan does and does not want from logartis.info and animejs.com.
@@ -96,7 +99,8 @@ Absent, and not to be fabricated:
 
 Facts that disagree between sources and need Riyan's ruling:
 - Scale AI hackathon year: 2024 on the site, 2023 on the résumé.
-- BSG's stack: Go for all three services on the site; Express and Passport, Gorilla WebSockets and Docker workers on the résumé.
+- BSG's stack: Go for all three services on the site; Express and Passport, Gorilla WebSockets and Docker workers on the résumé. The repository (`~/projects/bsg`, read 2026-11-29) shows both are partly right: Central (Echo, Gorm, Postgres), RTC (Gorilla WebSocket) and the worker (Selenium) are Go, and a fourth service, the sign-in server, is Express with Passport. Caddy sits in front, Redis carries submissions to the worker, and the front end is Next.js shipped as a Chrome extension. Riyan to choose the wording.
+- HeadAI's one-liner: the site says it "routes one question to specialist models and merges their answers". Its README (`~/projects/HeadAI`, read 2026-11-29) says Donovan aggregates several language models' answers and the best is chosen "based on the average embeddings". It names no specialists. Riyan to confirm which is true.
 
 ## Product Principles
 
