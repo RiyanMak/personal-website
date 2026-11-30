@@ -194,7 +194,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     renderer.end()
   }
 
-  window.addEventListener('accent', readColors)
   if (fine && motion) {
     window.addEventListener('pointermove', onMove, { passive: true })
     root.addEventListener('pointerleave', onLeave)
@@ -240,7 +239,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     destroy() {
       alive = false
       window.clearTimeout(settleTimer)
-      window.removeEventListener('accent', readColors)
       window.removeEventListener('pointermove', onMove)
       root.removeEventListener('pointerleave', onLeave)
       root.classList.remove('drawn', 'settled')

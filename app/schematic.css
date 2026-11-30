@@ -9,14 +9,15 @@ a { text-decoration: underline; }
   color-scheme: dark;
   --bg: #000000; --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
   --paper: #f2efe6; --ink: #0c0c0a; --rule: #cfcabb; --note: #5b584f;
-  --accent: #a678ff; --deep: #2a0f5c;
+  --accent: #a24dff; --deep: #2c0a5e;
   --sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
   --mono: var(--font-martian), ui-monospace, "SF Mono", Menlo, monospace;
   --gl: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-left, 0px));
   --gr: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-right, 0px));
 }
-:root[data-accent="red"] { --accent: #ff4b3e; --deep: #5c0f0b; }
-:root[data-accent="blue"] { --accent: #4f7dff; --deep: #0b1f63; }
+/* After Gojo's three techniques in Jujutsu Kaisen: Hollow Purple (the default above), Red and Blue. One per load. */
+:root[data-accent="red"] { --accent: #ff2440; --deep: #5e0612; }
+:root[data-accent="blue"] { --accent: #2e9bff; --deep: #06205c; }
 
 html { scrollbar-color: #3a3934 #000000; scrollbar-width: thin; }
 body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
@@ -40,12 +41,6 @@ main { position: relative; z-index: 1; }
 .bar nav { display: flex; gap: clamp(12px, 1.8vw, 26px); }
 .bar nav a { padding: 6px 0; font: 500 13px/1 var(--sans); text-decoration: none; }
 .bar nav a:hover, .mark:hover { text-decoration: underline; }
-.accents { display: flex; align-items: center; gap: 6px; }
-.accents .label { margin-right: 2px; opacity: 0.8; }
-.accents button { width: 22px; height: 22px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
-.accents button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sw); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-.accents button[aria-pressed="true"]::before { transform: scale(1.7); }
-.bar.ink .accents button::before { box-shadow: 0 0 0 1px var(--ink); }
 
 /* ---------- landing ---------- */
 .hero { position: relative; height: var(--vh, 100vh); }
@@ -148,12 +143,11 @@ html:not(.live) .agents li { color: var(--line); }
 .links a { padding: 6px 0; }
 
 @media (max-width: 720px) {
-  .mark .full, .bar nav .wide, .accents .label { display: none; }
+  .mark .full, .bar nav .wide { display: none; }
   .mark .short { display: inline; }
   .bar { gap: 10px; }
   .bar nav { gap: 11px; }
   .bar nav a { font-size: 12.5px; }
-  .accents button { width: 18px; height: 18px; }
   h1, .contact h2 { font-size: min(13.2vw, 24vh); }
   .hero-foot { display: block; }
   .role { display: block; max-width: 24ch; }
@@ -173,7 +167,7 @@ html:not(.live) .agents li { color: var(--line); }
 
 /* the figure caption describes the drawing, so it waits for the drawing; the copy button needs JavaScript */
 html:not(.drawn) .fig { display: none; }
-html:not(.js) #copy, html:not(.js) .accents { display: none; }
+html:not(.js) #copy { display: none; }
 html:not(.live) .steps { margin-top: 22px; }
 
 /* the landing model's labels exist only when the model is drawn */
