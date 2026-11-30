@@ -1,0 +1,91 @@
+<style>
+  #riyan-directions { color-scheme: light dark; font-family: Arial, Helvetica, sans-serif; --folio-accent: light-dark(#1849ca, #a7bdff); --folio-bg: light-dark(#fafaf7, #161918); --folio-ink: light-dark(#20251f, #eeefe8); --folio-muted: light-dark(#555e53, #b5bdb1); --folio-rule: light-dark(#c7cdc3, #495044); }
+  #riyan-directions * { box-sizing: border-box; }
+  #riyan-directions .folio-page { background: var(--folio-bg); color: var(--folio-ink); padding: clamp(22px, 5vw, 48px); }
+  #riyan-directions [hidden] { display: none !important; }
+  #riyan-directions a { color: inherit; text-underline-offset: 5px; }
+  #riyan-directions .folio-top { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; flex-wrap: wrap; padding-bottom: 23px; border-bottom: 1px solid var(--folio-rule); font-size: 14px; }
+  #riyan-directions .folio-links { display: flex; gap: 20px; flex-wrap: wrap; }
+  #riyan-directions .folio-label { font: 12px/1.5 'Courier New', monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--folio-muted); }
+  #riyan-directions h1, #riyan-directions h2, #riyan-directions p { margin: 0; }
+  #riyan-directions .folio-footer { display: flex; gap: 15px; justify-content: space-between; flex-wrap: wrap; padding-top: 22px; font-size: 13px; color: var(--folio-muted); }
+  #riyan-directions .notes-title { font: 400 clamp(44px, 8vw, 78px)/1.02 Georgia, serif; letter-spacing: -.045em; margin: 31px 0 22px; }
+  #riyan-directions .notes-title em { color: var(--folio-accent); font-weight: 400; }
+  #riyan-directions .notes-intro { max-width: 480px; font: 17px/1.65 Georgia, serif; }
+  #riyan-directions .notes-section { display: grid; grid-template-columns: 130px 1fr; gap: 24px; padding: 31px 0; margin-top: 30px; border-top: 1px solid var(--folio-rule); border-bottom: 1px solid var(--folio-rule); }
+  #riyan-directions .notes-project h2 { font: 400 29px/1.15 Georgia, serif; margin: 8px 0 13px; }
+  #riyan-directions .notes-project p { font-size: 16px; line-height: 1.6; max-width: 475px; }
+  #riyan-directions .notes-finding { margin-top: 21px; border-left: 2px solid var(--folio-accent); padding-left: 15px; font: 14px/1.6 'Courier New', monospace; color: var(--folio-accent); }
+  #riyan-directions .index-heading { display: grid; grid-template-columns: 1.5fr 1fr; align-items: end; gap: 30px; padding: 44px 0 38px; }
+  #riyan-directions .index-heading h1 { font-size: clamp(44px, 7.8vw, 74px); line-height: .97; letter-spacing: -.065em; font-weight: 500; }
+  #riyan-directions .index-heading p { font-size: 16px; line-height: 1.65; }
+  #riyan-directions .index-row { border-top: 1px solid var(--folio-rule); padding: 22px 0; display: grid; grid-template-columns: 34px 1fr 135px; align-items: baseline; gap: 15px; }
+  #riyan-directions .index-row h2 { font-size: 25px; line-height: 1.2; font-weight: 500; }
+  #riyan-directions .index-row p { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--folio-muted); }
+  #riyan-directions .index-number { font: 13px/1.5 'Courier New', monospace; color: var(--folio-accent); }
+  #riyan-directions .index-foot { border-top: 1px solid var(--folio-rule); }
+  #riyan-directions .poster-page { --folio-bg: light-dark(#eceb38, #303212); --folio-ink: light-dark(#242617, #f0f1bb); --folio-rule: light-dark(#9c9e36, #767a42); --folio-muted: light-dark(#4b4d25, #c6c994); }
+  #riyan-directions .poster-title { font-size: clamp(68px, 14vw, 134px); line-height: .86; letter-spacing: -.075em; font-weight: 500; padding: 40px 0 30px; }
+  #riyan-directions .poster-about { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding-bottom: 34px; }
+  #riyan-directions .poster-about p { font-size: 18px; line-height: 1.5; }
+  #riyan-directions .poster-work { border-top: 2px solid var(--folio-ink); padding-top: 18px; }
+  #riyan-directions .poster-work h2 { font-size: clamp(30px, 6vw, 49px); letter-spacing: -.045em; line-height: 1.1; font-weight: 500; margin-top: 21px; }
+  #riyan-directions .poster-work p { font-size: 16px; line-height: 1.6; max-width: 480px; margin: 15px 0 20px; }
+  #riyan-directions .poster-foot { border-top: 1px solid var(--folio-rule); margin-top: 25px; }
+  @media (max-width: 520px) {
+    #riyan-directions .notes-section, #riyan-directions .index-heading, #riyan-directions .poster-about { grid-template-columns: 1fr; gap: 20px; }
+    #riyan-directions .index-row { grid-template-columns: 25px 1fr; }
+    #riyan-directions .index-row > .folio-label { grid-column: 2; }
+    #riyan-directions .folio-top { align-items: flex-start; }
+  }
+</style>
+<div id="riyan-directions" aria-label="Portfolio design directions">
+  <section class="folio-page" data-direction="notes" aria-label="Field notes concept">
+    <header class="folio-top"><span>Riyan Maknojia</span><span class="folio-label">Computer science · UT Dallas</span></header>
+    <h1 class="notes-title">A few things<br>I've been <em>building.</em></h1>
+    <p class="notes-intro">I'm Riyan. My work spans assistive AI, real-time systems, and tools that help people build together.</p>
+    <div class="notes-section">
+      <aside class="folio-label">From the notebook<br><br>01 / Research<br>ACM UTD<br>Feb–May 2025</aside>
+      <article class="notes-project"><span class="folio-label">YOLO · Visual navigation</span><h2>Helping computers<br>understand a scene.</h2><p>Scene graphs, language models, and a navigation system for people with visual impairments.</p><div class="notes-finding">81.25% test accuracy<br>40,000+ training samples</div></article>
+    </div>
+    <footer class="folio-footer"><span>Also: BSG / HerHope / HeadAI</span><a href="https://github.com/RiyanMak" target="_blank" rel="noopener noreferrer">GitHub</a><a href="mailto:riyanmak123@gmail.com">Say hello</a></footer>
+  </section>
+  <section class="folio-page" data-direction="index" aria-label="Project index concept" hidden>
+    <header class="folio-top"><span>RM / Riyan Maknojia</span><span class="folio-label">Selected engineering work</span></header>
+    <div class="index-heading"><h1>Systems.<br>Models.<br>People.</h1><p>Computer science at UT Dallas.<br>Building across machine learning, full-stack development, and real-time systems.</p></div>
+    <article class="index-row"><span class="index-number">01</span><div><h2>BSG</h2><p>Collaborative coding, real-time rooms, and live execution.</p></div><span class="folio-label">Go / TypeScript<br>Systems</span></article>
+    <article class="index-row"><span class="index-number">02</span><div><h2>YOLO</h2><p>Visual navigation through scene graphs and language models.</p></div><span class="folio-label">PyTorch / Llama 2<br>Research</span></article>
+    <article class="index-row"><span class="index-number">03</span><div><h2>HeadAI</h2><p>Routing questions to specialized AI models.</p></div><span class="folio-label">Python / LLMs<br>1st · Scale-AI</span></article>
+    <footer class="folio-footer index-foot"><span>Research / Development / Community</span><a href="mailto:riyanmak123@gmail.com">Get in touch</a></footer>
+  </section>
+  <section class="folio-page poster-page" data-direction="poster" aria-label="Typographic poster concept" hidden>
+    <header class="folio-top"><span>RIYAN MAKNOJIA</span><span class="folio-label">Code, research & everything between</span></header>
+    <h1 class="poster-title">Riyan.<br>In progress.</h1>
+    <div class="poster-about"><p>Building tools.<br>Exploring AI.<br>Bringing people together.</p><p>Computer science at UT Dallas. From collaborative coding to assistive technology.</p></div>
+    <article class="poster-work"><span class="folio-label">Selected work / 01</span><h2>Binary Search Gang</h2><p>A place to solve problems together. Real-time coding rooms, live execution, and Go microservices.</p><a href="https://github.com/acmutd/bsg" target="_blank" rel="noopener noreferrer">Explore BSG</a></article>
+    <footer class="folio-footer poster-foot"><span>Next up: YOLO / HerHope / HeadAI</span><a href="mailto:riyanmak123@gmail.com">Let's talk</a></footer>
+  </section>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById('riyan-directions');
+    const state = { direction: 'notes' };
+    function render() {
+      root.querySelectorAll('[data-direction]').forEach(panel => {
+        panel.hidden = panel.dataset.direction !== state.direction;
+      });
+    }
+    render();
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({ container: root, onChange: render });
+      tweak.addSelect(state, 'direction', {
+        label: 'Design direction',
+        options: [
+          { label: 'A · Field notes', value: 'notes' },
+          { label: 'B · Project index', value: 'index' },
+          { label: 'C · Typographic poster', value: 'poster' }
+        ]
+      });
+    }
+  })();
+</script>

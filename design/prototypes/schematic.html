@@ -1,0 +1,891 @@
+<title>Riyan’s Schematic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Martian+Mono:wdth,wght@75..112.5,100..800&display=swap">
+<style>
+  /* Layout: one fixed canvas draws every background and every line model. The HTML scrolls over it and has no backgrounds of its own, except the contact block at the end. */
+  :root {
+    color-scheme: dark;
+    --bg: #000000; --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
+    --paper: #f2efe6; --ink: #0c0c0a; --rule: #cfcabb; --note: #5b584f;
+    --accent: #ffcf33; --deep: #453204;
+    --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --gl: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-left, 0px));
+    --gr: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-right, 0px));
+  }
+  :root[data-accent="matcha"] { --accent: #b9e26b; --deep: #1d4a1c; }
+  :root[data-accent="signal"] { --accent: #ff6a45; --deep: #5c130b; }
+
+  html { scrollbar-color: #3a3934 #000000; scrollbar-width: thin; }
+  body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  ::selection { background: var(--accent); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .label { font: 500 11px/1.3 var(--mono); font-stretch: 87.5%; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; }
+
+  /* ---------- top bar ---------- */
+  .bar { position: fixed; z-index: 20; inset: 0 0 auto 0; display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--gr) 10px var(--gl); pointer-events: none; color: var(--line); transition: color 0.3s; }
+  .bar.ink { color: var(--ink); }
+  /* a soft band in the scene's own colour, so whatever scrolls up under the bar fades out before it reaches the links */
+  .bar::before { content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; background: linear-gradient(var(--barbg, #000000) 58%, transparent); }
+  .bar > * { pointer-events: auto; }
+  .mark { margin-right: auto; padding: 6px 0; font: 600 14px/1 var(--sans); font-stretch: 112%; text-decoration: none; }
+  .mark .short { display: none; }
+  .bar nav { display: flex; gap: clamp(12px, 1.8vw, 26px); }
+  .bar nav a { padding: 6px 0; font: 500 13px/1 var(--sans); text-decoration: none; }
+  .bar nav a:hover, .mark:hover { text-decoration: underline; }
+  .accents { display: flex; align-items: center; gap: 6px; }
+  .accents .label { margin-right: 2px; opacity: 0.8; }
+  .accents button { width: 22px; height: 22px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+  .accents button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sw); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .accents button[aria-pressed="true"]::before { transform: scale(1.7); }
+  .bar.ink .accents button::before { box-shadow: 0 0 0 1px var(--ink); }
+
+  /* ---------- landing ---------- */
+  .hero { position: relative; height: var(--vh, 100vh); }
+  html.live .hero { height: calc(var(--vh, 100vh) * 2); }
+  .hero-pin { position: relative; box-sizing: border-box; height: var(--vh, 100vh); padding: clamp(78px, 12vh, 124px) var(--gr) 0 var(--gl); overflow: clip; }
+  html.live .hero-pin { position: sticky; top: 0; }
+  h1 { margin: 0; font: 500 clamp(36px, min(13.4vw, 24vh), 250px)/0.86 var(--sans); font-stretch: 125%; letter-spacing: -0.035em; text-transform: uppercase; }
+  .ln { display: block; overflow: clip; }
+  .ln > span { display: block; transform-origin: 0 100%; }
+  html.live:not(.ready) .ln > span { transform: translate3d(0, 104%, 0); }
+  html.live.ready:not(.settled) .ln > span { transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  html.live.ready:not(.settled) .ln + .ln > span { transition-delay: 0.09s; }
+  .hero-foot { position: absolute; left: var(--gl); right: var(--gr); bottom: clamp(22px, 4.6vh, 46px); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  html.live:not(.ready) .hero-foot { opacity: 0; }
+  html.live.ready:not(.settled) .hero-foot { transition: opacity 0.9s ease-out 0.5s; }
+  .role { margin: 0; display: contents; font: 400 clamp(17px, 1.9vw, 28px)/1.16 var(--sans); letter-spacing: -0.012em; }
+  .role span { font: inherit; white-space: nowrap; }
+  .role span + span { max-width: 27ch; white-space: normal; text-align: right; text-wrap: balance; order: 3; }
+  .fig { order: 2; margin: 0 0 3px; max-width: 34ch; color: var(--dim); text-align: center; text-wrap: balance; text-transform: none; letter-spacing: 0.02em; }
+  .tags { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; display: none; opacity: 0; }
+  html.js .tags { display: block; }
+  .tags li { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--dim); will-change: transform; }
+  .tags li b { font-weight: 500; opacity: 0.6; margin-right: 0.5em; }
+  .tags a { pointer-events: auto; color: var(--line); text-decoration: none; padding: 8px 0; }
+  .tags a:hover, .tags .on, .tags .on a { color: var(--accent); }
+  .tags .lit { color: var(--line); }
+  .tags .mine { color: var(--accent); }
+  .tags .wire { color: var(--dim); text-transform: none; letter-spacing: 0.02em; }
+
+  /* ---------- the deck: one card rises, fans to four, spreads to a row, flips ---------- */
+  .deck-sec { position: relative; }
+  html:not(.js) .deck-sec { background: var(--deep); }
+  .deck-pin { padding: clamp(96px, 14vh, 150px) var(--gr) 120px var(--gl); }
+  .deck-title { margin: 0 0 0.4em; font: 500 clamp(2.4rem, 8.3vw, 9.6rem)/0.9 var(--sans); font-stretch: 112%; letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; }
+  .fxw { display: block; transform-origin: 50% 50%; }
+  .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 28px; }
+  .pcard { position: relative; min-height: 330px; }
+  .inner { position: absolute; inset: 0; }
+  .back { display: none; color: var(--accent); }
+  .back svg { display: block; width: 100%; height: 100%; }
+  .face { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); color: var(--ink); border-radius: 14px; }
+  .face header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 16px 16px 13px; }
+  .face h3 { margin: 0; min-width: 0; font: 600 clamp(15px, calc(var(--cw, 250px) * 0.088), 26px)/0.95 var(--sans); font-stretch: 105%; letter-spacing: -0.02em; text-transform: uppercase; }
+  .face header svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--deep); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+  .face ul { margin: 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+  .face li { padding: 7px 0; border-bottom: 1px solid var(--rule); font: 500 clamp(10.5px, calc(var(--cw, 250px) * 0.052), 13.5px)/1.3 var(--sans); }
+  .face footer { display: flex; justify-content: space-between; margin-top: auto; padding: 12px 16px 14px; color: var(--note); }
+
+  html.live .deck-sec { height: calc(var(--vh, 100vh) * 5.2); }
+  html.live .deck-pin { position: sticky; top: 0; height: var(--vh, 100vh); box-sizing: border-box; padding: 0; overflow: hidden; }
+  html.live .deck-title { position: absolute; left: 0; right: 0; top: 50%; margin: 0; text-align: center; white-space: nowrap; }
+  html.live .deck-title .fxw { transform: translate3d(0, -50%, 0); -webkit-text-stroke: 1.5px var(--line); paint-order: stroke fill; }
+  html.live .deck { position: absolute; left: 50%; top: 52%; width: 0; height: 0; margin: 0; display: block; }
+  html.live .pcard { position: absolute; left: 0; top: 0; min-height: 0; width: var(--cw); height: var(--ch); transform-origin: 50% 140%; will-change: transform; transform: translate3d(-50%, 120vh, 0); }
+  html.live .inner { transform-style: preserve-3d; will-change: transform; }
+  html.live .back, html.live .face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  html.live .back { display: block; position: absolute; inset: 0; border-radius: 14px; background: #060605; box-shadow: 0 0 0 1.5px var(--accent); }
+  html.live .face { transform: rotateY(180deg); }
+
+  /* ---------- a system drawn as its real shape ---------- */
+  .sys { position: relative; }
+  html.live .sys { height: calc(var(--vh, 100vh) * 6.2); }
+  .sys-pin { position: relative; box-sizing: border-box; min-height: var(--vh, 100vh); padding: clamp(78px, 12vh, 124px) var(--gr) clamp(22px, 4vh, 42px) var(--gl); display: flex; flex-direction: column; }
+  html.live .sys-pin { position: sticky; top: 0; height: var(--vh, 100vh); overflow: clip; }
+  .sys-text > * { width: fit-content; }
+  .sys h2 { margin: 0; font: 500 clamp(42px, min(7.4vw, 15vh), 132px)/0.9 var(--sans); font-stretch: 118%; letter-spacing: -0.035em; text-transform: uppercase; }
+  .lede { margin: clamp(12px, 2vh, 20px) 0 0; max-width: 25ch; font: 400 clamp(17px, 1.75vw, 26px)/1.3 var(--sans); letter-spacing: -0.012em; text-wrap: balance; }
+  .award { margin: clamp(12px, 2vh, 18px) 0 0; color: var(--accent); text-transform: none; letter-spacing: 0.02em; }
+  .meta { margin: 10px 0 0; max-width: 46ch; font: 400 14px/1.5 var(--sans); color: var(--dim); }
+  .go { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font: 500 14px/1 var(--sans); padding: 6px 0; }
+  .go svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  html.live .rv { opacity: 0; transform: translate3d(0, 18px, 0); transition: opacity 0.5s ease-out, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+  html.live .in .rv { opacity: 1; transform: none; }
+  .steps { margin: auto 0 0; padding: 0 0 0 1.4em; max-width: 31ch; font: 400 clamp(17px, 1.5vw, 22px)/1.3 var(--sans); letter-spacing: -0.01em; }
+  .steps li + li { margin-top: 0.5em; }
+  html.live .steps { position: relative; list-style: none; padding: 0; height: 5.2em; }
+  html.live .steps li { position: absolute; left: 0; bottom: 0; margin: 0; opacity: 0; transform: translate3d(0, 10px, 0); transition: opacity 0.3s ease-out, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  html.live .steps li.on { opacity: 1; transform: none; }
+  .agents { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: clamp(12px, 2.2vh, 22px) 0 0; padding: 0; list-style: none; color: var(--dim); }
+  .agents li { display: flex; align-items: center; gap: 7px; transition: color 0.3s; }
+  .agents li::before { content: ""; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid currentColor; transition: background 0.3s, border-color 0.3s; }
+  .agents li.done { color: var(--line); }
+  .agents li.done::before { background: var(--accent); border-color: var(--accent); }
+  html:not(.live) .agents li { color: var(--line); }
+  /* The model runs corner to corner, so the running caption sits in the opposite corner from the title. */
+  @media (min-width: 721px) { html.live .steps, html.live .agents { align-self: flex-end; width: min(400px, 100%); } }
+
+  /* ---------- what is not drawn yet, then the one hard edge ---------- */
+  .rest { position: relative; padding: clamp(90px, 18vh, 200px) var(--gr) clamp(80px, 14vh, 170px) var(--gl); }
+  .rest h2 { margin: 0; font: 500 clamp(34px, 5.4vw, 92px)/0.94 var(--sans); font-stretch: 118%; letter-spacing: -0.03em; text-transform: uppercase; }
+  .rest > p { margin: 16px 0 0; max-width: 52ch; color: var(--dim); }
+  .rest ol { list-style: none; margin: clamp(36px, 6vh, 70px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 clamp(24px, 4vw, 64px); counter-reset: stop 1; }
+  .rest li { counter-increment: stop; display: grid; grid-template-columns: 3.4em 1fr; padding: 18px 0 22px; border-top: 1px solid var(--faint); }
+  .rest li::before { content: "0" counter(stop); padding-top: 5px; color: var(--dim); font: 500 11px/1.2 var(--mono); letter-spacing: 0.06em; }
+  .rest h3 { margin: 0; font: 600 20px/1.1 var(--sans); font-stretch: 112%; text-transform: uppercase; letter-spacing: -0.01em; }
+  .rest li p { margin: 8px 0 0; max-width: 38ch; color: var(--dim); font-size: 15px; }
+  .rest li .go { margin-top: 8px; }
+  .contact { position: relative; z-index: 2; box-sizing: border-box; min-height: 78vh; padding: clamp(84px, 15vh, 170px) var(--gr) clamp(36px, 7vh, 80px) var(--gl); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: var(--accent); color: var(--ink); }
+  .contact h2 { margin: 0; font: 500 clamp(36px, min(13.4vw, 24vh), 250px)/0.86 var(--sans); font-stretch: 125%; letter-spacing: -0.035em; text-transform: uppercase; }
+  .contact :focus-visible { outline-color: var(--ink); }
+  .contact ::selection { background: var(--ink); color: var(--accent); }
+  .reach { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; }
+  .mail { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font: 500 clamp(19px, 3vw, 44px)/1.1 var(--sans); letter-spacing: -0.015em; }
+  #mail { user-select: all; overflow-wrap: anywhere; min-width: 0; }
+  #copy { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 9px 12px; border: 1px solid var(--ink); border-radius: 999px; background: none; color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+  #copy:hover { background: var(--ink); color: var(--accent); }
+  .links { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font: 500 16px/1 var(--sans); }
+  .links a { padding: 6px 0; }
+
+  @media (max-width: 720px) {
+    .mark .full, .bar nav .wide, .accents .label { display: none; }
+    .mark .short { display: inline; }
+    .bar { gap: 10px; }
+    .bar nav { gap: 11px; }
+    .bar nav a { font-size: 12.5px; }
+    .accents button { width: 18px; height: 18px; }
+    h1, .contact h2 { font-size: min(13.2vw, 24vh); }
+    .hero-foot { display: block; }
+    .role { display: block; max-width: 24ch; }
+    .role span, .role span + span { max-width: none; white-space: normal; text-align: left; }
+    .fig { display: none; }
+    .tags li b { display: none; }
+    .face header { padding: 14px 14px 11px; gap: 6px; }
+    .face header svg { width: 16px; height: 16px; }
+    .face h3 { font-stretch: 88%; }
+    .face ul { margin: 0 14px; }
+    .face footer { padding: 10px 14px 12px; }
+    html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.8); }
+    .meta { font-size: 13px; line-height: 1.42; }
+    .steps { font-size: 16px; max-width: 30ch; }
+    html.live .steps { height: 4.6em; }
+  }
+</style>
+<script>document.documentElement.classList.add('js')</script>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="mark" href="#top"><span class="full">Riyan Maknojia</span><span class="short" aria-hidden="true">RM</span></a>
+  <nav aria-label="Sections">
+    <a href="#carerelay">Work</a>
+    <a class="wide" href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
+    <a class="wide" href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="accents" role="group" aria-label="Accent colour">
+    <span class="label" aria-hidden="true">Accent</span>
+    <button type="button" data-accent="gold" style="--sw: #ffcf33" aria-pressed="true"><span class="sr">Gold</span></button>
+    <button type="button" data-accent="matcha" style="--sw: #b9e26b" aria-pressed="false"><span class="sr">Matcha</span></button>
+    <button type="button" data-accent="signal" style="--sw: #ff6a45" aria-pressed="false"><span class="sr">Signal red</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top" aria-labelledby="name">
+    <div class="hero-pin">
+      <h1 id="name"><span class="ln"><span>Riyan</span></span> <span class="ln"><span>Maknojia</span></span></h1>
+      <div class="hero-foot" id="hero-foot">
+        <p class="role"><span>CS student at UT Dallas,</span> <span>building across AI Agents, Full Stack and Architecting Solutions.</span></p>
+        <p class="fig label">Plan of this page: one core, seven stops. Scroll to go in.</p>
+      </div>
+      <ul class="tags label" id="hub-tags" aria-label="The seven stops">
+        <li><a href="#carerelay"><b>01</b>CareRelay</a></li>
+        <li><b>02</b>Ares</li>
+        <li><b>03</b>BSG</li>
+        <li><b>04</b>HeadAI</li>
+        <li><b>05</b>YOLO</li>
+        <li><b>06</b>Leading</li>
+        <li><b>07</b>Off duty</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="deck-sec" id="skills" aria-labelledby="skills-h">
+    <div class="deck-pin">
+      <h2 class="deck-title" id="skills-h" tabindex="-1"><span class="fxw">What I’m good at</span></h2>
+      <div class="deck">
+        <article class="pcard">
+          <div class="inner"><div class="back" aria-hidden="true"></div><div class="face">
+            <header><h3>AI Agents</h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7.5v4.5l-5.6 4.4M12 12l5.6 4.4"/></svg></header>
+            <ul><li>Multi-agent orchestration</li><li>Amazon Bedrock and AgentCore</li><li>Strands Agents</li><li>Retrieval-augmented generation</li><li>Agent containment testing</li></ul>
+            <footer class="label"><span>5 skills</span><span>01 / 04</span></footer>
+          </div></div>
+        </article>
+        <article class="pcard">
+          <div class="inner"><div class="back" aria-hidden="true"></div><div class="face">
+            <header><h3>Full Stack</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4zM3 12l9 4 9-4M3 16l9 4 9-4"/></svg></header>
+            <ul><li>React and Next.js</li><li>TypeScript</li><li>Express.js</li><li>Python</li><li>Go</li></ul>
+            <footer class="label"><span>5 skills</span><span>02 / 04</span></footer>
+          </div></div>
+        </article>
+        <article class="pcard">
+          <div class="inner"><div class="back" aria-hidden="true"></div><div class="face">
+            <header><h3>Architecture</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v6H3zM14 14h7v6h-7zM10 7h7.5v7M6.5 10v7H14"/></svg></header>
+            <ul><li>Microservices</li><li>AWS: EC2 and Lambda</li><li>Redis caching</li><li>Docker</li><li>Real-time over WebSockets</li></ul>
+            <footer class="label"><span>5 skills</span><span>03 / 04</span></footer>
+          </div></div>
+        </article>
+        <article class="pcard">
+          <div class="inner"><div class="back" aria-hidden="true"></div><div class="face">
+            <header><h3>Leading</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4.5L5 20z"/></svg></header>
+            <ul><li>RiverHacks committee chair</li><li>Fifteen officers led</li><li>ACM UTD</li><li>Three hackathon podiums</li><li>An eye for the small fixes</li></ul>
+            <footer class="label"><span>5 skills</span><span>04 / 04</span></footer>
+          </div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sys" id="carerelay" aria-labelledby="care-h">
+    <div class="sys-pin" id="care-pin">
+      <div class="sys-text">
+        <h2 class="rv" id="care-h" tabindex="-1">CareRelay</h2>
+        <p class="lede rv" style="--i: 1">Seven AI agents hand one patient’s case from lab report to booked follow-up.</p>
+        <p class="award label rv" style="--i: 2">First overall, AWS Austin Agentic AI Hackathon</p>
+        <p class="meta rv" style="--i: 3">Built with a team on Amazon Bedrock, AgentCore and Strands Agents. My part: the History agent, the AWS infrastructure and the patient portal. A prototype on synthetic data, not a clinical system.</p>
+        <a class="go rv" style="--i: 4" href="https://github.com/RiyanMak/AWSAgenticHackathon" target="_blank" rel="noopener">Open the repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a>
+      </div>
+      <ol class="steps" id="care-steps" aria-label="How one case moves through it">
+        <li>One patient’s case arrives: a lab PDF, an X-ray, a medical history and an insurance card.</li>
+        <li>Lab, Radiology and History read it in parallel.</li>
+        <li>Summarize merges the three and keeps a ledger of anything incidental.</li>
+        <li>It fans out again. Wellness covers the wait, Next Steps looks for specialists.</li>
+        <li>Next Steps and Insurance trade proposals until the specialists are in network.</li>
+        <li>The proposed follow-ups wait. Nothing is booked until a person confirms.</li>
+        <li>One result goes back to the patient.</li>
+      </ol>
+      <ul class="agents label" id="care-agents" aria-label="The seven agents">
+        <li>Lab</li><li>Radiology</li><li>History</li><li>Summarize</li><li>Wellness</li><li>Next Steps</li><li>Insurance</li>
+      </ul>
+      <ul class="tags label" id="care-tags" aria-hidden="true"></ul>
+    </div>
+  </section>
+
+  <section class="rest" id="rest" aria-labelledby="rest-h">
+    <h2 id="rest-h">Six more to draw</h2>
+    <p>This prototype stops after the first stop. The other six are listed here until they are drawn.</p>
+    <ol>
+      <li><div><h3>Ares</h3><p>A fire drill for AI agent containment. Second overall at HackUTD.</p></div></li>
+      <li><div><h3>BSG</h3><p>Real-time rooms for practising coding interviews together, built with ACM UTD.</p><a class="go" href="https://github.com/acmutd/bsg" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
+      <li><div><h3>HeadAI</h3><p>Routes one question to specialist models and merges their answers. First place at a Scale AI hackathon.</p><a class="go" href="https://github.com/RiyanMak/HeadAI" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
+      <li><div><h3>YOLO</h3><p>Research on describing a scene to people who cannot see it.</p><a class="go" href="https://github.com/anishalle/YOLO" target="_blank" rel="noopener">Repository <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a></div></li>
+      <li><div><h3>Leading</h3><p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p></div></li>
+      <li><div><h3>Off duty</h3><p>Friends, new food places, matcha runs, Indian music and trips.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="contact" id="contact" aria-labelledby="contact-h">
+    <h2 id="contact-h" tabindex="-1">Reach Riyan</h2>
+    <div class="reach">
+      <p class="mail"><span id="mail">riyanmak123@gmail.com</span><button type="button" id="copy">Copy</button></p>
+      <p class="links"><a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a><a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a></p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict'
+  const root = document.documentElement
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)]
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const fine = matchMedia('(pointer: fine)').matches
+  const live = !reduce
+  if (live) root.classList.add('live')
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+  const lerp = (a, b, k) => a + (b - a) * k
+  const seg = (p, a, b) => clamp((p - a) / (b - a))
+  const sm = k => k * k * (3 - 2 * k)
+  const eOut = k => 1 - (1 - k) ** 3
+  const eInOut = k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
+  const keyed = (q, ks) => { for (let i = 1; i < ks.length; i++) if (q <= ks[i][0]) return lerp(ks[i - 1][1], ks[i][1], sm(seg(q, ks[i - 1][0], ks[i][0]))); return ks[ks.length - 1][1] }
+  const TAU = Math.PI * 2, RAD = Math.PI / 180
+
+  // ---------- colours and the accent switch ----------
+  const C = { line: [236, 234, 226], accent: [255, 207, 51], deep: [91, 66, 5] }
+  const hex = h => { const n = parseInt(h.trim().slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`
+  function readColors() { const cs = getComputedStyle(root); for (const k in C) C[k] = hex(cs.getPropertyValue('--' + k)) }
+  const swatches = $$('.accents button')
+  function setAccent(name, save) {
+    if (name === 'gold') delete root.dataset.accent; else root.dataset.accent = name
+    swatches.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accent === name)))
+    readColors()
+    if (save) try { localStorage.setItem('schematic-accent', name) } catch (e) { /* storage can be blocked; the choice then lasts for this visit */ }
+  }
+  swatches.forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent, true)))
+  addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName) && '123'.includes(e.key)) setAccent(swatches[+e.key - 1].dataset.accent, true) })
+  let saved = 'gold'
+  try { saved = localStorage.getItem('schematic-accent') || 'gold' } catch (e) { /* same */ }
+  setAccent(swatches.some(b => b.dataset.accent === saved) ? saved : 'gold', false)
+
+  // ---------- camera: orbit a target, project by hand ----------
+  let W = 1, H = 1, dpr = 1, phone = false
+  const cv = $('#scene'), g = cv.getContext('2d', { alpha: false })
+  const NEAR = 0.35, NODASH = []
+  const cam = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, f: 1000, cx: 0, cy: 0, focus: 10, far: 30, lx: 0, lz: 0, lr2: 49, lmin: 0 }
+  const torch = { on: false, x: 0, z: 0 }
+  function setCam(tx, ty, tz, az, el, dist, cx, cy) {
+    const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az)
+    cam.px = tx + dist * sa * ce; cam.py = ty + dist * se; cam.pz = tz + dist * ca * ce
+    cam.fx = -sa * ce; cam.fy = -se; cam.fz = -ca * ce
+    cam.rx = ca; cam.ry = 0; cam.rz = -sa
+    cam.ux = -sa * se; cam.uy = ce; cam.uz = -ca * se
+    cam.f = (H / 2) / Math.tan(16 * RAD); cam.cx = cx; cam.cy = cy; cam.focus = dist; cam.far = dist * 2.4 + 6
+  }
+  const pt = { x: 0, y: 0, z: 0 }
+  function proj(x, y, z) {
+    const dx = x - cam.px, dy = y - cam.py, dz = z - cam.pz, vz = dx * cam.fx + dy * cam.fy + dz * cam.fz
+    if (vz < NEAR) return false
+    const s = cam.f / vz
+    pt.x = cam.cx + (dx * cam.rx + dy * cam.ry + dz * cam.rz) * s; pt.y = cam.cy - (dx * cam.ux + dy * cam.uy + dz * cam.uz) * s; pt.z = vz
+    return true
+  }
+  // One light per scene: brightness falls off from (lx, lz). The pointer adds a second, smaller pool.
+  function light(x, z) {
+    let l = cam.lmin + (1 - cam.lmin) * Math.exp(-((x - cam.lx) ** 2 + (z - cam.lz) ** 2) / cam.lr2)
+    if (torch.on) l = Math.min(1, l + 0.8 * Math.exp(-((x - torch.x) ** 2 + (z - torch.z) ** 2) / 2.4))
+    return l
+  }
+  function torchAt(mx, my) {   // where the pointer's ray meets the floor
+    const kx = (mx - cam.cx) / cam.f, ky = (cam.cy - my) / cam.f
+    const dy = cam.fy + cam.ry * kx + cam.uy * ky
+    if (dy > -1e-3) { torch.on = false; return }
+    const s = -cam.py / dy
+    torch.x = cam.px + (cam.fx + cam.rx * kx + cam.ux * ky) * s; torch.z = cam.pz + (cam.fz + cam.rz * kx + cam.uz * ky) * s; torch.on = true
+  }
+
+  // Lines are sorted into a few width and alpha buckets and stroked as one path each.
+  const WIDTHS = [0.8, 1.15, 1.7, 2.5]
+  const buckets = new Map(), dotB = Array.from({ length: 8 }, () => []), glints = []
+  function push(key, x1, y1, x2, y2) { let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push(x1, y1, x2, y2) }
+  function L(ax, ay, az, bx, by, bz, alpha, col = 0, dash = 0, bold = 0) {
+    let dx = ax - cam.px, dy = ay - cam.py, dz = az - cam.pz
+    let z1 = dx * cam.fx + dy * cam.fy + dz * cam.fz, x1 = dx * cam.rx + dy * cam.ry + dz * cam.rz, y1 = dx * cam.ux + dy * cam.uy + dz * cam.uz
+    dx = bx - cam.px; dy = by - cam.py; dz = bz - cam.pz
+    let z2 = dx * cam.fx + dy * cam.fy + dz * cam.fz, x2 = dx * cam.rx + dy * cam.ry + dz * cam.rz, y2 = dx * cam.ux + dy * cam.uy + dz * cam.uz
+    if (z1 < NEAR && z2 < NEAR) return
+    if (z1 < NEAR) { const k = (NEAR - z1) / (z2 - z1); x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; z1 = NEAR }
+    else if (z2 < NEAR) { const k = (NEAR - z2) / (z1 - z2); x2 += (x1 - x2) * k; y2 += (y1 - y2) * k; z2 = NEAR }
+    const s1 = cam.f / z1, s2 = cam.f / z2
+    const X1 = cam.cx + x1 * s1, Y1 = cam.cy - y1 * s1, X2 = cam.cx + x2 * s2, Y2 = cam.cy - y2 * s2
+    if ((X1 < -40 && X2 < -40) || (X1 > W + 40 && X2 > W + 40) || (Y1 < -40 && Y2 < -40) || (Y1 > H + 40 && Y2 > H + 40)) return
+    const zm = (z1 + z2) / 2
+    const wi = clamp(Math.round(1 + Math.log2(cam.focus / zm) * 2.2) + bold, 0, 3)   // nearer wires draw thicker
+    const ai = Math.round(clamp(alpha * light((ax + bx) / 2, (az + bz) / 2) * clamp(1.25 - zm / cam.far)) * 15)
+    if (ai) push(col | dash << 1 | wi << 2 | ai << 4, X1, Y1, X2, Y2)
+  }
+  function Ls(ax, ay, az, bx, by, bz, alpha, col, dash, bold) {   // a long line, cut up so the light can fall off along it
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / 1.1))
+    for (let i = 0; i < n; i++) L(lerp(ax, bx, i / n), lerp(ay, by, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(ay, by, (i + 1) / n), lerp(az, bz, (i + 1) / n), alpha, col, dash, bold)
+  }
+  function line2(x1, y1, x2, y2, alpha, col = 0, wi = 1) { const ai = Math.round(clamp(alpha) * 15); if (ai) push(col | wi << 2 | ai << 4, x1, y1, x2, y2) }
+  function dot(x, y, z, a) {
+    if (!proj(x, y, z) || pt.x < -4 || pt.x > W + 4 || pt.y < -4 || pt.y > H + 4) return
+    const ai = Math.round(clamp(a * light(x, z) * clamp(1.25 - pt.z / cam.far)) * 7)
+    if (ai) dotB[ai].push(pt.x, pt.y, clamp(1.15 * cam.focus / pt.z, 0.8, 2.2))
+  }
+  function flush(mul) {
+    for (let ai = 1; ai < 8; ai++) {
+      const b = dotB[ai]; if (!b.length) continue
+      g.fillStyle = rgba(C.line, ai / 7 * mul)
+      for (let i = 0; i < b.length; i += 3) { const s = b[i + 2]; g.fillRect(b[i] - s / 2, b[i + 1] - s / 2, s, s) }
+      b.length = 0
+    }
+    for (const [key, b] of buckets) {
+      if (!b.length) continue
+      g.strokeStyle = rgba(key & 1 ? C.accent : C.line, (key >> 4) / 15 * mul); g.lineWidth = WIDTHS[key >> 2 & 3]
+      g.setLineDash(key >> 1 & 1 ? [3, 5] : NODASH)
+      g.beginPath()
+      for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]) }
+      g.stroke(); b.length = 0
+    }
+    g.setLineDash(NODASH)
+    if (glints.length) {
+      g.fillStyle = rgba(C.accent, mul); g.beginPath()
+      for (let i = 0; i < glints.length; i += 3) { g.moveTo(glints[i] + glints[i + 2], glints[i + 1]); g.arc(glints[i], glints[i + 1], glints[i + 2], 0, TAU) }
+      g.fill(); glints.length = 0
+    }
+  }
+  const UC = [], US = []
+  for (let i = 0; i <= 96; i++) { UC.push(Math.cos(i / 96 * TAU)); US.push(Math.sin(i / 96 * TAU)) }
+  function ring(cx, y, cz, r, a, col = 0, step = 1, frac = 1, bold = 0) {
+    const n = Math.round(96 * clamp(frac))
+    for (let i = 0; i < n; i += step) { const j = Math.min(96, i + step); L(cx + UC[i] * r, y, cz + US[i] * r, cx + UC[j] * r, y, cz + US[j] * r, a, col, 0, bold) }
+  }
+  function mkPath(pts) { const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2])); return { pts, len, total: len[len.length - 1] } }
+  const pp = [0, 0, 0]
+  function along(path, s) {
+    const d = clamp(s) * path.total; let i = 1
+    while (i < path.len.length - 1 && path.len[i] < d) i++
+    const a = path.pts[i - 1], b = path.pts[i], k = (d - path.len[i - 1]) / (path.len[i] - path.len[i - 1] || 1)
+    pp[0] = lerp(a[0], b[0], k); pp[1] = lerp(a[1], b[1], k); pp[2] = lerp(a[2], b[2], k)
+    return pp
+  }
+  function edge(path, a, col = 0, dash = 0, bold = 0) {
+    for (let i = 1; i < path.pts.length; i++) { const A = path.pts[i - 1], B = path.pts[i]; (dash ? L : Ls)(A[0], A[1], A[2], B[0], B[1], B[2], a, col, dash, bold) }
+  }
+  function pulse(path, s, tail = 0.12) {   // a point of light with a short tail that follows the bends
+    if (s <= 0 || s >= 1) return
+    let px = 0, py = 0, pz = 0
+    for (let i = 0; i <= 5; i++) {
+      const c = along(path, Math.max(0, s - tail + tail * i / 5))
+      if (i) L(px, py, pz, c[0], c[1], c[2], 0.2 + 0.8 * i / 5, 1, 0, 1)
+      px = c[0]; py = c[1]; pz = c[2]
+    }
+    if (proj(px, py, pz)) glints.push(pt.x, pt.y, clamp(2.6 * cam.focus / pt.z, 1.6, 4.6))
+  }
+  const place = (el, x, y, ax, ay = '-50%') => { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(${ax},${ay})` }
+
+  // ---------- the hub: one core, seven stops. The card backs are this model seen in plan. ----------
+  const HR = 3.7, HH = 0.9, CORE = 1.7, AZ1 = 36 * RAD
+  const HN = Array.from({ length: 7 }, (_, i) => { const a = -Math.PI / 2 + i / 7 * TAU; return { x: Math.cos(a) * HR, z: Math.sin(a) * HR } })
+  const HD = []
+  for (let i = -17; i <= 17; i++) for (let j = -17; j <= 17; j++) { const x = i * 0.8, z = j * 0.8, r = Math.hypot(x, z); if (r > 4.3 && r < 13.4) HD.push(x, z) }
+  const RINGS = [[1.5, 0.75, 1], [1.85, 0.55, 1], [HR, 0.95, 1], [5, 0.7, 1], [6.6, 0.55, 1], [8.6, 0.45, 1], [11, 0.4, 1]]
+  // The letter R on the floor, set to read upright when the camera ends its dive looking straight down.
+  const RL = (() => {
+    const pts = [[-0.3, -0.62], [-0.3, 0.62], [0.08, 0.62]]
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 - i / 8 * Math.PI; pts.push([0.08 + Math.cos(a) * 0.3, 0.32 + Math.sin(a) * 0.3]) }
+    pts.push([-0.3, 0.02])
+    const leg = [[0.02, 0.02], [0.4, -0.62]]
+    const w = ([x, y]) => [Math.cos(AZ1) * x - Math.sin(AZ1) * y, -Math.sin(AZ1) * x - Math.cos(AZ1) * y]
+    return [pts.map(w), leg.map(w)]
+  })()
+  const hubTags = $$('#hub-tags li'), hubTagBox = $('#hub-tags')
+  const hubLab = hubTags.map(() => ({ ex: 0, ey: 0, side: 1, sx: 0, sy: 0 }))
+  let hot = -1
+  function drawHub(grow, t, tagsOp) {
+    for (let i = 0; i < HD.length; i += 2) dot(HD[i], 0, HD[i + 1], 0.7 * grow)
+    for (const s of [-1, 1]) { Ls(s * 4.3, 0, 0, s * 12.5, 0, 0, 0.4 * grow); Ls(0, 0, s * 4.3, 0, 0, s * 12.5, 0.4 * grow) }
+    RINGS.forEach(([r, a, step], i) => ring(0, 0, 0, r, a, 0, step, grow * 1.9 - i * 0.13))
+    for (let i = 0; i < 28; i++) { if (grow * 1.4 < i / 28) break; const c = Math.cos(i / 28 * TAU), s = Math.sin(i / 28 * TAU), r2 = i % 2 ? 2.4 : 2.75; L(c * 2.1, 0, s * 2.1, c * r2, 0, s * r2, 0.6) }
+    for (let i = 0; i < 72; i++) { if (grow * 1.2 < i / 72) break; const a = i / 72 * TAU, r2 = i % 6 ? 5.13 : 5.34; L(Math.cos(a) * 5, 0, Math.sin(a) * 5, Math.cos(a) * r2, 0, Math.sin(a) * r2, 0.6) }
+    for (const part of RL) for (let i = 1; i < part.length; i++) L(part[i - 1][0], 0, part[i - 1][1], part[i][0], 0, part[i][1], 0.75 * grow)
+    for (let k = 0; k < 4; k++) {   // the four capability cards, standing on the inner ring
+      const a = (45 + k * 90) * RAD, cx = Math.cos(a) * 1.85, cz = Math.sin(a) * 1.85, tx = -Math.sin(a) * 0.2, tz = Math.cos(a) * 0.2, h = 0.56 * grow
+      L(cx - tx, 0, cz - tz, cx + tx, 0, cz + tz, 0.85); L(cx - tx, h, cz - tz, cx + tx, h, cz + tz, 0.85); L(cx - tx, 0, cz - tz, cx - tx, h, cz - tz, 0.85); L(cx + tx, 0, cz + tz, cx + tx, h, cz + tz, 0.85)
+    }
+    const sp = clamp(grow * 2 - 0.6)
+    L(0, 0, 0, 0, CORE * grow, 0, 0.9)
+    ring(0, CORE * grow, 0, 0.34, 1, 1, 3, 1, 1); ring(0, CORE * grow, 0, 0.13, 1, 1, 6)
+    for (let i = 0; i < 7; i++) {
+      const n = HN[i], ph = (t / 5.6 + i / 7) % 1, on = (ph > 0.26 && ph < 0.46 && sp >= 1) || i === hot
+      ring(n.x, 0, n.z, 0.55, 0.85, 0, 2, grow * 2 - 0.5)
+      L(n.x, 0, n.z, n.x, HH * sp, n.z, 0.8)
+      if (sp > 0.98) { ring(n.x, HH, n.z, 0.2, 1, on ? 1 : 0, 4, 1, on ? 1 : 0); ring(n.x, HH, n.z, 0.06, 1, on ? 1 : 0, 8) }
+      Ls(0, CORE * grow, 0, lerp(0, n.x, sp), lerp(CORE * grow, HH, sp), lerp(0, n.z, sp), 0.5)
+      if (live && sp >= 1) {   // the core hands work out to each stop and takes it back
+        const k = ph < 0.26 ? ph / 0.26 : ph < 0.46 ? 1 : ph < 0.72 ? 1 - (ph - 0.46) / 0.26 : -1
+        if (k > 0 && k < 1) {
+          const e = eInOut(k), x = n.x * e, y = lerp(CORE, HH, e), z = n.z * e, e2 = clamp(e + (ph < 0.3 ? -0.09 : 0.09))
+          L(x, y, z, n.x * e2, lerp(CORE, HH, e2), n.z * e2, 0.9, 1, 0, 1)
+          if (proj(x, y, z)) glints.push(pt.x, pt.y, clamp(2.4 * cam.focus / pt.z, 1.5, 4.2))
+        }
+      }
+    }
+    // labels on leader lines, pushed outward from the core
+    if (tagsOp <= 0.01 || !proj(0, HH, 0)) return
+    const ox = pt.x, oy = pt.y
+    for (let i = 0; i < 7; i++) {
+      const o = hubLab[i]; if (!proj(HN[i].x, HH, HN[i].z)) continue
+      let dx = pt.x - ox, dy = pt.y - oy; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d
+      o.sx = pt.x; o.sy = pt.y; o.side = dx >= 0 ? 1 : -1; o.ex = pt.x + dx * 20 + o.side * 4; o.ey = pt.y + dy * 22
+    }
+    for (const side of [-1, 1]) {   // keep labels on one side from stacking on each other
+      const col = hubLab.filter(o => o.side === side).sort((a, b) => a.ey - b.ey)
+      for (let i = 1; i < col.length; i++) if (col[i].ey - col[i - 1].ey < 15) col[i].ey = col[i - 1].ey + 15
+    }
+    for (let i = 0; i < 7; i++) {
+      const o = hubLab[i]
+      line2(o.sx, o.sy, o.ex, o.ey, 0.55 * tagsOp); line2(o.ex, o.ey, o.ex + o.side * 14, o.ey, 0.55 * tagsOp)
+      place(hubTags[i], o.ex + o.side * 20, o.ey, o.side < 0 ? '-100%' : '0')
+      hubTags[i].classList.toggle('on', i === hot)
+    }
+  }
+  function dial(mul) {   // degrees around the protractor ring
+    g.font = '500 9px "Martian Mono", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(C.line, 0.6 * mul)
+    for (let d = 0; d < 360; d += 90) if (proj(Math.cos(d * RAD) * 5.85, 0, Math.sin(d * RAD) * 5.85) && pt.z < cam.far) g.fillText(String(d).padStart(3, '0'), pt.x, pt.y)
+  }
+
+  // ---------- the deck ----------
+  const deckSec = $('#skills'), deckEl = $('.deck'), deckTitle = $('#skills .fxw'), pcards = $$('.pcard'), inners = pcards.map(c => $('.inner', c))
+  const backSVG = (() => {
+    let s = '<svg viewBox="0 0 200 280" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">'
+    s += '<rect x="10" y="10" width="180" height="260" rx="8"/><rect x="18" y="18" width="164" height="244" rx="4" stroke-dasharray="1.5 5"/>'
+    s += '<circle cx="100" cy="140" r="30"/><circle cx="100" cy="140" r="37" stroke-width="0.8"/><circle cx="100" cy="140" r="74" stroke-width="0.8"/>'
+    for (let i = 0; i < 28; i++) {
+      const an = i / 28 * TAU, r2 = i % 2 ? 48 : 55
+      s += `<path d="M${(100 + Math.cos(an) * 42).toFixed(1)} ${(140 + Math.sin(an) * 42).toFixed(1)}L${(100 + Math.cos(an) * r2).toFixed(1)} ${(140 + Math.sin(an) * r2).toFixed(1)}" stroke-width="0.8"/>`
+    }
+    for (let i = 0; i < 7; i++) {
+      const an = -Math.PI / 2 + i / 7 * TAU, x = 100 + Math.cos(an) * 74, y = 140 + Math.sin(an) * 74
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#060605"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="currentColor" stroke="none"/>`
+    }
+    const R = (x, y, size, flip) => `<text x="${x}" y="${y}" fill="currentColor" stroke="none" font-family="Archivo, sans-serif" font-weight="600" font-size="${size}" text-anchor="middle"${flip ? ` transform="rotate(180 ${x} ${y - size * 0.35})"` : ''}>R</text>`
+    s += R(100, 152, 34) + R(32, 44, 16) + R(168, 248, 16, 1)
+    return s + '<path d="M72 30 100 48 128 30M72 250 100 232 128 250" stroke-width="1"/></svg>'
+  })()
+  $$('.back').forEach(b => { b.innerHTML = backSVG })
+
+  let dTop = 0, dLen = 1, cw = 250, ch = 350, dP = -1, K = 0.81
+  const dk = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }))
+  function layoutDeck() {
+    cw = phone ? Math.min(180, (W - 44) / 2) : Math.min(250, (W - 96 - 66) / 4)
+    ch = cw * (phone ? 1.5 : 1.4)
+    deckEl.style.setProperty('--cw', cw.toFixed(1) + 'px'); deckEl.style.setProperty('--ch', ch.toFixed(1) + 'px')
+    dP = -1
+  }
+  // The Run's timings, kept as they were over the first 3.4 screens. What is left of the section is a hold on the flipped row.
+  const flipAt = i => (0.66 + i * 0.065) * K
+  function deckAt(p) {
+    const rise = eOut(seg(p, 0.12 * K, 0.3 * K)), fan = eInOut(seg(p, 0.32 * K, 0.47 * K)), spread = eInOut(seg(p, 0.5 * K, 0.64 * K))
+    for (let i = 0; i < 4; i++) {
+      const f = eInOut(seg(p, flipAt(i), flipAt(i) + 0.09 * K)), o = i - 1.5
+      const fx = o * cw * 0.34 * fan, fy = Math.abs(o) * 10 * fan, fa = o * 11 * fan
+      const sx = phone ? ((i % 2) - 0.5) * (cw + 12) : o * (cw + 22), sy = phone ? (Math.floor(i / 2) - 0.5) * (ch + 12) : 0
+      const x = lerp(fx, sx, spread), y = lerp(fy, sy, spread) + (1 - rise) * H * 0.85
+      const bump = Math.sin(Math.PI * f), ang = lerp(fa, 0, spread) + 5 * bump * Math.sign(o)
+      dk[i].x = x; dk[i].y = y - 26 * bump
+      pcards[i].style.transform = `translate3d(${(x - cw / 2).toFixed(1)}px,${(y - ch / 2 - 26 * bump).toFixed(1)}px,0) rotate(${ang.toFixed(2)}deg)`
+      inners[i].style.transform = `perspective(1100px) rotateY(${(180 * f).toFixed(2)}deg)`
+    }
+  }
+  const walk = [0, 0]
+  function walk2(pts, s) {   // a point at fraction s along a 2D polyline
+    let total = 0; for (let i = 2; i < pts.length; i += 2) total += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1])
+    let d = clamp(s) * total
+    for (let i = 2; i < pts.length; i += 2) {
+      const l = Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1])
+      if (d <= l || i === pts.length - 2) { const k = l ? Math.min(1, d / l) : 0; walk[0] = lerp(pts[i - 2], pts[i], k); walk[1] = lerp(pts[i - 1], pts[i + 1], k); return walk }
+      d -= l
+    }
+    return walk
+  }
+  function spark(pts, s, len = 0.07) {
+    if (s <= 0 || s >= 1) return
+    const a = walk2(pts, Math.max(0, s - len)), ax = a[0], ay = a[1], b = walk2(pts, s)
+    line2(ax, ay, b[0], b[1], 1, 1, 2); glints.push(b[0], b[1], 3)
+  }
+  // One wire comes down to the deck, splits to the four cards, and leaves again as one.
+  const careIn = { x: 0, y: 0, a: 0 }
+  function deckWires(p, off, t) {
+    const ax = W / 2, ay = H * 0.52 + off, top = off - 14, jy = ay - ch / 2 - (phone ? 38 : 76)
+    const tr = eOut(seg(p, 0.01, 0.11 * K))
+    if (tr <= 0) return
+    line2(ax, top, ax, lerp(top, jy, tr), 0.75)
+    if (tr < 1) { glints.push(ax, lerp(top, jy, tr), 2.6); return }
+    const reach = lerp(jy, H + 60 + off, eInOut(seg(p, 0.11 * K, 0.24 * K)))
+    let minX = ax, maxX = ax, low = -1e9
+    for (let i = 0; i < 4; i++) {
+      const tx = ax + dk[i].x, ty = ay + dk[i].y - ch / 2 - 5
+      minX = Math.min(minX, tx); maxX = Math.max(maxX, tx); low = Math.max(low, ay + dk[i].y + ch / 2 + 5)
+      if (ty > jy) line2(tx, jy, tx, Math.min(ty, reach), 0.75)
+      spark([ax, top, ax, jy, tx, jy, tx, ty], seg(p, flipAt(i) - 0.05 * K, flipAt(i) + 0.012 * K), 0.1)
+    }
+    if (maxX - minX > 1) line2(minX, jy, maxX, jy, 0.75)
+    const x0 = flipAt(3) + 0.11 * K, left = 1 - x0
+    const e1 = eInOut(seg(p, x0, x0 + left * 0.3)), e2 = eInOut(seg(p, x0 + left * 0.3, x0 + left * 0.55)), e3 = eOut(seg(p, x0 + left * 0.55, x0 + left * 0.85))
+    if (e1 <= 0) return
+    const by = low + (phone ? 26 : 54)
+    for (let i = 0; i < 4; i++) { const tx = ax + dk[i].x, y0 = ay + dk[i].y + ch / 2 + 5; line2(tx, y0, tx, lerp(y0, by, e1), 0.75); if (e2 > 0) line2(tx, by, lerp(tx, ax, e2), by, 0.75) }
+    if (e3 <= 0) return
+    // the trunk runs on to the next system's first node once that system is on screen
+    const join = careIn.a > 0.02 && careIn.y > by + 24 ? careIn.a : 0, endY = lerp(by, H + 30, e3)
+    if (join < 1) line2(ax, by, ax, endY, 0.75 * (1 - join))
+    // Once the deck has scrolled away, only the last stretch of the trunk is drawn, fading upward, so it never crosses the title.
+    const mid = (by + careIn.y) / 2, up = clamp((by + 40) / 120), stub = Math.max(mid, careIn.y - 150)
+    if (join > 0) {
+      if (up > 0) { line2(ax, by, ax, mid, 0.75 * join * up); line2(ax, mid, careIn.x, mid, 0.75 * join * up); if (stub > mid) line2(careIn.x, mid, careIn.x, stub, 0.75 * join * up) }
+      for (let i = 0; i < 3; i++) line2(careIn.x, lerp(stub, careIn.y, i / 3), careIn.x, lerp(stub, careIn.y, (i + 1) / 3), 0.75 * join * lerp(up, 1, (i + 1) / 3))
+    }
+    if (e3 >= 1 && (join < 0.5 || up > 0.3)) for (let i = 0; i < 4; i++) {
+      const tx = ax + dk[i].x, y0 = ay + dk[i].y + ch / 2 + 5
+      spark(join > 0.5 ? [tx, y0, tx, by, ax, by, ax, mid, careIn.x, mid, careIn.x, careIn.y] : [tx, y0, tx, by, ax, by, ax, H + 30], (t * 0.3 + i * 0.25) % 1, 0.05)
+    }
+  }
+
+  // ---------- CareRelay, drawn from the graph in its README ----------
+  const Y0 = 0.75
+  const NODES = [   // id, x, z, kind, label, note
+    ['IN', -7.8, 0, 'term', 'One patient’s case'],
+    ['LAB', -4.6, 2.3, 'chip', 'Lab'], ['RAD', -4.6, 0, 'chip', 'Radiology'], ['HIS', -4.6, -2.3, 'chip', 'History', 'my part'],
+    ['SUM', -1.3, 0, 'chip', 'Summarize'],
+    ['WEL', 2, 1.9, 'chip', 'Wellness'], ['NXT', 2, -1.2, 'chip', 'Next Steps'], ['INS', 2, -4, 'chip', 'Insurance'],
+    ['OUT', 5.9, -1.2, 'term', 'Proposed follow-ups'], ['PAT', 8.2, 0.35, 'term', 'Result for the patient'],
+  ]
+  const P3 = (...pts) => mkPath(pts.map(([x, z, y = Y0]) => [x, y, z]))
+  const E = {
+    inLab: P3([-7.8, 0], [-6.2, 0], [-6.2, 2.3], [-4.6, 2.3]), inRad: P3([-7.8, 0], [-4.6, 0]), inHis: P3([-7.8, 0], [-6.2, 0], [-6.2, -2.3], [-4.6, -2.3]),
+    labSum: P3([-4.6, 2.3], [-2.9, 2.3], [-2.9, 0], [-1.3, 0]), radSum: P3([-4.6, 0], [-1.3, 0]), hisSum: P3([-4.6, -2.3], [-2.9, -2.3], [-2.9, 0], [-1.3, 0]),
+    sumWel: P3([-1.3, 0], [0.3, 0], [0.3, 1.9], [2, 1.9]), sumNxt: P3([-1.3, 0], [0.3, 0], [0.3, -1.2], [2, -1.2]),
+    nxtIns: P3([2.28, -1.2], [2.28, -4]), insNxt: P3([1.72, -4], [1.72, -1.2]),
+    nxtGate: P3([2, -1.2], [4.2, -1.2]), gateOut: P3([4.2, -1.2], [5.9, -1.2]),
+    outPat: P3([5.9, -1.2], [7, -1.2], [7, 0.35], [8.2, 0.35]), welPat: P3([2, 1.9], [7, 1.9], [7, 0.35], [8.2, 0.35]),
+    hisWel: P3([-4.6, -2.3], [-4.6, -2.3, 1.75], [2, -2.3, 1.75], [2, 1.9, 1.75], [2, 1.9]),   // the side channel flies over the rest
+  }
+  const CD = []
+  for (let x = -10.4; x <= 11.2; x += 0.8) for (let z = -6.4; z <= 5.2; z += 0.8) CD.push(x, z)
+  const careTagBox = $('#care-tags')
+  const careTags = NODES.map(([id, x, z, kind, label, note]) => {
+    const li = document.createElement('li'); li.textContent = label
+    if (note) { const b = document.createElement('span'); b.className = 'mine'; b.textContent = ' · ' + note; li.append(b) }
+    careTagBox.append(li); return { li, x, y: Y0 + (kind === 'chip' ? 0.62 : 0.7), z, id }
+  })
+  Object.assign(careTags[0], { x: -8.45, y: Y0, ax: '-100%', ay: '-50%' })   // the first label sits beside its node, clear of the wire that arrives from above
+  for (const [text, x, y, z, ay] of [['allergies, current meds, diet', -1.3, 2.02, -2.3, '-50%'], ['a person confirms', 4.55, Y0 - 0.28, -1.2, '0%']]) {
+    const li = document.createElement('li'); li.className = 'wire'; li.textContent = text; careTagBox.append(li); careTags.push({ li, x, y, z, ay })
+  }
+  let avoid = []   // boxes of the pinned text, in the pinned block's own coordinates; labels that would land on them are hidden
+  const stepEls = $$('#care-steps li'), agentEls = $$('#care-agents li'), carePin = $('#care-pin')
+  const STEP_AT = [0.08, 0.27, 0.44, 0.56, 0.75, 0.88], AGENT_AT = [0.27, 0.27, 0.27, 0.44, 0.6, 0.75, 0.75]
+  let stepNow = -1, careDone = {}
+  function chip(x, z, a, on, heat) {
+    const h = 0.42
+    L(x - h, Y0, z - h, x + h, Y0, z - h, a); L(x + h, Y0, z - h, x + h, Y0, z + h, a); L(x + h, Y0, z + h, x - h, Y0, z + h, a); L(x - h, Y0, z + h, x - h, Y0, z - h, a)
+    for (let k = -1; k <= 1; k++) { L(x + k * 0.24, Y0, z + h, x + k * 0.24, Y0, z + h + 0.13, a * 0.8); L(x + k * 0.24, Y0, z - h, x + k * 0.24, Y0, z - h - 0.13, a * 0.8) }
+    L(x, 0, z, x, Y0, z, a * 0.55)
+    L(x - h, 0, z - h, x + h, 0, z - h, 0.17); L(x + h, 0, z - h, x + h, 0, z + h, 0.17); L(x + h, 0, z + h, x - h, 0, z + h, 0.17); L(x - h, 0, z + h, x - h, 0, z - h, 0.17)
+    if (on > 0) { const i = 0.06 + 0.17 * on + 0.05 * heat; L(x - i, Y0, z - i, x + i, Y0, z - i, 1, 1, 0, 1); L(x + i, Y0, z - i, x + i, Y0, z + i, 1, 1, 0, 1); L(x + i, Y0, z + i, x - i, Y0, z + i, 1, 1, 0, 1); L(x - i, Y0, z + i, x - i, Y0, z - i, 1, 1, 0, 1) }
+  }
+  function term(x, z, a, on) {
+    ring(x, Y0, z, 0.4, a, 0, 4); L(x, 0, z, x, Y0, z, a * 0.55); ring(x, 0, z, 0.4, 0.22, 0, 6)
+    if (on > 0) ring(x, Y0, z, 0.06 + 0.16 * on, 1, 1, 6, 1, 1)
+  }
+  const span = (q, a, b) => (q <= a ? 0 : q >= b ? 1 : (q - a) / (b - a))
+  function drawCare(q, t) {
+    for (let i = 0; i < CD.length; i += 2) dot(CD[i], 0, CD[i + 1], 0.5)
+    const s1 = span(q, 0.08, 0.2), s2 = span(q, 0.27, 0.38), s3 = span(q, 0.44, 0.55), fly = span(q, 0.3, 0.52), s4 = span(q, 0.6, 0.8)
+    const loop = span(q, 0.56, 0.75) * 4, g1 = span(q, 0.75, 0.81), shut = eInOut(span(q, 0.82, 0.88)), g2 = span(q, 0.88, 0.92), s5 = span(q, 0.92, 0.97)
+    const lit = k => 0.62 + 0.38 * k
+    edge(E.inLab, lit(s1)); edge(E.inRad, lit(s1)); edge(E.inHis, lit(s1))
+    edge(E.labSum, lit(s2)); edge(E.radSum, lit(s2)); edge(E.hisSum, lit(s2))
+    edge(E.sumWel, lit(s3)); edge(E.sumNxt, lit(s3))
+    edge(E.nxtIns, lit(Math.min(1, loop))); edge(E.insNxt, lit(Math.min(1, loop / 2)))
+    edge(E.nxtGate, lit(g1)); edge(E.outPat, lit(s5)); edge(E.welPat, lit(s4)); edge(E.hisWel, 0.6, 0, 1)
+    // the last step is a switch that only a person closes
+    Ls(4.9, Y0, -1.2, 5.9, Y0, -1.2, lit(g2)); ring(4.2, Y0, -1.2, 0.07, 1, shut > 0.5 ? 1 : 0, 12); ring(4.9, Y0, -1.2, 0.07, 1, shut > 0.99 ? 1 : 0, 12)
+    const th = lerp(34, 0, shut) * RAD; L(4.2, Y0, -1.2, 4.2 + Math.cos(th) * 0.7, Y0 + Math.sin(th) * 0.7, -1.2, 1, shut > 0.99 ? 1 : 0, 0, 1)
+    const done = { IN: span(q, 0.02, 0.08), LAB: span(q, 0.2, 0.27), RAD: span(q, 0.2, 0.27), HIS: span(q, 0.2, 0.27), SUM: span(q, 0.38, 0.44), WEL: span(q, 0.55, 0.6), NXT: Math.min(1, loop * 0.9 + span(q, 0.55, 0.56) * 0.1), INS: Math.min(1, Math.max(0, loop - 1)), OUT: span(q, 0.9, 0.93), PAT: Math.max(s4 >= 1 ? 0.5 : 0, s5 >= 1 ? 1 : 0) }
+    const beat = live ? 0.5 + 0.5 * Math.sin(t * 5) : 0
+    careDone = done
+    for (const [id, x, z, kind] of NODES) { const d = done[id]; (kind === 'chip' ? chip : term)(x, z, 0.62 + 0.38 * Math.min(1, d * 3), d, d > 0 && d < 1 ? beat : 0) }
+    if (live) {
+      pulse(E.inLab, s1); pulse(E.inRad, s1); pulse(E.inHis, s1); pulse(E.labSum, s2); pulse(E.radSum, s2); pulse(E.hisSum, s2)
+      pulse(E.sumWel, s3); pulse(E.sumNxt, s3); pulse(E.hisWel, fly, 0.06); pulse(E.welPat, s4, 0.08)
+      if (loop > 0 && loop < 4) pulse(Math.floor(loop) % 2 ? E.insNxt : E.nxtIns, loop % 1, 0.3)
+      pulse(E.nxtGate, g1, 0.2); pulse(E.gateOut, g2, 0.25); pulse(E.outPat, s5)
+      if (g1 >= 1 && g2 <= 0 && proj(4.2, Y0, -1.2)) glints.push(pt.x, pt.y, 3 + beat)   // the case waits at the open switch
+    }
+    careIn.a = proj(-7.8, Y0 + 0.42, 0) ? 1 : 0; careIn.x = pt.x; careIn.y = pt.y
+  }
+  function careDom(q, op, off) {   // off: how far the pinned block sits from the top of the screen while it scrolls in or out
+    const step = STEP_AT.filter(v => q >= v).length
+    if (step !== stepNow) { stepNow = step; stepEls.forEach((li, i) => li.classList.toggle('on', i === step)) }
+    AGENT_AT.forEach((v, i) => agentEls[i].classList.toggle('done', q >= v))
+    careTagBox.style.opacity = op.toFixed(2)
+    if (op <= 0.01) return
+    for (const o of careTags) {
+      if (!proj(o.x, o.y, o.z)) { o.li.style.opacity = 0; continue }
+      const lx = pt.x, ly = pt.y - off, x0 = o.ax ? lx - 170 : lx - 70, x1 = o.ax ? lx : lx + 70
+      const clear = lx > 30 && lx < W - 30 && pt.y > 70 && pt.y < H - 20 && !avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])
+      const vis = clear ? clamp(0.35 + clamp(1.4 - pt.z / cam.far * 1.6) * light(o.x, o.z)) : 0
+      o.li.style.opacity = vis.toFixed(2); place(o.li, lx, ly, o.ax || '-50%', o.ay || '-100%')
+      if (o.id) o.li.classList.toggle('lit', careDone[o.id] > 0)
+    }
+  }
+
+  // ---------- measuring ----------
+  const careSec = $('#carerelay'), contactSec = $('#contact'), bar = $('.bar')
+  const docTop = el => el.getBoundingClientRect().top + scrollY
+  let cTop = 0, cLen = 1, cBot = 0, dBot = 0, kTop = 1e9, lastW = 0, hubY = 0
+  const HUB_D = 26
+  function measure() {
+    W = root.clientWidth; H = innerHeight; phone = W < 720; dpr = Math.min(devicePixelRatio || 1, 2)
+    root.style.setProperty('--vh', H + 'px')
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
+    layoutDeck()
+    // the model sits just under the name, however tall the name came out on this screen
+    const nameBottom = $('#name').getBoundingClientRect().bottom + scrollY, ry = HR * (H / 2) / Math.tan(16 * RAD) / HUB_D * Math.sin(24 * RAD)
+    hubY = phone ? (nameBottom + H - 150) / 2 + 20 : clamp(nameBottom + ry + 78, H * 0.6, H * 0.72)
+    dTop = docTop(deckSec); dLen = Math.max(1, deckSec.offsetHeight - H); dBot = dTop + deckSec.offsetHeight
+    cTop = docTop(careSec); cLen = Math.max(1, careSec.offsetHeight - H); cBot = cTop + careSec.offsetHeight
+    kTop = docTop(contactSec)
+    const pin = carePin.getBoundingClientRect()
+    avoid = $$('.sys-text > *, #care-steps, #care-agents').map(el => { const r = el.getBoundingClientRect(); return [r.left - pin.left - 12, r.top - pin.top - 10, r.right - pin.left + 12, r.bottom - pin.top + 10] })
+    K = Math.min(0.99, 3.4 * H / dLen)
+    lastW = W
+  }
+  let resizeT = 0
+  addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (root.clientWidth !== lastW || Math.abs(innerHeight - H) > 90) measure() }, 120) })
+
+  // ---------- eased wheel scrolling (fine pointers only; touch, keys and reduced motion stay native) ----------
+  const easeWheel = fine && live
+  let sCur = scrollY, sTgt = scrollY, sSet = -1, sMoving = false, sv = 0, lastSY = scrollY
+  const maxS = () => root.scrollHeight - innerHeight
+  if (easeWheel) {
+    addEventListener('wheel', e => {
+      if (e.ctrlKey || !e.deltaY) return
+      e.preventDefault()
+      if (!sMoving) sCur = sTgt = scrollY
+      const d = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY
+      sTgt = clamp(sTgt + d, 0, maxS()); sMoving = true
+    }, { passive: false })
+    addEventListener('scroll', () => { if (sMoving && Math.abs(scrollY - sSet) > 2) { sMoving = false; sCur = sTgt = scrollY } }, { passive: true })
+  }
+  function glide(y) {
+    if (easeWheel) { if (!sMoving) sCur = scrollY; sTgt = clamp(y, 0, maxS()); sMoving = true }
+    else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' })
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return
+    e.preventDefault()
+    const id = a.getAttribute('href').slice(1), el = document.getElementById(id)
+    glide(id === 'top' ? 0 : id === 'carerelay' && live ? cTop + cLen * 0.03 : docTop(el))
+    const h = el.querySelector('h2'); if (h) setTimeout(() => h.focus({ preventScroll: true }), easeWheel ? 900 : 60)
+  })
+  function scrollStep(dt) {
+    if (sMoving) {
+      sCur += (sTgt - sCur) * (1 - Math.exp(-dt * 7.7))   // a time constant near 130 ms, written against elapsed time so it holds at 120 Hz
+      if (Math.abs(sTgt - sCur) < 0.4) { sCur = sTgt; sMoving = false }
+      sSet = sCur; scrollTo(0, sCur)
+    }
+    const y = scrollY
+    sv = lerp(sv, (y - lastSY) / dt, 1 - Math.exp(-dt * 10)); lastSY = y
+  }
+
+  // ---------- pointer ----------
+  const mouse = { x: 0, y: 0, on: false }, par = { x: 0, y: 0 }
+  if (fine && live) {
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true } }, { passive: true })
+    root.addEventListener('pointerleave', () => { mouse.on = false })
+  }
+
+  // ---------- one frame ----------
+  const lines = $$('.ln > span'), heroFoot = $('#hero-foot')
+  const mix = (a, b, k) => [Math.round(lerp(a[0], b[0], k)), Math.round(lerp(a[1], b[1], k)), Math.round(lerp(a[2], b[2], k))]
+  const BLACK = [0, 0, 0]
+  let T = 0, last = 0, settled = !live, titleKey = '', barNow = ''
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now
+    if (live) T += dt
+    scrollStep(dt)
+    const y = scrollY, stretch = 1 + clamp(Math.abs(sv) / 26000, 0, 0.06)
+    par.x = lerp(par.x, mouse.on ? mouse.x / W * 2 - 1 : 0, 1 - Math.exp(-dt * 3.5)); par.y = lerp(par.y, mouse.on ? mouse.y / H * 2 - 1 : 0, 1 - Math.exp(-dt * 3.5))
+
+    // where we are
+    const u = live ? clamp(y / (2 * H)) : 0, p = clamp((y - dTop) / dLen), q = clamp((y - cTop) / cLen)
+    const floodK = live
+      ? sm(seg(y, 0.9 * H, dTop + 0.35 * H)) * (1 - sm(seg(y, dTop + dLen - 0.35 * H, dTop + dLen + 0.95 * H)))
+      : sm(seg(y, dTop - 0.7 * H, dTop - 0.1 * H)) * (1 - sm(seg(y, dBot - 0.8 * H, dBot - 0.1 * H)))
+    const bg = mix(BLACK, C.deep, floodK), barKey = y + 30 > kTop ? 'accent' : bg.join()
+    if (barKey !== barNow) { barNow = barKey; bar.style.setProperty('--barbg', barKey === 'accent' ? 'var(--accent)' : `rgb(${barKey})`) }
+    const hubA = live ? lerp(1, 0.5, sm(seg(u, 0.75, 1))) * (1 - sm(seg(y, dTop + dLen - 0.3 * H, dTop + dLen + 0.5 * H))) : 1 - sm(seg(y, 0.15 * H, 0.9 * H))
+    const careA = live
+      ? sm(seg(y, dTop + dLen + 0.1 * H, cTop - 0.12 * H)) * (1 - sm(seg(y, cTop + cLen + 0.15 * H, cTop + cLen + 0.95 * H)))
+      : 0.4 * sm(seg(y, cTop - 0.8 * H, cTop - 0.2 * H)) * (1 - sm(seg(y, cBot - 0.9 * H, cBot - 0.2 * H)))
+
+    // landing: the name leaves line by line, the labels let go
+    if (live && settled) {
+      const k = seg(y, 0, 0.62 * H)
+      lines.forEach((el, i) => { el.style.transform = `translate3d(0,${(-118 * eInOut(seg(k, i * 0.14, 0.72 + i * 0.28))).toFixed(1)}%,0) scale(1,${stretch.toFixed(3)})` })
+      heroFoot.style.opacity = (1 - seg(y, 0.03 * H, 0.3 * H)).toFixed(2)
+    }
+    const grow = live ? eOut(clamp((T - 0.15) / 2.2)) : 1
+    const tagsOp = hubA > 0.01 ? (live ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
+    hubTagBox.style.opacity = tagsOp.toFixed(2)
+
+    // the deck
+    if (live) {
+      if (p !== dP) { deckAt(p); dP = p }
+      const tp = seg(p, 0, 0.22 * K), s = 0.7 + 3.6 * tp ** 2.4, fill = sm(seg(y, dTop - 0.3 * H, dTop + 0.1 * dLen))
+      const key = s.toFixed(3) + (s * stretch).toFixed(3) + fill.toFixed(2) + bg.join()
+      if (tp < 1 && key !== titleKey) {
+        titleKey = key
+        deckTitle.style.transform = `translate3d(0,-50%,0) scale(${s.toFixed(3)},${(s * stretch).toFixed(3)})`
+        deckTitle.style.color = rgba(mix(bg, C.line, fill), 1)
+      }
+      deckTitle.style.opacity = (1 - seg(tp, 0.72, 1)).toFixed(2)
+    }
+
+    // the system
+    if (live && !carePin.classList.contains('in') && y > cTop - 0.45 * H) carePin.classList.add('in')
+    bar.classList.toggle('ink', y + 30 > kTop)
+
+    // draw
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.fillStyle = rgba(bg, 1); g.fillRect(0, 0, W, H)
+    torch.on = false
+    if (hubA > 0.01) {
+      const d = sm(u), e = eInOut(u), calm = 1 - d
+      const az = (lerp(-24, 36, e) + 26 * p) * RAD + (live ? Math.sin(T * 0.42) * 4 * RAD * calm : 0) + par.x * 0.07 * calm
+      const el = lerp(24, 89.9, e) * RAD - par.y * 0.035 * calm
+      const d0 = phone ? 70 : HUB_D, dist = d0 * Math.pow((phone ? 15 : 9.5) / d0, e) * lerp(1, 0.64, p)
+      setCam(0, lerp(0.55, 0, d), 0, az, el, dist, lerp(W * (phone ? 0.5 : 0.62), W / 2, d), lerp(hubY, H * 0.52, d))
+      cam.lx = 0; cam.lz = 0; cam.lr2 = 64 * (0.2 + 0.8 * grow); cam.lmin = 0
+      hot = -1
+      if (mouse.on && u < 0.5) {
+        torchAt(mouse.x, mouse.y)
+        if (torch.on) { let best = 1.7; HN.forEach((n, i) => { const dd = Math.hypot(n.x - torch.x, n.z - torch.z); if (dd < best) { best = dd; hot = i } }) }
+      }
+      drawHub(grow, T, tagsOp)
+      flush(hubA)
+      if (u < 0.6) dial(hubA * grow * (1 - seg(u, 0.3, 0.6)))
+      torch.on = false
+    }
+    if (live && y > dTop - H && y < cTop + 0.6 * cLen) {
+      deckWires(p, y < dTop ? dTop - y : y > dTop + dLen ? dTop + dLen - y : 0, T); flush(1)
+    }
+    if (careA > 0.01) {
+      const tx = live ? keyed(q, [[0, -6.7], [0.2, -4.9], [0.38, -1.9], [0.56, 1.3], [0.75, 2.5], [0.92, 5.7], [1, 6.5]]) : 0.2
+      const tz = live ? keyed(q, [[0, 0], [0.44, 0], [0.6, -1.4], [0.78, -1.4], [0.95, -0.2], [1, -0.2]]) : -0.6
+      const drift = live ? Math.sin(T * 0.3) * 1.4 * RAD : 0
+      setCam(tx, 0.45, tz, (live ? -30 + 8 * q : -24) * RAD + drift + par.x * 0.05, 24 * RAD - par.y * 0.03, live ? (phone ? 23 : 14.5) : (phone ? 36 : 21), W * (phone ? 0.5 : 0.53), H * (phone ? 0.6 : 0.58))
+      cam.lx = tx + 0.4; cam.lz = tz; cam.lr2 = live ? 40 : 400; cam.lmin = 0.2
+      if (mouse.on) torchAt(mouse.x, mouse.y)
+      drawCare(live ? q : 1, T)
+      careIn.a *= careA
+      flush(careA)
+      careDom(q, live ? careA : 0, y < cTop ? cTop - y : y > cTop + cLen ? cTop + cLen - y : 0)
+      torch.on = false
+    } else if (careIn.a) { careIn.a = 0; careDom(q, 0, 0) }
+    requestAnimationFrame(frame)
+  }
+
+  // ---------- start ----------
+  $('#copy').addEventListener('click', async e => {
+    const mail = $('#mail')
+    try { await navigator.clipboard.writeText(mail.textContent); e.target.textContent = 'Copied' }
+    catch (err) { getSelection().selectAllChildren(mail); e.target.textContent = 'Selected' }   // some viewers refuse the clipboard; the address is selected instead
+    setTimeout(() => { e.target.textContent = 'Copy' }, 1600)
+  })
+  measure()
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure)
+  addEventListener('load', measure)
+  requestAnimationFrame(now => {
+    last = now
+    root.classList.add('ready')
+    if (live) setTimeout(() => { root.classList.add('settled'); settled = true }, 1500)
+    requestAnimationFrame(frame)
+  })
+  window.__sch = { deckY: p => dTop + p * dLen, careY: q => cTop + q * cLen, get K() { return K } }
+})()
+</script>

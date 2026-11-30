@@ -1,0 +1,387 @@
+<title>Riyan’s Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* Concept: a transit map of Riyan. Three strands are three lines, projects are stations, a project on several strands is an interchange.
+     It opens as a flat printed diagram, then lifts into a city the line runs through. */
+  :root {
+    --ground: #f2f4f5; --block-a: #e3e7ea; --block-b: #d5dade; --ink: #101820; --muted: #4a5560; --white: #ffffff;
+    --ai: #e03a2f; --fs: #1f5fd0; --arch: #5f9b1d;
+    --ui: "Overpass", system-ui, sans-serif;
+    --gutter: clamp(16px, 4vw, 56px);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    color-scheme: light;
+  }
+  body { background: var(--ground); color: var(--ink); font: 500 16px/1.5 var(--ui); overflow-x: hidden; margin: 0; }
+  ::selection { background: var(--ink); color: var(--white); }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+  #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+  #labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  #labels span { position: absolute; left: 0; top: 0; padding: 4px 9px; background: var(--white); border: 2px solid var(--ink); border-radius: 999px; font: 700 14px/1 var(--ui); white-space: nowrap; box-shadow: 0 6px 10px -6px rgb(16 24 32 / 0.45); opacity: 0; will-change: transform; }
+
+  .bar {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding-block: 12px; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    font-weight: 700; font-size: 15px;
+  }
+  .bar .who, .bar nav a, .bar .cv { text-decoration: none; padding: 8px 12px; background: var(--white); border: 2px solid var(--ink); border-radius: 8px; line-height: 1.1; }
+  .bar .who { font-weight: 800; letter-spacing: -0.01em; }
+  .bar nav { display: flex; gap: 6px; }
+  .bar .cv { background: var(--ink); color: var(--white); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 auto; }
+  .bar .cv { order: 3; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font: 700 14px/1.1 var(--ui); cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.2s var(--ease); }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); }
+  .chip:hover { transform: translateY(-1px); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  .chip[aria-pressed="true"] i { border-color: var(--white); }
+
+  main { position: relative; z-index: 2; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); padding-bottom: 30vh; pointer-events: none; }
+  .stop { min-height: 88vh; display: grid; align-content: center; justify-items: start; }
+  .stop.hero { min-height: calc(100vh - 76px); }
+  .card { pointer-events: auto; box-sizing: border-box; width: min(100%, 420px); padding: 20px 22px 22px; background: var(--white); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 18px 30px -20px rgb(16 24 32 / 0.55); }
+  .stop.seen:not(.hero) .card { animation: rise 0.7s var(--ease) both; }
+  @keyframes rise { from { transform: translateY(28px); opacity: 0.2; } }
+  .hero .card { width: min(100%, 540px); padding: clamp(20px, 3vw, 32px); }
+  h1 { margin: 0; font: 800 clamp(2.8rem, 7.5vw, 4.6rem)/0.95 var(--ui); letter-spacing: -0.03em; text-wrap: balance; }
+  h2 { margin: 0 0 8px; font: 800 1.7rem/1.1 var(--ui); letter-spacing: -0.02em; text-wrap: balance; }
+  .card p { margin: 0; color: var(--muted); max-width: 46ch; }
+  .card p + p, .card .serves + p { margin-top: 10px; }
+  .role { margin-top: 16px !important; font-size: 1.1rem; color: var(--ink) !important; }
+  .lane { margin-top: 20px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-weight: 700; color: var(--ink) !important; }
+  .lane a:first-child, .go { text-decoration: none; padding: 10px 16px; border-radius: 8px; background: var(--ink); color: var(--white); font: 700 1rem/1 var(--ui); }
+  .mail { user-select: all; font-weight: 700; color: var(--ink); }
+  .hint { margin-top: 18px !important; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted) !important; }
+  .serves { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .serves li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 6px; border: 1.5px solid var(--ink); border-radius: 999px; font: 700 0.78rem/1.2 var(--ui); color: var(--ink); }
+  .serves li i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .serves li.none { padding-left: 9px; border-style: dashed; color: var(--muted); }
+  .tag { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 6px; background: var(--ink); color: var(--white); font: 700 0.82rem/1.3 var(--ui); }
+  .more { margin-top: 10px; font-weight: 700; color: var(--ink) !important; }
+  .plain { margin: 10px 0 0; padding-left: 1.1em; color: var(--muted); }
+  .todo { margin-top: 12px !important; font-size: 0.86rem; padding: 8px 10px; border: 2px dashed var(--muted); border-radius: 8px; color: var(--ink) !important; }
+  .links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-weight: 700; color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .bar { font-size: 14px; gap: 8px; padding-block: 8px; }
+    .bar .who, .bar nav a, .bar .cv { padding: 7px 9px; }
+    .bar .cv { margin-left: auto; }
+    .legend { order: 4; flex-basis: 100%; margin: 0; }
+    .chip { font-size: 13px; padding: 6px 11px 6px 8px; }
+    .stop { align-content: end; min-height: 94vh; padding-bottom: 8vh; }
+    .stop.hero { align-content: end; min-height: calc(100vh - 110px); }
+    .card { width: 100%; }
+    h2 { font-size: 1.45rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stop.seen .card { animation: none; } .chip { transition: none; } }
+</style>
+
+<canvas id="map" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="who" href="#s0">Riyan Maknojia</a>
+  <nav aria-label="Sections"><a href="#s1">Work</a><a href="#s7">Contact</a></nav>
+  <div class="legend" role="group" aria-label="Filter by line">
+    <button class="chip" type="button" aria-pressed="false" style="--c: var(--ai)"><i></i>AI Agents</button>
+    <button class="chip" type="button" aria-pressed="false" style="--c: var(--fs)"><i></i>Full Stack</button>
+    <button class="chip" type="button" aria-pressed="false" style="--c: var(--arch)"><i></i>Architecture</button>
+  </div>
+  <a class="cv" href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
+</header>
+
+<main>
+  <section class="stop hero" id="s0" data-stop>
+    <div class="card">
+      <h1>Riyan Maknojia</h1>
+      <p class="role">CS student at UT Dallas, building across AI Agents, Full Stack and Architecting Solutions.</p>
+      <p class="lane">
+        <a href="#s1">See the work</a>
+        <a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
+        <span class="mail">riyanmak123@gmail.com</span>
+      </p>
+      <p class="hint">Scroll to ride the line</p>
+    </div>
+  </section>
+  <section class="stop" id="s1" data-stop><div class="card">
+    <h2>CareRelay</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--ai)"></i>AI Agents</li><li><i style="--c: var(--fs)"></i>Full Stack</li><li><i style="--c: var(--arch)"></i>Architecture</li></ul>
+    <p>Seven AI agents hand one patient’s case from lab report to booked follow-up.</p>
+    <span class="tag">First overall · AWS Austin Agentic AI Hackathon</span>
+    <p class="more">Built with a team. <a href="https://github.com/RiyanMak/AWSAgenticHackathon" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="stop" id="s2" data-stop><div class="card">
+    <h2>BSG</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--fs)"></i>Full Stack</li><li><i style="--c: var(--arch)"></i>Architecture</li></ul>
+    <p>Real-time rooms for practising coding interviews together, built with ACM UTD.</p>
+    <p class="more"><a href="https://github.com/acmutd/bsg" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="stop" id="s3" data-stop><div class="card">
+    <h2>YOLO</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--ai)"></i>AI Agents</li></ul>
+    <p>Research on describing a scene to people who cannot see it.</p>
+    <p class="more"><a href="https://github.com/anishalle/YOLO" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="stop" id="s4" data-stop><div class="card">
+    <h2>HeadAI</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--ai)"></i>AI Agents</li></ul>
+    <p>Routes one question to specialist models and merges their answers.</p>
+    <span class="tag">First place · Scale AI hackathon</span>
+    <p class="more"><a href="https://github.com/RiyanMak/HeadAI" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="stop" id="s5" data-stop><div class="card">
+    <h2>Hosting and leading</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li class="none">Not on any line</li></ul>
+    <p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p>
+  </div></section>
+  <section class="stop" id="s6" data-stop><div class="card">
+    <h2>Outside of code</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--ai)"></i>AI Agents</li><li><i style="--c: var(--fs)"></i>Full Stack</li><li><i style="--c: var(--arch)"></i>Architecture</li></ul>
+    <p>All three lines pause here for the rest of life.</p>
+    <ul class="plain"><li>Friends</li><li>New food places</li><li>Matcha runs</li><li>Indian music</li><li>Trips</li></ul>
+    <p class="todo"><b>Placeholder.</b> Named spots, songs and photos are still to come from Riyan.</p>
+  </div></section>
+  <section class="stop" id="s7" data-stop><div class="card">
+    <h2>Your stop</h2>
+    <ul class="serves" aria-label="Lines at this stop"><li><i style="--c: var(--ai)"></i>AI Agents</li><li><i style="--c: var(--fs)"></i>Full Stack</li><li><i style="--c: var(--arch)"></i>Architecture</li></ul>
+    <p>The end of the line. Say hello.</p>
+    <p class="links"><span class="mail">riyanmak123@gmail.com</span></p>
+    <p class="links"><a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a><a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a></p>
+  </div></section>
+</main>
+
+<script src="kit.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
+const { spring, reduce, clamp } = Kit
+const $ = q => document.querySelector(q)
+const secs = [...document.querySelectorAll('[data-stop]')], chips = [...document.querySelectorAll('.chip')]
+const canvas = $('#map')
+
+// The map: three lines, eight stops. `on` lists the lines that serve a stop (0 AI Agents, 1 Full Stack, 2 Architecture).
+const LINES = [{ c: 0xe03a2f, off: -0.85 }, { c: 0x1f5fd0, off: 0 }, { c: 0x5f9b1d, off: 0.85 }]
+const STOPS = [
+  { name: 'Riyan Maknojia', on: [0, 1, 2] }, { name: 'CareRelay', on: [0, 1, 2] }, { name: 'BSG', on: [1, 2] }, { name: 'YOLO', on: [0] },
+  { name: 'HeadAI', on: [0] }, { name: 'Hosting and leading', on: [] }, { name: 'Outside of code', on: [0, 1, 2] }, { name: 'Your stop', on: [0, 1, 2] },
+]
+const PTS = [[-30, 4], [-22, 4], [-17, -1], [-8, -1], [-3, 4], [5, 4], [10, -1], [10, -9], [15, -14], [24, -14], [29, -9], [29, -1], [34, 4], [43, 4], [48, 9], [56, 9]]
+const cum = [0]; for (let i = 0; i < PTS.length - 1; i++) cum.push(cum[i] + Math.hypot(PTS[i + 1][0] - PTS[i][0], PTS[i + 1][1] - PTS[i][1]))
+const L = cum[cum.length - 1]
+const dir = i => { const len = cum[i + 1] - cum[i]; return [(PTS[i + 1][0] - PTS[i][0]) / len, (PTS[i + 1][1] - PTS[i][1]) / len] }
+const mid = i => (cum[i] + cum[i + 1]) / 2
+const D = [1.5, mid(2), mid(4), mid(6), mid(8), mid(10), mid(12), mid(14)]
+// Point on the trunk at arc distance d. Beyond either end it carries on straight, so the train can arrive from off the map.
+function sample(d) {
+  let i = 0; while (i < PTS.length - 2 && d > cum[i + 1]) i++
+  const [tx, tz] = dir(i), s = d - cum[i]
+  return { x: PTS[i][0] + tx * s, z: PTS[i][1] + tz * s, tx, tz, yaw: Math.atan2(-tz, tx) }   // yaw: local +x runs along the line, local +z is sideways
+}
+const distToRoute = (x, z) => {
+  let m = 1e9
+  for (let i = 0; i < PTS.length - 1; i++) {
+    const [ax, az] = PTS[i], [bx, bz] = PTS[i + 1], dx = bx - ax, dz = bz - az
+    const u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))
+    m = Math.min(m, Math.hypot(x - ax - dx * u, z - az - dz * u))
+  }
+  return m
+}
+const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
+const smooth = e => e * e * (3 - 2 * e)
+const outBack = x => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2
+
+// Scroll to a position along the line (0..7), and the train's distance from it: each leg eased so it dwells at the station.
+let at = 0
+const atS = spring({ value: 0, stiffness: 70, damping: 17, precision: 0.0005, onUpdate: v => { at = v } })
+function onScroll() {
+  const m = scrollY + innerHeight * 0.5, c = secs.map(s => s.offsetTop + s.offsetHeight / 2)
+  let v = 0
+  for (let i = 0; i < c.length - 1; i++) if (m >= c[i]) v = i + clamp((m - c[i]) / (c[i + 1] - c[i]))
+  atS.set(v)
+  secs.forEach((s, i) => { if (v >= i - 0.5) s.classList.add('seen') })
+}
+const trainD = a => { const i = Math.min(6, Math.floor(a)), e = clamp((clamp(a - i) - 0.15) / 0.7); return D[i] + (D[i + 1] - D[i]) * smooth(e) }
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll()
+
+let active = -1
+chips.forEach((b, i) => { b.onclick = () => { active = active === i ? -1 : i; chips.forEach((c, j) => c.setAttribute('aria-pressed', String(active === j))) } })
+
+let renderer
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }) } catch { canvas.remove(); $('.legend').hidden = true }
+
+if (renderer) {
+  const C = h => new THREE.Color(h)
+  const H = 1.3   // pylon height
+  const scene = new THREE.Scene(); scene.background = C(0xf2f4f5)
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 320); camera.up.set(0, 0, -1)
+  scene.add(new THREE.AmbientLight(0xffffff, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-5, 10, 6); scene.add(sun)
+
+  let rise = reduce ? 1 : 0
+  const riseS = spring({ value: rise, stiffness: 40, damping: 7.5, precision: 0.0005, onUpdate: v => { rise = v } })
+  let slide = reduce ? 0 : 16
+  const slideSp = spring({ value: slide, stiffness: 34, damping: 7, precision: 0.001, onUpdate: v => { slide = v } })
+  let trainOn = reduce
+
+  // The elevated deck carries the tracks, platforms and train; everything on it rides up with `rise`.
+  const deck = new THREE.Group(); scene.add(deck)
+
+  // Tracks: a ribbon per line draped along the route, offset sideways, with mitred bends. aT is arc distance so the line can draw itself.
+  const norm = i => { const [tx, tz] = dir(i); return [-tz, tx] }
+  function offsetPoly(o) {
+    return PTS.map((p, i) => {
+      const n1 = norm(Math.max(0, i - 1)), n2 = norm(Math.min(PTS.length - 2, i))
+      let mx = n1[0] + n2[0], mz = n1[1] + n2[1]; const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml
+      const k = o / (mx * n1[0] + mz * n1[1]); return [p[0] + mx * k, p[1] + mz * k]
+    })
+  }
+  function ribbon(o, w) {
+    const a = offsetPoly(o - w / 2), b = offsetPoly(o + w / 2), pos = [], ts = [], idx = []
+    PTS.forEach((_, i) => { pos.push(a[i][0], 0, a[i][1], b[i][0], 0, b[i][1]); ts.push(cum[i], cum[i]); if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j) } })
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(ts, 1)); g.setIndex(idx)
+    return g
+  }
+  const lineMats = LINES.map(l => new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uDraw: { value: reduce ? L + 1 : 0 }, uBright: { value: 1 }, uCol: { value: C(l.c) }, uGround: { value: C(0xf2f4f5) } },
+    vertexShader: `attribute float aT; varying float vT; void main() { vT = aT; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uDraw, uBright; uniform vec3 uCol, uGround; varying float vT;
+      void main() { if (vT > uDraw) discard; gl_FragColor = vec4(mix(uGround, uCol, mix(0.25, 1.0, uBright)), 1.0);
+      #include <colorspace_fragment>
+      }`,
+  }))
+  LINES.forEach((l, i) => { const m = new THREE.Mesh(ribbon(l.off, 0.5), lineMats[i]); m.position.y = 0.06; deck.add(m) })
+
+  // Bumpers at both ends of the line.
+  const ink = new THREE.MeshBasicMaterial({ color: 0x101820 })
+  ;[0, L].forEach(d => { const s = sample(d), m = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 3.1), ink); m.position.set(s.x, 0.25, s.z); m.rotation.y = s.yaw; deck.add(m) })
+
+  // Pylons under the deck.
+  const pylonGeo = new THREE.BoxGeometry(0.5, H, 2.9); pylonGeo.translate(0, H / 2, 0)
+  const pylonMat = new THREE.MeshBasicMaterial({ color: 0x4a5560 })
+  const pylons = []
+  for (let d = 2; d < L; d += 4) { const s = sample(d), m = new THREE.Mesh(pylonGeo, pylonMat); m.position.set(s.x, 0, s.z); m.rotation.y = s.yaw; scene.add(m); pylons.push(m) }
+
+  // City blocks, extruded in a ripple from the terminus. Low beside the line so the ride view stays open.
+  const ring = (() => { const s = sample(D[5]); return { x: s.x - s.tz * 5.5, z: s.z + s.tx * 5.5 } })()
+  const blocks = []
+  for (let x = -36; x < 66; x += 3.4) for (let z = -25; z < 22; z += 3.4) {
+    const cx = x + (hash(x, z) - 0.5) * 0.5, cz = z + (hash(z, x) - 0.5) * 0.5, dr = distToRoute(cx, cz)
+    if (dr < 3.2 || Math.hypot(cx - ring.x, cz - ring.z) < 3.6) continue
+    const far = clamp((dr - 4) / 10)
+    blocks.push({ cx, cz, h: 0.4 + hash(cx, cz) * 1.1 + far * hash(cz, cx) * 3.2, d: Math.hypot(cx - PTS[0][0], cz - PTS[0][1]), col: hash(cx + 3, cz) > 0.5 ? 0xe3e7ea : 0xd5dade })
+  }
+  const city = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), blocks.length)
+  blocks.forEach((b, i) => city.setColorAt(i, C(b.col)))
+  scene.add(city)
+  const dummy = new THREE.Object3D(), cityEnd = 1.2 + 1.7 + 0.9
+  function updateCity(T) {
+    blocks.forEach((b, i) => {
+      const s = reduce ? 1 : outBack(clamp((T - 1.2 - b.d * 0.017) / 0.85))
+      dummy.position.set(b.cx, 0, b.cz); const g = clamp(s * 4); dummy.scale.set(2.6 * g, Math.max(0.001, b.h * s), 2.6 * g); dummy.updateMatrix(); city.setMatrixAt(i, dummy.matrix)
+    })
+    city.instanceMatrix.needsUpdate = true
+  }
+
+  // Stations. Each has a pop spring (entrance), a bump spring (arrival), and a dim level for the legend.
+  function pill(zlo, zhi, r, g, W, K) {
+    const len = zhi - zlo
+    for (const [rad, y, mat] of [[r + 0.14, 0.08, K], [r, 0.22, W]]) {
+      const geo = new THREE.CapsuleGeometry(rad, len, 6, 24); geo.rotateX(Math.PI / 2)
+      const m = new THREE.Mesh(geo, mat); m.scale.y = 0.3; m.position.set(0, y, (zlo + zhi) / 2); g.add(m)
+    }
+  }
+  const stations = STOPS.map((s, i) => {
+    const p = sample(D[i]), place = new THREE.Group(), body = new THREE.Group()
+    const W = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }), K = new THREE.MeshBasicMaterial({ color: 0x101820, transparent: true })
+    place.position.set(p.x, 0, p.z); place.rotation.y = p.yaw; place.add(body)
+    let anchor = [p.x, p.z]
+    if (s.on.length) {
+      const offs = s.on.map(k => LINES[k].off), solo = s.on.length === 1
+      pill(Math.min(...offs) - (solo ? 0.45 : 0), Math.max(...offs) + (solo ? 0.45 : 0), solo ? 0.3 : 0.62, body, W, K)
+      deck.add(place)
+    } else {   // Hosting and leading: a ring-shaped building beside the trunk, on the ground
+      place.position.set(ring.x, 0, ring.z); anchor = [ring.x, ring.z]
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.1, 40).translate(0, 0.55, 0), W)
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.22, 10, 56).rotateX(Math.PI / 2).translate(0, 1.1, 0), K)
+      body.add(tower, rim); scene.add(place)
+    }
+    const label = document.createElement('span'); label.textContent = s.name; $('#labels').append(label)
+    const st = { s, place, body, anchor, label, W, K, dim: 1, hl: 0, pop: 0, onDeck: s.on.length > 0 }
+    st.popS = spring({ value: reduce ? 1 : 0, stiffness: 190, damping: 11, precision: 0.002, onUpdate: v => { st.pop = v } })
+    st.bumpS = spring({ value: 0, stiffness: 220, damping: 9, precision: 0.002, onUpdate: v => { st.bump = v } })
+    st.bump = 0
+    return st
+  })
+
+  // The train: three rounded cars, a roof stripe in each line's colour.
+  const rr = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s }
+  const carGeo = new THREE.ExtrudeGeometry(rr(1.4, 0.8, 0.28), { depth: 0.65, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2)
+  const stripeGeo = new THREE.BoxGeometry(0.95, 0.06, 0.34)
+  const cars = LINES.map(l => { const g = new THREE.Group(), s = new THREE.Mesh(stripeGeo, new THREE.MeshBasicMaterial({ color: l.c })); s.position.y = 0.67; g.add(new THREE.Mesh(carGeo, ink), s); g.visible = false; deck.add(g); return g })
+
+  function size() {
+    const portrait = innerWidth < innerHeight
+    renderer.setPixelRatio(Math.min(devicePixelRatio, portrait ? 1.5 : 2)); renderer.setSize(innerWidth, innerHeight, false)
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix()
+  }
+  addEventListener('resize', size); size()
+
+  // The authored entrance.
+  const at_ = (ms, f) => reduce ? f() : setTimeout(f, ms)
+  at_(1200, () => riseS.set(1))
+  stations.forEach((st, i) => at_(1200 + i * 180, () => st.popS.set(1)))
+  at_(2800, () => { trainOn = true; slideSp.set(0) })
+  at_(3700, () => stations[0].bumpS.kick(6))
+
+  const look = new THREE.Vector3(), v3 = new THREE.Vector3()
+  let t0 = null, prev = 0, reached = 0
+  renderer.setAnimationLoop(now => {
+    if (t0 === null) { t0 = now; prev = now }
+    const T = reduce ? 99 : (now - t0) / 1000, dt = Math.min(0.05, (now - prev) / 1000); prev = now
+    const portrait = innerWidth < innerHeight, ease = 1 - Math.exp(-dt * 10)
+
+    // lines draw outward from the terminus, staggered
+    lineMats.forEach((m, i) => {
+      m.uniforms.uDraw.value = reduce ? L + 1 : (1 - (1 - clamp((T - 0.3 - 0.15 * i) / 1.0)) ** 3) * (L + 0.5)
+      const target = active < 0 || active === i ? 1 : 0; m.uniforms.uBright.value += (target - m.uniforms.uBright.value) * ease
+    })
+    const r = Math.max(0.001, rise); deck.position.y = H * rise
+    pylons.forEach(p => { p.scale.y = r; p.visible = rise > 0.02 })
+    if (T < cityEnd + 3.5 || reduce) updateCity(T)
+
+    // train: dwells at stations
+    const td = trainD(at), front = td - slide
+    cars.forEach((c, k) => {
+      const s = sample(front + (1 - k) * 1.65); c.position.set(s.x, 0.12, s.z); c.rotation.y = s.yaw; c.visible = trainOn
+    })
+    const here = Math.round(at)
+    if (here !== reached && Math.abs(at - here) < 0.12) { reached = here; stations[here].bumpS.kick(6) }
+
+    // stations: pop, bump, legend dim and highlight
+    stations.forEach(st => {
+      const served = active >= 0 && st.s.on.includes(active)
+      st.dim += ((active < 0 || served ? 1 : 0.25) - st.dim) * ease; st.hl += ((served ? 1 : 0) - st.hl) * ease
+      st.body.scale.setScalar(Math.max(0.001, st.pop * (1 + 0.14 * st.hl))); st.body.position.y = st.bump * 0.35
+      st.W.opacity = st.K.opacity = st.dim
+    })
+
+    // camera: top-down diagram tilting to a three-quarter ride view
+    const e = reduce ? 1 : smooth(clamp((T - 1.2) / 1.9)), far = portrait ? 1.9 : 1.22
+    const tp = sample(td), y = deck.position.y
+    look.set(tp.x + (portrait ? 0 : -5.5), y * 0.5, tp.z + (portrait ? 5 * (1 + e * 0.6) : 0.5))
+    const h = (portrait ? 64 : 62) * (1 - e) + 11.5 * far * e, zz = 0.01 + 13.5 * far * e
+    camera.position.set(look.x - 3 * e * far, look.y + h, look.z + zz); camera.lookAt(look)
+
+    stations.forEach(st => {
+      v3.set(st.anchor[0], (st.onDeck ? y : 0) + 0.5 + st.bump * 0.35, st.anchor[1]).project(camera)
+      const vis = st.pop > 0.3 && v3.z < 1 ? 1 : 0
+      st.label.style.transform = `translate3d(${(v3.x * 0.5 + 0.5) * innerWidth}px,${(-v3.y * 0.5 + 0.5) * innerHeight}px,0) translate(-50%,-165%)`
+      st.label.style.opacity = vis * st.dim
+    })
+    renderer.render(scene, camera)
+  })
+}
+</script>

@@ -1,0 +1,911 @@
+<title>Riyan’s Crew</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* Concept: the site is run by a crew of seven agents. Ask for something and they fetch it, hand it along and build it on the board. */
+  :root {
+    --stage: #ffcf33; --floor: #f0b90f; --ink: #16130c; --paper: #fffdf5;
+    --runner: #e4452b; --builder: #2347e0; --editor: #fffdf5; --host: #5f9b1d;
+    --ink-soft: #4d3f12; --paper-soft: #5a5446; --rule: #e7dfc8; --dash: #8b8473;
+    --display: "Gabarito", system-ui, sans-serif; --body: "Hanken Grotesk", system-ui, sans-serif;
+    --gutter: clamp(16px, 3.4vw, 48px);
+    --gl: max(var(--gutter), env(safe-area-inset-left, 0px)); --gr: max(var(--gutter), env(safe-area-inset-right, 0px));
+    color-scheme: light;
+  }
+  html { scrollbar-color: var(--ink) var(--stage); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.5 var(--body); overflow-x: hidden; }
+  ::selection { background: var(--ink); color: var(--stage); }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .stage {
+    position: relative; box-sizing: border-box; min-height: max(100svh, 700px);
+    display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: clamp(24px, 4vw, 56px);
+    padding-left: var(--gl); padding-right: var(--gr); background: var(--stage); overflow: clip;
+  }
+  .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; padding-block: 14px; font: 800 15px/1 var(--display); position: relative; z-index: 3; }
+  .bar a { padding: 9px 12px; border-radius: 999px; text-decoration: none; }
+  .bar a:hover { background: rgb(22 19 12 / 0.08); }
+  .bar .who { margin-right: auto; padding-left: 0; font-weight: 900; font-size: 18px; letter-spacing: -0.01em; }
+  .bar .who:hover { background: none; }
+  .bar .cv { background: var(--ink); color: var(--paper); margin-left: 4px; }
+  .bar .cv:hover { background: var(--ink); box-shadow: 0 6px 10px -6px rgb(22 19 12 / 0.6); }
+
+  .intro { grid-column: 1; align-self: center; padding-bottom: 48px; position: relative; z-index: 3; }
+  h1 { margin: 0; font: 900 clamp(2.6rem, 4.8vw, 4.4rem)/0.9 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+  .role { margin: 18px 0 0; font-size: 1.08rem; line-height: 1.45; max-width: 30ch; }
+  .links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 18px 0 0; font-weight: 600; }
+  .mail { user-select: all; font-weight: 600; }
+  .crewnote { margin: 28px 0 0; font-size: 0.95rem; color: var(--ink-soft); max-width: 29ch; }
+
+  .desk { grid-column: 2; align-self: center; display: flex; flex-direction: column; gap: 16px; padding-bottom: 28px; min-width: 0; }
+  .board {
+    position: relative; box-sizing: border-box; width: 100%; max-width: 860px; height: clamp(320px, calc(100svh - 330px), 450px); margin-inline: auto;
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 14px -8px rgb(22 19 12 / 0.35);
+  }
+  .board .hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; font: 700 1.05rem/1.3 var(--display); color: var(--paper-soft); transition: opacity 0.3s; }
+  .board.full .hint { opacity: 0; }
+  .cmds { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 860px; margin: 0 auto; }
+  .cmd {
+    appearance: none; font: 800 15px/1 var(--display); padding: 12px 18px; border-radius: 999px; border: 2px solid var(--ink);
+    background: var(--paper); color: var(--ink); cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.18s;
+  }
+  .cmd:hover { transform: translateY(-2px); box-shadow: 0 7px 10px -6px rgb(22 19 12 / 0.5); }
+  .cmd:active { transform: translateY(1px); box-shadow: none; }
+  .cmd.main { background: var(--ink); color: var(--paper); }
+  .cmd.quiet { border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 0.22em; }
+  .cmd.quiet:hover { box-shadow: none; }
+  .cmd[data-on] { background: var(--ink); color: var(--stage); }
+  .floor { grid-column: 1 / -1; height: 150px; margin-left: calc(-1 * var(--gl)); margin-right: calc(-1 * var(--gr)); background: var(--floor); }
+
+  /* The crew and everything they carry live in one layer over the stage */
+  #crew { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .agent {
+    appearance: none; position: absolute; left: 0; top: 0; z-index: 2; height: 56px; padding: 0; border: 0; border-radius: 19px 19px 13px 13px;
+    font: inherit; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: 50% 100%; will-change: transform; -webkit-tap-highlight-color: transparent;
+    transform: translate3d(-200px, -200px, 0);
+  }
+  .agent.held { cursor: grabbing; z-index: 6; }
+  .agent:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 19px 19px 13px 13px; }
+  .agent.runner { background: var(--runner); color: var(--paper); }
+  .agent.builder { background: var(--builder); color: var(--paper); }
+  .agent.host { background: var(--host); color: var(--paper); }
+  .agent.editor { background: var(--editor); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink); }
+  .eyes { position: absolute; left: 0; right: 0; top: 12px; height: 13px; display: flex; justify-content: center; gap: 8px; }
+  .eye { display: grid; place-items: center; width: 11px; height: 13px; border-radius: 50%; background: var(--paper); }
+  .editor .eye { box-shadow: 0 0 0 2px var(--ink); }
+  .pupil { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .glyph { position: absolute; left: 50%; bottom: 7px; width: 18px; height: 18px; margin-left: -9px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .shadow { position: absolute; left: 0; top: 0; z-index: 1; border-radius: 50%; background: rgb(22 19 12 / 0.26); filter: blur(2px); will-change: transform; }
+  .tag {
+    position: absolute; left: 0; top: 0; z-index: 7; width: max-content; max-width: 210px; padding: 7px 10px; visibility: hidden;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; font: 700 13px/1.25 var(--display); color: var(--ink);
+    box-shadow: 0 8px 12px -8px rgb(22 19 12 / 0.45);
+  }
+  .tag::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -7px; width: 10px; height: 10px; background: var(--paper); border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
+
+  /* Cards: visual copies of the plain sections below */
+  .card {
+    position: absolute; left: 0; top: 0; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 15px 15px 13px; overflow: hidden;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; font: 500 13.5px/1.4 var(--body); color: var(--ink);
+    transform-origin: 50% 50%; will-change: transform; pointer-events: none; box-shadow: 0 3px 6px -3px rgb(22 19 12 / 0.3); transform: translate3d(-999px, -999px, 0);
+  }
+  .card.air { z-index: 3; box-shadow: 0 16px 18px -10px rgb(22 19 12 / 0.42); }
+  .card.placed { pointer-events: auto; }
+  .card p { margin: 0; }
+  .card .n { font: 800 1.25rem/1.05 var(--display); letter-spacing: -0.015em; }
+  .card .t { align-self: flex-start; font: 700 11.5px/1.3 var(--display); font-style: normal; background: var(--ink); color: var(--paper); padding: 4px 8px; border-radius: 6px; }
+  .card .x { font-size: 12.5px; color: var(--paper-soft); border-top: 1.5px dashed var(--dash); padding-top: 7px; }
+  .card a { margin-top: auto; display: inline-flex; align-items: center; gap: 3px; font: 800 13.5px/1 var(--display); }
+  .card .ext { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .card.one { gap: 14px; padding: 26px 28px 24px; font-size: 16px; line-height: 1.45; }
+  .card.one .n { font-size: 2rem; letter-spacing: -0.025em; }
+  .card.one a { font-size: 15px; }
+  .card.one .big { font-size: 1.5rem; }
+  .card.one .todo { font-size: 13px; }
+  .card .sub b { display: block; font: 800 15px/1.2 var(--display); margin-bottom: 2px; }
+  .card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .card .chips li { padding: 5px 10px; border: 2px solid var(--ink); border-radius: 999px; font: 700 13px/1 var(--display); }
+  .card .phs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .todo { display: block; padding: 7px 8px; border: 1.5px dashed var(--dash); border-radius: 8px; font-size: 12px; line-height: 1.3; color: var(--paper-soft); }
+  .todo b { display: block; font: 800 11px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+  .card .big { font: 800 1.15rem/1.2 var(--display); user-select: all; overflow-wrap: anywhere; }
+  .card .row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .card .row a { margin-top: 0; }
+
+  /* The same content as plain HTML, so nothing depends on the crew */
+  .plain { padding: clamp(40px, 7vw, 88px) var(--gr) 80px var(--gl); }
+  .plain section { max-width: 720px; margin: 0 auto; padding-block: 34px 40px; border-top: 2.5px solid var(--ink); }
+  .plain h2 { margin: 0 0 18px; font: 900 clamp(1.9rem, 3.6vw, 2.6rem)/1 var(--display); letter-spacing: -0.025em; scroll-margin-top: 24px; }
+  .plain h2:focus { outline: none; }
+  .plain h2:focus-visible { outline: 3px solid var(--ink); }
+  .plain h3 { margin: 0 0 4px; font: 800 1.3rem/1.15 var(--display); }
+  .plain p { margin: 0 0 8px; max-width: 65ch; }
+  .proj { padding: 16px 0; border-top: 1px solid var(--rule); }
+  .proj:first-of-type { border-top: 0; padding-top: 0; }
+  .res { display: inline-block; padding: 4px 9px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 700 0.85rem/1.3 var(--display); }
+  .soft { color: var(--paper-soft); }
+  .plain ul { margin: 0 0 14px; padding-left: 1.2em; }
+  .plain .phs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; max-width: 560px; }
+  .plain .links { margin-top: 10px; }
+
+  @media (max-width: 760px) {
+    .stage { min-height: 100svh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .bar { padding-block: 10px; font-size: 14px; gap: 0; }
+    .bar a { padding: 8px 8px; }
+    .bar .who { font-size: 16px; }
+    .intro { grid-column: 1; align-self: start; padding: 2px 0 12px; }
+    h1 { font-size: 2rem; letter-spacing: -0.03em; }
+    .role { margin-top: 6px; font-size: 0.9rem; max-width: none; }
+    .links { margin-top: 8px; gap: 2px 14px; font-size: 14px; }
+    .crewnote { display: none; }
+    .desk { grid-column: 1; align-self: stretch; gap: 10px; padding-bottom: 12px; }
+    .board { flex: 1 1 0; height: auto; min-height: 300px; border-radius: 14px; }
+    .cmds { gap: 7px; }
+    .cmd { font-size: 13px; padding: 9px 12px; }
+    .floor { height: 86px; }
+    .tag { font-size: 12px; max-width: 180px; padding: 6px 8px; }
+    .card { padding: 10px 10px 9px; gap: 5px; font-size: 11.5px; line-height: 1.32; border-radius: 10px; }
+    .card .n { font-size: 1rem; }
+    .card .t { font-size: 10px; padding: 3px 6px; }
+    .card .x { font-size: 10.5px; padding-top: 4px; }
+    .card a { font-size: 12px; }
+    .card.one { padding: 16px; gap: 10px; font-size: 13.5px; }
+    .card.one .n { font-size: 1.35rem; }
+    .card.one .big { font-size: 1.1rem; }
+    .card .phs { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="stage">
+  <header class="bar">
+    <a class="who" href="#top">Riyan Maknojia</a>
+    <a href="#work">Work</a>
+    <a href="#contact">Contact</a>
+    <a class="cv" href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
+  </header>
+
+  <div class="intro" id="top">
+    <h1>Riyan Maknojia</h1>
+    <p class="role">CS student at UT Dallas, building across AI Agents, Full Stack and Architecting Solutions.</p>
+    <p class="links">
+      <a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
+      <span class="mail">riyanmak123@gmail.com</span>
+    </p>
+    <p class="crewnote">Seven small agents run this page. Ask them for something, or pick one up.</p>
+  </div>
+
+  <div class="desk">
+    <div class="board"><p class="hint" aria-hidden="true">Empty board. Ask the crew for something.</p></div>
+    <div class="cmds" role="group" aria-label="Ask the crew" aria-describedby="cmd-hint">
+      <button class="cmd main" type="button" data-cmd="work">Show me the work</button>
+      <button class="cmd" type="button" data-cmd="who">Who is Riyan?</button>
+      <button class="cmd" type="button" data-cmd="out">Outside of code</button>
+      <button class="cmd" type="button" data-cmd="reach">How do I reach Riyan?</button>
+      <button class="cmd quiet" type="button" data-cmd="tidy">Tidy up</button>
+    </div>
+    <p class="sr" id="cmd-hint">The crew builds a picture of the answer on the board. The same content is in the sections below, and focus moves there when they finish.</p>
+  </div>
+
+  <div class="floor" aria-hidden="true"></div>
+  <div id="crew" role="group" aria-label="The crew"></div>
+  <p class="sr" id="crew-hint">Press to meet it. Press again to lift it up.</p>
+</div>
+
+<main class="plain">
+  <section>
+    <h2 id="work" tabindex="-1">Work</h2>
+    <article class="proj">
+      <h3>CareRelay</h3>
+      <p>Seven AI agents hand one patient’s case from lab report to booked follow-up.</p>
+      <p><span class="res">First overall · AWS Austin Agentic AI Hackathon</span></p>
+      <p class="soft">Built with a team. Lab, radiology and history agents run side by side, a summarize agent merges them, then wellness, next steps and insurance take over, with next steps and insurance going back and forth. A person confirms at the end.</p>
+      <p><a href="https://github.com/RiyanMak/AWSAgenticHackathon" target="_blank" rel="noopener">Open the repository</a></p>
+    </article>
+    <article class="proj">
+      <h3>BSG</h3>
+      <p>Real-time rooms for practising coding interviews together, built with ACM UTD.</p>
+      <p><a href="https://github.com/acmutd/bsg" target="_blank" rel="noopener">Open the repository</a></p>
+    </article>
+    <article class="proj">
+      <h3>YOLO</h3>
+      <p>Research on describing a scene to people who cannot see it.</p>
+      <p><a href="https://github.com/anishalle/YOLO" target="_blank" rel="noopener">Open the repository</a></p>
+    </article>
+    <article class="proj">
+      <h3>HeadAI</h3>
+      <p>Routes one question to specialist models and merges their answers.</p>
+      <p><span class="res">First place · Scale AI hackathon</span></p>
+      <p><a href="https://github.com/RiyanMak/HeadAI" target="_blank" rel="noopener">Open the repository</a></p>
+    </article>
+  </section>
+  <section>
+    <h2 id="about" tabindex="-1">About</h2>
+    <p>CS student at UT Dallas, building across AI Agents, Full Stack and Architecting Solutions.</p>
+    <h3>Hosting and leading</h3>
+    <p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p>
+    <h3>Studying</h3>
+    <p>UT Dallas, Computer Science. Before that, Austin Community College, Computer Science.</p>
+  </section>
+  <section>
+    <h2 id="outside" tabindex="-1">Outside of code</h2>
+    <ul><li>Friends</li><li>New food places</li><li>Matcha runs</li><li>Indian music</li><li>Trips</li></ul>
+    <div class="phs">
+      <span class="todo"><b>Placeholder</b>A named food spot, once Riyan sends it.</span>
+      <span class="todo"><b>Placeholder</b>A song on repeat, once Riyan sends it.</span>
+      <span class="todo"><b>Placeholder</b>A trip photo, once Riyan sends it.</span>
+    </div>
+  </section>
+  <section>
+    <h2 id="contact" tabindex="-1">Contact</h2>
+    <p>Email <span class="mail">riyanmak123@gmail.com</span></p>
+    <p class="links">
+      <a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
+    </p>
+  </section>
+</main>
+
+<script src="kit.js"></script>
+<script>
+(() => {
+  const { reduce, clamp, spring, me } = Kit
+  const $ = q => document.querySelector(q)
+  const stage = $('.stage'), layer = $('#crew'), board = $('.board'), floorEl = $('.floor')
+  const lerp = (a, b, k) => a + (b - a) * k
+  const eOut = k => 1 - (1 - k) ** 3
+  const eInOut = k => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
+  const H = 56, DEAD = Symbol('dead')
+
+  // Choreography runs on one clock. A "run" is cancellable: kill it and every tween in it rejects with DEAD.
+  const quiet = p => { p.catch(e => { if (e !== DEAD) console.error(e) }); return p }
+  const newRun = () => ({ dead: false, bg: [] })
+  const later = (run, p) => { quiet(p); run.bg.push(p); return p }
+  const settle = async run => { while (run.bg.length) await Promise.all(run.bg.splice(0)) }
+  const jobs = new Set()
+  const step = (run, fn) => new Promise((res, rej) => (run.dead ? rej(DEAD) : jobs.add({ run, fn, res, rej })))
+  const tw = (run, ms, fn) => { let t = 0; return step(run, dt => { t += dt * 1000; const k = Math.min(1, t / ms); fn(k); return k >= 1 }) }
+  const wait = (run, ms) => tw(run, ms, () => {})
+  const put = (o, key, el, v) => { if (o[key] !== v) { o[key] = v; el.style.transform = v } }
+
+  // ---------- the crew ----------
+  const ROLES = {
+    host: { w: 52, label: 'Host. I talk to you and check the work.', glyph: '<path d="M5 6.5h14v9h-7.5L7 19v-3.5H5z"/>' },
+    runner: { w: 44, label: 'Runner. I fetch things, fast.', glyph: '<path d="M5 7l5 5-5 5M12 7l5 5-5 5"/>' },
+    editor: { w: 56, label: 'Editor. I sort and stack.', glyph: '<path d="M5 7h14M5 12h10M5 17h6"/>' },
+    builder: { w: 60, label: 'Builder. I put things on the board.', glyph: '<path d="M4 8h16M12 8v11M8.5 19h7"/>' },
+  }
+  const ORDER = [['host', -3.2], ['builder', -1.3], ['editor', 0], ['builder', 1.3], ['runner', 2.6], ['runner', 3.5], ['runner', 4.4]]
+  const crew = ORDER.map(([role, off], i) => {
+    const r = ROLES[role]
+    const el = document.createElement('button')
+    el.type = 'button'; el.className = `agent ${role}`; el.style.width = r.w + 'px'
+    el.setAttribute('aria-label', r.label); el.setAttribute('aria-describedby', 'crew-hint')
+    el.innerHTML = `<span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">${r.glyph}</svg>`
+    const sh = document.createElement('i'); sh.className = 'shadow'
+    const tag = document.createElement('div'); tag.className = 'tag'; tag.setAttribute('aria-hidden', 'true')
+    layer.append(sh, el, tag)
+    const a = {
+      i, role, off, w: r.w, label: r.label, el, sh, tag, eyes: el.querySelector('.eyes'), pupils: [...el.querySelectorAll('.pupil')],
+      x: -200, y: -200, lx: -200, ly: -200, svx: 0, svy: 0, rot: 0, rotNow: 0, sy: 1, air: false, held: false, busy: false,
+      th: 0, om: 0, carry: [], run: newRun(), look: null, lookHeld: null, wide: false, stretch: 0, blinkHold: false,
+      blinkEnd: 0, nextBlink: 2600 + Math.random() * 3000, face: 0, sqv: 0, popv: 0, tagText: '', tapT: -1e9, dragEnd: -1e9,
+    }
+    a.sq = spring({ stiffness: 420, damping: 17, onUpdate: v => { a.sqv = v } })
+    a.pop = spring({ stiffness: 380, damping: 16, onUpdate: v => { a.popv = v } })
+    return a
+  })
+  const [HOST, B1, ED, B2, R1, R2, R3] = crew
+  const LINE = [HOST, ED, B1, B2, R1, R2, R3]
+
+  // ---------- layout ----------
+  let W = 0, floorY = 0, U = 1, sp = 92, gcx = 0, stageTop = 0, sLeft = 0, slots = {}
+  function layout() {
+    const sr = stage.getBoundingClientRect(), br = board.getBoundingClientRect(), fr = floorEl.getBoundingClientRect()
+    W = sr.width; stageTop = sr.top + scrollY; sLeft = sr.left
+    const phone = W < 760
+    U = phone ? 0.75 : 1
+    floorY = fr.top - sr.top + (phone ? 30 : 42)
+    const bx = br.left - sr.left, by = br.top - sr.top, bw = br.width, bh = br.height
+    gcx = phone ? W / 2 : bx + bw / 2
+    sp = Math.min(92, (W - 56) / 7.6)
+    crew.forEach(a => {
+      a.home = gcx + (a.off - 0.6) * sp
+      a.shw = a.w * U * 1.08; a.sh.style.width = a.shw + 'px'; a.sh.style.height = 10 * U + 'px'
+    })
+    const pad = phone ? 10 : 22, gap = phone ? 8 : 16
+    if (phone) {
+      const w = (bw - 2 * pad - gap) / 2, h = Math.min((bh - 2 * pad - gap) / 2, 260)
+      slots.work = [0, 1, 2, 3].map(i => ({ cx: bx + pad + w / 2 + (i % 2) * (w + gap), cy: by + bh / 2 + (Math.floor(i / 2) - 0.5) * (h + gap), w, h }))
+    } else {
+      const w = (bw - 2 * pad - 3 * gap) / 4, h = Math.min(bh - 2 * pad, 320)
+      slots.work = [0, 1, 2, 3].map(i => ({ cx: bx + pad + w / 2 + i * (w + gap), cy: by + bh / 2, w, h }))
+    }
+    slots.one = { cx: bx + bw / 2, cy: by + bh / 2, w: Math.min(580, bw - 2 * pad), h: 0 }
+  }
+
+  // ---------- cards ----------
+  const ext = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'
+  const CARD = {
+    work: i => {
+      const w = me.work[i]
+      return `<b class="n">${w.name}</b><p>${w.line}</p>${w.tag ? `<em class="t">${w.tag}</em>` : ''}` +
+        (w.id === 'carerelay' ? '<p class="x">Same hand-off as CareRelay’s seven agents.</p>' : '') + `<a href="${w.href}">Repo ${ext}</a>`
+    },
+    who: () => `<b class="n">Who is Riyan?</b><p>${me.role}</p>
+      <div class="sub"><b>Hosting and leading</b><p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p></div>
+      <div class="sub"><b>Studying</b><p>UT Dallas, Computer Science. Before that, Austin Community College, Computer Science.</p></div>`,
+    out: () => `<b class="n">Outside of code</b>
+      <ul class="chips"><li>Friends</li><li>New food places</li><li>Matcha runs</li><li>Indian music</li><li>Trips</li></ul>
+      <div class="phs"><span class="todo"><b>Placeholder</b>A named food spot</span><span class="todo"><b>Placeholder</b>A song on repeat</span><span class="todo"><b>Placeholder</b>A trip photo</span></div>`,
+    reach: () => `<b class="n">How to reach Riyan</b><p class="big">${me.email}</p>
+      <p class="row"><a href="${me.github}">GitHub ${ext}</a><a href="${me.linkedin}">LinkedIn ${ext}</a><a href="${me.resume}">Résumé ${ext}</a></p>`,
+  }
+  const cards = new Set()
+  let onBoard = [], shown = null
+  const slotOf = c => (c.kind === 'work' ? slots.work[c.idx] : slots.one)
+  function makeCard(kind, idx = 0) {
+    const el = document.createElement('div')
+    el.className = `card ${kind === 'work' ? 'wk' : 'one'}`; el.setAttribute('aria-hidden', 'true'); el.innerHTML = CARD[kind](idx)
+    el.querySelectorAll('a').forEach(n => { n.tabIndex = -1; n.target = '_blank'; n.rel = 'noopener' })
+    layer.append(el)
+    const c = { el, kind, idx, x: -999, y: -999, rot: 0, s: 1, ps: 1, on: null, blend: 1, from: null, drot: 0, dx: 0, lift: 0, stackI: 0, resid: 0, isPlaced: false }
+    c.rs = spring({ stiffness: 170, damping: 12, onUpdate: v => { c.rot = v } })
+    sizeCard(c); cards.add(c)
+    return c
+  }
+  function sizeCard(c) {
+    const s = slotOf(c)
+    c.el.style.width = s.w + 'px'; if (s.h) c.el.style.height = s.h + 'px'
+    c.w = s.w; c.h = s.h || c.el.offsetHeight
+    c.cs = (64 * U) / c.w
+  }
+  function attach(c, on, s) {
+    c.on = on; c.s = s ?? c.cs; c.el.classList.add('air'); c.el.classList.remove('placed')
+    const list = Array.isArray(on) ? on : [on]
+    list.forEach(a => a.carry.push(c)); c.stackI = list.length > 1 ? 0 : on.carry.length - 1
+  }
+  function detach(c) {
+    if (!c.on) return
+    for (const a of Array.isArray(c.on) ? c.on : [c.on]) { const i = a.carry.indexOf(c); if (i >= 0) a.carry.splice(i, 1); a.carry.forEach((d, j) => { d.stackI = j }) }
+    c.on = null; c.s = c.ps; c.blend = 1; c.dx = 0; c.drot = 0; c.lift = 0
+  }
+  function removeCard(c) { detach(c); c.el.remove(); cards.delete(c) }
+
+  // ---------- moves ----------
+  async function hop(run, a, tx, ty = floorY, { h = 30 * U, ms = 320, antic = 80, land = 0.24 } = {}) {
+    if (antic) await tw(run, antic, k => a.sq.jump(0.2 * eOut(k)))
+    a.sq.jump(-0.1); a.sq.set(0); a.air = true
+    const x0 = a.x, y0 = a.y
+    await tw(run, ms, k => { a.x = lerp(x0, tx, k); a.y = lerp(y0, ty, k) - h * 4 * k * (1 - k) })
+    a.air = ty < floorY - 1
+    if (land) { a.sq.jump(land); a.sq.set(0) }
+  }
+  async function hopTo(run, a, tx, o = {}) {
+    const max = (o.max ?? 150) * U
+    while (Math.abs(tx - a.x) > 1) await hop(run, a, Math.abs(tx - a.x) > max ? a.x + Math.sign(tx - a.x) * max : tx, floorY, o)
+  }
+  async function dash(run, a, tx, ms, bob = 7) {
+    const x0 = a.x, n = Math.max(1, Math.round(Math.abs(tx - x0) / (70 * U)))
+    await tw(run, ms, k => { const e = eInOut(k); a.x = lerp(x0, tx, e); a.y = floorY - Math.abs(Math.sin(e * Math.PI * n)) * bob * U })
+    a.y = floorY
+  }
+  async function leap(run, a, tx, ty, ms) {
+    await tw(run, 110, k => a.sq.jump(0.3 * eOut(k)))
+    a.sq.jump(-0.14); a.sq.set(0); a.air = true
+    const x0 = a.x, y0 = a.y
+    ms ??= 220 + Math.abs(y0 - ty) * 0.45
+    await tw(run, ms, k => { a.x = lerp(x0, tx, eOut(k)); a.y = lerp(y0, ty, 1 - (1 - k) ** 2) })
+  }
+  async function fall(run, a, ms) {
+    const y0 = a.y
+    ms ??= 170 + (floorY - y0) * 0.35
+    await tw(run, ms, k => { a.y = lerp(y0, floorY, k * k) })
+    a.air = false; a.sq.jump(0.32); a.sq.set(0)
+  }
+  // A card arcs from wherever it is onto the top of someone's stack.
+  async function toss(run, c, to, { h = 90 * U, ms = 360, spin = 1 } = {}) {
+    detach(c)
+    const x0 = c.x, y0 = c.y, r0 = c.rot, s0 = c.s
+    await tw(run, ms, k => {
+      const ty = to.y - H * to.sy - (c.h * c.cs) / 2 - 2 - to.carry.length * 6 * U
+      c.x = lerp(x0, to.x, k); c.y = lerp(y0, ty, k) - h * 4 * k * (1 - k); c.rot = r0 + spin * 360 * eInOut(k); c.s = lerp(s0, c.cs, k)
+    })
+    attach(c, to); c.drot = (Math.random() - 0.5) * 16; c.dx = (Math.random() - 0.5) * 10 * U
+    to.sq.jump(0.16); to.sq.set(0)
+  }
+  // At the top of a builder's jump the card is slapped onto its slot, lands crooked and settles.
+  async function slap(run, c, crook, resid) {
+    const s = slotOf(c)
+    detach(c)
+    const x0 = c.x, y0 = c.y, s0 = c.s, r0 = c.rot
+    c.el.classList.add('air')
+    await tw(run, 230, k => { const e = eOut(k); c.x = lerp(x0, s.cx, e); c.y = lerp(y0, s.cy, e); c.s = lerp(s0, 1, e); c.rot = lerp(r0, crook, e) })
+    c.el.classList.remove('air'); c.el.classList.add('placed'); c.isPlaced = true
+    if (!onBoard.includes(c)) onBoard.push(c)
+    board.classList.add('full')
+    c.resid = resid; c.rs.jump(crook); c.rs.set(resid)
+  }
+  const apexUnder = c => slotOf(c).cy + c.h / 2 + H * U + 8
+
+  function say(a, text, ms = 1800) {
+    a.tag.textContent = text; a.tagText = text
+    a.tagW = a.tag.offsetWidth; a.tagH = a.tag.offsetHeight
+    a.pop.jump(reduce ? 1 : 0.25); a.pop.set(1)
+    clearTimeout(a.tagTimer); if (ms) a.tagTimer = setTimeout(() => hush(a), ms)
+  }
+  function hush(a) { clearTimeout(a.tagTimer); a.pop.set(0); a.tagText = '' }
+
+  // ---------- the hand-off ----------
+  async function onIt(run) {
+    say(HOST, 'On it.', 1300)
+    await hop(run, HOST, HOST.home + 24 * U, floorY, { h: 26 * U, ms: 300 })
+  }
+  async function fetchTrip(run, r, c, delay, again = false) {
+    await wait(run, delay)
+    await tw(run, 70, k => r.sq.jump(0.16 * k))
+    await dash(run, r, W + 60, 200 + Math.max(0, W - r.x) * 0.12, 9)
+    attach(c, r)
+    await wait(run, 110)
+    await dash(run, r, ED.x + (1.9 + Math.random() * 0.5) * sp, 260, 9)
+    await toss(run, c, ED, { ms: 320 })
+    if (!again) later(run, hopTo(run, r, r.home, { h: 16 * U, ms: 220, antic: 40, max: 220 }))
+  }
+  async function sortStack(run, front) {
+    ED.look = { x: ED.x, y: ED.y - 400 }
+    await tw(run, 170, k => { front.dx = 42 * U * eOut(k); front.lift = 16 * U * eOut(k); front.drot = lerp(front.drot, 9, k) })
+    const i = ED.carry.indexOf(front), moved = ED.carry.length - 1 - i
+    ED.carry.splice(i, 1); ED.carry.push(front); ED.carry.forEach((d, j) => { d.stackI = j })
+    const l0 = front.lift - moved * 6 * U
+    await tw(run, 200, k => { front.dx = 42 * U * (1 - eOut(k)); front.lift = lerp(l0, 0, eOut(k)) })
+    ED.sq.jump(0.18); ED.sq.set(0)
+    const d0 = ED.carry.map(d => [d.drot, d.dx])
+    await tw(run, 190, k => ED.carry.forEach((d, j) => { d.drot = d0[j][0] * (1 - eOut(k)); d.dx = d0[j][1] * (1 - eOut(k)) }))
+    ED.look = null
+  }
+  function handQueue(run) {
+    let q = Promise.resolve()
+    return b => {
+      const p = q.then(async () => {
+        const c = ED.carry[ED.carry.length - 1]
+        if (!c) return null
+        await toss(run, c, b, { h: 46 * U, ms: 280, spin: 0 })
+        return c
+      })
+      q = p.catch(() => {})
+      return p
+    }
+  }
+  async function place(run, b, c, crook, resid) {
+    await leap(run, b, slotOf(c).cx, apexUnder(c))
+    later(run, slap(run, c, crook, resid))
+    await wait(run, 90)
+    await fall(run, b)
+  }
+  async function hostCheck(run, c) {
+    await step(run, () => c.isPlaced)
+    await wait(run, 200)
+    const s = slotOf(c)
+    await leap(run, HOST, s.cx - c.w * 0.3, s.cy + c.h / 2 + H * U + 4)
+    HOST.look = { x: s.cx, y: s.cy }
+    c.resid = 0; c.rs.set(0)
+    await wait(run, 90)
+    await fall(run, HOST)
+    HOST.look = null
+    await hopTo(run, HOST, HOST.home, { h: 26 * U, ms: 300, max: 170 })
+  }
+  function done(text = 'Done. Anything else?') {
+    HOST.look = 'visitor'; say(HOST, text, 2800); HOST.sq.jump(-0.12); HOST.sq.set(0)
+    setTimeout(() => { if (HOST.look === 'visitor') HOST.look = null }, 1800)
+  }
+  async function clearBoard(run) {
+    const list = onBoard.splice(0); shown = null
+    if (!list.length) return
+    const take = async (b, cs) => {
+      for (const c of cs) {
+        await leap(run, b, slotOf(c).cx, apexUnder(c))
+        c.from = { x: c.x, y: c.y, s: c.s, r: c.rot }; attach(c, b); c.blend = 0; c.isPlaced = false
+        later(run, tw(run, 220, k => { c.blend = eOut(k) }))
+        await wait(run, 90)
+        await fall(run, b)
+      }
+      if (!cs.length) return
+      await dash(run, b, W + 80, 300 + Math.max(0, W - b.x) * 0.35, 5)
+      cs.forEach(removeCard)
+      await dash(run, b, b.home, 300 + Math.max(0, W - b.home) * 0.35, 5)
+    }
+    await Promise.all([take(B1, list.filter((_, i) => i % 2 === 0)), take(B2, list.filter((_, i) => i % 2 === 1))])
+    if (!onBoard.length) board.classList.remove('full')
+  }
+
+  async function buildWork(run) {
+    const cleared = later(run, clearBoard(run))
+    later(run, onIt(run))
+    const [care, bsg, yolo, head] = [0, 1, 2, 3].map(i => makeCard('work', i))
+    await Promise.all([
+      (async () => { await fetchTrip(run, R1, head, 60, true); await fetchTrip(run, R1, bsg, 0) })(),
+      fetchTrip(run, R2, yolo, 170),
+      fetchTrip(run, R3, care, 280),
+    ])
+    await sortStack(run, care)
+    await cleared
+    const hand = handQueue(run)
+    const crooks = [[-7, -0.8], [9, 4.5], [-6, 1], [7, -1.2]]   // BSG keeps a lean for the Host to fix
+    const chain = async (b, delay) => {
+      await wait(run, delay)
+      for (let c; (c = await hand(b));) await place(run, b, c, ...crooks[c.idx])
+      await hopTo(run, b, b.home, { h: 24 * U, ms: 320, max: 200 })
+    }
+    later(run, chain(B1, 0)); later(run, chain(B2, 200)); later(run, hostCheck(run, bsg))
+    await settle(run)
+    shown = 'work'; done()
+  }
+  async function buildOne(run, kind) {
+    const cleared = later(run, clearBoard(run))
+    later(run, onIt(run))
+    const c = makeCard(kind)
+    await fetchTrip(run, R1, c, 60)
+    await tw(run, 170, k => { c.drot *= 1 - k; c.dx *= 1 - k })
+    ED.sq.jump(0.14); ED.sq.set(0)
+    await cleared
+    // The Editor pops the card up onto both Builders, who carry it together.
+    await tw(run, 120, k => ED.sq.jump(0.26 * eOut(k)))
+    ED.sq.jump(-0.16); ED.sq.set(0)
+    const pairS = Math.min(1, (B2.x - B1.x + 50 * U) / c.w)
+    detach(c)
+    const x0 = c.x, y0 = c.y, s0 = c.s
+    await tw(run, 340, k => {
+      const e = eOut(k), top = Math.min(B1.y - H * B1.sy, B2.y - H * B2.sy)
+      c.x = lerp(x0, (B1.x + B2.x) / 2, e); c.y = lerp(y0, top - (c.h * pairS) / 2 - 2, e) - 60 * U * Math.sin(k * Math.PI); c.s = lerp(s0, pairS, e); c.rot = 4 * Math.sin(k * Math.PI)
+    })
+    attach(c, [B1, B2], pairS)
+    for (const b of [B1, B2]) { b.sq.jump(0.22); b.sq.set(0) }
+    await wait(run, 140)
+    const s = slots.one, d = Math.min(c.w * 0.28, 1.1 * sp), apex = apexUnder(c)
+    await Promise.all([leap(run, B1, s.cx - d, apex), leap(run, B2, s.cx + d, apex)])
+    later(run, slap(run, c, -6, 3.5))
+    await wait(run, 90)
+    await Promise.all([fall(run, B1), fall(run, B2)])
+    for (const b of [B1, B2]) later(run, hopTo(run, b, b.home, { h: 24 * U, ms: 320, max: 200 }))
+    await hostCheck(run, c)
+    await settle(run)
+    shown = kind; done()
+  }
+  async function tidy(run) {
+    say(HOST, 'Squaring up.', 1500)
+    const list = onBoard.slice()
+    const tap = async (b, cs, side) => {
+      for (const c of cs) {
+        const s = slotOf(c)
+        await leap(run, b, s.cx + side * c.w * 0.25, s.cy + c.h / 2 + H * U + 4)
+        c.resid = 0; c.rs.set(0)
+        await wait(run, 70)
+        await fall(run, b)
+      }
+    }
+    const lx = a => gcx + (LINE.indexOf(a) - 3) * Math.max(sp * 0.82, 52 * U)
+    const others = [HOST, ED, R1, R2, R3]
+    await Promise.all([
+      tap(B1, list.filter((_, i) => i % 2 === 0), -1), tap(B2, list.filter((_, i) => i % 2 === 1), 1),
+      ...others.map(async (a, j) => { await wait(run, 70 * j); await hopTo(run, a, lx(a), { h: 22 * U, ms: 260, max: 130 }) }),
+    ])
+    await Promise.all([B1, B2].map(b => hopTo(run, b, lx(b), { h: 22 * U, ms: 280, max: 170 })))
+    crew.forEach(a => { a.look = 'visitor' })
+    await Promise.all(LINE.map(async (a, j) => { await wait(run, j * 45); await hop(run, a, a.x, floorY, { h: 14 * U, ms: 220, antic: 60 }) }))
+    say(HOST, 'All squared away.', 2200)
+    await wait(run, 1100)
+    crew.forEach(a => { a.look = null })
+    await Promise.all(LINE.map(async (a, j) => { await wait(run, j * 50); await hopTo(run, a, a.home, { h: 22 * U, ms: 260, max: 150 }) }))
+  }
+  const BUILD = { work: buildWork, who: r => buildOne(r, 'who'), out: r => buildOne(r, 'out'), reach: r => buildOne(r, 'reach'), tidy }
+  const SECTION = { work: 'work', who: 'about', out: 'outside', reach: 'contact' }
+
+  // ---------- commands ----------
+  let build = null, introRun = null
+  function resetAgent(a) {
+    a.run.dead = true; a.run = newRun(); a.busy = false
+    Object.assign(a, { x: a.home, y: floorY, air: false, held: false, th: 0, om: 0, rot: 0, carry: [], look: null, lookHeld: null, wide: false, stretch: 0, blinkHold: false })
+    a.el.classList.remove('held')
+  }
+  function finalBoard(kind, straight) {
+    for (const c of [...cards]) removeCard(c)
+    onBoard = []; shown = kind
+    if (kind) {
+      const list = kind === 'work' ? [0, 1, 2, 3].map(i => makeCard('work', i)) : [makeCard(kind)]
+      list.forEach(c => {
+        const s = slotOf(c), r = straight || c.kind !== 'work' ? 0 : [-0.8, 0, 1, -1.2][c.idx]
+        Object.assign(c, { x: s.cx, y: s.cy, s: 1, resid: r, isPlaced: true }); c.rs.jump(r); c.el.classList.add('placed')
+      })
+      onBoard = list
+    }
+    board.classList.toggle('full', onBoard.length > 0)
+  }
+  const focusSection = cmd => SECTION[cmd] && document.getElementById(SECTION[cmd]).focus({ preventScroll: true })
+  function finish(focus = true) {
+    const { cmd, run, btn, prev } = build
+    build = null; run.dead = true; delete btn.dataset.on
+    crew.forEach(resetAgent)
+    finalBoard(cmd === 'tidy' ? prev : cmd, cmd === 'tidy')
+    done(cmd === 'tidy' ? 'All squared away.' : undefined)
+    if (focus) focusSection(cmd)
+  }
+  function stopIntro() {
+    if (!introRun) return
+    introRun.dead = true; introRun = null
+    crew.forEach(resetAgent)
+  }
+  async function command(cmd, btn) {
+    if (build) { const same = build.cmd === cmd; finish(same); if (same) return }
+    stopIntro()
+    crew.forEach(a => { if (a.busy || a.held || Math.abs(a.x - a.home) > 1 || a.y !== floorY) resetAgent(a) })
+    if (reduce) {
+      finalBoard(cmd === 'tidy' ? shown : cmd, cmd === 'tidy')
+      done(cmd === 'tidy' ? 'All squared away.' : undefined); focusSection(cmd)
+      return
+    }
+    if (cmd !== 'tidy' && cmd === shown) {
+      say(HOST, 'It’s right here.', 1600)
+      const run = HOST.run = newRun()
+      quiet(hop(run, HOST, HOST.x, floorY, { h: 30 * U, ms: 300 }))
+      focusSection(cmd)
+      return
+    }
+    const run = newRun()
+    build = { cmd, run, btn, prev: shown }
+    btn.dataset.on = ''
+    try {
+      await BUILD[cmd](run)
+      await settle(run)
+      if (build?.run === run) { build = null; delete btn.dataset.on; focusSection(cmd) }
+    } catch (e) { if (e !== DEAD) { console.error(e); if (build?.run === run) finish(false) } }
+  }
+  document.querySelectorAll('.cmd').forEach(b => b.addEventListener('click', () => command(b.dataset.cmd, b)))
+
+  // ---------- play: tap, lift, drag ----------
+  const personal = (a, fn) => {
+    a.run.dead = true
+    const run = a.run = newRun()
+    a.busy = true
+    quiet((async () => { try { await fn(run) } finally { if (a.run === run) a.busy = false } })())
+  }
+  let cursor = null, drag = null
+  const toStage = e => ({ x: e.clientX - sLeft, y: e.clientY + scrollY - stageTop })
+  addEventListener('pointermove', e => { cursor = toStage(e) }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', () => { cursor = null })
+
+  function hold(a, p) {
+    stopIntro()
+    a.run.dead = true; a.run = newRun(); a.busy = true
+    a.held = true; a.air = true; a.wide = true; a.el.classList.add('held'); hush(a)
+    const top = a.y - H * a.sy
+    a.gox = p.x - a.x; a.goy = Math.max(0, p.y - top)
+    a.pv = p; a.pivot = { x: p.x - a.gox, y: p.y - a.goy }; a.pvx = a.pvy = 0; a.th = 0; a.om = 0
+    crew.forEach(o => { if (o !== a) o.lookHeld = a })
+  }
+  function release(a) {
+    if (!a.held) return
+    a.held = false; a.el.classList.remove('held'); a.dragEnd = performance.now()
+    crew.forEach(o => { o.lookHeld = null })
+    let vx = clamp(a.pvx, -1600, 1600), vy = clamp(a.pvy, -1400, 1400)
+    personal(a, async run => {
+      if (reduce) { Object.assign(a, { x: a.home, y: floorY, rot: 0, wide: false, air: false }); return }
+      await step(run, dt => {
+        vy += 2600 * dt; a.x += vx * dt; a.y += vy * dt
+        if (a.x < 24 || a.x > W - 24) { vx *= -0.5; a.x = clamp(a.x, 24, W - 24) }
+        a.th *= Math.exp(-dt * 3); a.rot = a.th * 57.3
+        return a.y >= floorY
+      })
+      a.y = floorY; a.air = false; a.wide = false; a.sq.jump(0.42); a.sq.set(0)
+      const r0 = a.rot
+      await wait(run, 170)
+      a.blinkHold = true
+      await tw(run, 480, k => { a.rot = r0 * (1 - eOut(k)) + 12 * Math.sin(k * Math.PI * 6) * (1 - k) })
+      a.rot = 0; a.blinkHold = false
+      await wait(run, 140)
+      await hopTo(run, a, a.home, { h: 26 * U, ms: 280, max: 150 })
+    })
+  }
+  // Pressing an agent twice lifts it, so the drag toy also works from a keyboard.
+  function lift(a) {
+    hold(a, { x: a.x, y: a.y - H * a.sy })
+    a.om = 2.5
+    const run = a.run, x0 = a.pv.x, y0 = a.pv.y
+    quiet((async () => {
+      await tw(run, 460, k => { a.pv = { x: x0 + 26 * U * Math.sin(k * Math.PI), y: y0 - 130 * U * eOut(k) } })
+      await wait(run, 650)
+      release(a)
+    })())
+  }
+  function tap(a) {
+    if (build || a.held || performance.now() - a.dragEnd < 350) return
+    stopIntro()
+    if (a.tagText === a.label && performance.now() - a.tapT < 2600) { lift(a); return }
+    a.tapT = performance.now()
+    say(a, a.label, 2300)
+    if (!reduce && !a.busy) personal(a, run => hop(run, a, a.x, floorY, { h: 26 * U, ms: 300 }))
+  }
+  crew.forEach(a => {
+    a.el.addEventListener('pointerdown', e => {
+      if (build || e.button > 0 || a.held) return
+      drag = { a, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false }
+      a.el.setPointerCapture(e.pointerId)
+    })
+    a.el.addEventListener('pointermove', e => {
+      if (!drag || drag.a !== a || drag.id !== e.pointerId) return
+      const p = toStage(e); p.x = clamp(p.x, 12, W - 12); p.y = clamp(p.y, 12, floorY + 10)
+      if (!drag.on && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) { drag.on = true; hold(a, p) }
+      if (drag.on) a.pv = p
+    })
+    const end = e => { if (!drag || drag.a !== a || drag.id !== e.pointerId) return; const was = drag.on; drag = null; if (was) release(a) }
+    a.el.addEventListener('pointerup', end); a.el.addEventListener('pointercancel', end); a.el.addEventListener('lostpointercapture', end)
+    a.el.addEventListener('click', () => tap(a))
+  })
+
+  // ---------- the frame ----------
+  let now = performance.now(), last = now
+  function lookOf(a) {
+    if (a.held) return { x: a.x, y: a.y + 400 }
+    if (a.look) return a.look
+    if (a.lookHeld) return { x: a.lookHeld.x, y: a.lookHeld.y - H * U }
+    if (a.carry.length) return { x: a.x, y: a.y - 400 }
+    return cursor || 'visitor'
+  }
+  function physics(dt) {
+    for (const a of crew) {
+      if (!a.held) continue
+      a.gox *= Math.exp(-dt * 14); a.goy *= Math.exp(-dt * 14)
+      const px = a.pv.x - a.gox, py = a.pv.y - a.goy
+      const nvx = lerp(a.pvx, (px - a.pivot.x) / dt, 0.35), nvy = lerp(a.pvy, (py - a.pivot.y) / dt, 0.35)
+      const ax = clamp((nvx - a.pvx) / dt, -30000, 30000) * 0.6
+      a.pvx = nvx; a.pvy = nvy; a.pivot.x = px; a.pivot.y = py
+      if (!reduce) {
+        const L = H * U * 0.55
+        for (let i = 0; i < 4; i++) { const h = dt / 4; a.om += ((-2400 / L) * Math.sin(a.th) + (ax / L) * Math.cos(a.th) - 4.5 * a.om) * h; a.th = clamp(a.th + a.om * h, -1.25, 1.25) }
+      }
+      a.x = px - Math.sin(a.th) * H * U; a.y = py + Math.cos(a.th) * H * U; a.rot = a.th * 57.3
+    }
+  }
+  function renderCrew(dt) {
+    for (const a of crew) {
+      a.svx = lerp(a.svx, clamp((a.x - a.lx) / dt, -3000, 3000), 0.3); a.svy = lerp(a.svy, clamp((a.y - a.ly) / dt, -4000, 4000), 0.3)
+      a.lx = a.x; a.ly = a.y
+      const st = a.air && !a.held ? clamp(Math.abs(a.svy) / 2600, 0, 0.2) : 0
+      const breathe = reduce ? 0 : 0.013 * Math.sin(now / 540 + a.i * 1.7)
+      const pull = st + a.stretch + (a.held ? 0.1 : 0)
+      const sy = (1 - a.sqv) * (1 + pull) + breathe, sx = (1 + a.sqv * 0.8) * (1 - pull * 0.45)
+      a.sy = sy * U
+      const lean = a.held ? 0 : clamp(a.svx * (a.role === 'runner' ? 0.018 : 0.008), -16, 16) + (a.role === 'runner' ? 3 : 0)
+      a.rotNow = a.rot + lean
+      put(a, 'tf', a.el, `translate3d(${(a.x - a.w / 2).toFixed(1)}px,${(a.y - H).toFixed(1)}px,0) rotate(${a.rotNow.toFixed(2)}deg) scale(${(sx * U).toFixed(3)},${a.sy.toFixed(3)})`)
+
+      if (!reduce && now > a.nextBlink) { a.blinkEnd = now + 110; a.nextBlink = now + (Math.random() < 0.2 ? 240 : 2400 + Math.random() * 4200) }
+      const shut = now < a.blinkEnd || a.blinkHold, t = lookOf(a)
+      let px = 0, py = 0.8
+      if (!reduce && t !== 'visitor') { const dx = t.x - a.x, dy = t.y - (a.y - H * U * 0.7), d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 90) * 2.6; px = (dx / d) * m; py = (dy / d) * m }
+      a.face = lerp(a.face, clamp(a.svx / 260, -1, 1) + (a.role === 'runner' ? 0.35 : 0), 0.12)
+      const wide = a.wide ? 1.3 : 1
+      put(a, 'ef', a.eyes, `translate(${(a.face * 5 + px * 0.7).toFixed(2)}px,${(py * 0.5).toFixed(2)}px) scale(${wide},${shut ? 0.12 : wide})`)
+      const pf = `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) scale(${a.wide ? 0.7 : 1})`
+      if (a.pf !== pf) { a.pf = pf; a.pupils[0].style.transform = a.pupils[1].style.transform = pf }
+
+      const k = clamp(1 - Math.max(0, floorY - a.y) / (380 * U), 0.25, 1)
+      put(a, 'sf', a.sh, `translate3d(${(a.x - a.shw / 2 + 4 * U).toFixed(1)}px,${(floorY - 5 * U).toFixed(1)}px,0) scale(${(k * (1 + a.sqv * 0.5)).toFixed(3)},${k.toFixed(3)})`)
+      const op = (0.3 + 0.7 * k).toFixed(2)
+      if (a.sop !== op) { a.sop = op; a.sh.style.opacity = op }
+
+      const show = a.popv > 0.02
+      if (show !== a.tagShown) { a.tagShown = show; a.tag.style.visibility = show ? 'visible' : 'hidden' }
+      if (show) {
+        const top = a.y - H * a.sy - 8 * U - (a.carry.length ? 40 * U : 0)
+        const tx = clamp(a.x, 8 + a.tagW / 2, W - 8 - a.tagW / 2), tail = clamp(a.x - tx + a.tagW / 2, 14, a.tagW - 14).toFixed(0)
+        if (a.tail !== tail) { a.tail = tail; a.tag.style.transformOrigin = `${tail}px 100%`; a.tag.style.setProperty('--tail', tail + 'px') }
+        put(a, 'tt', a.tag, `translate3d(${(tx - a.tagW / 2).toFixed(1)}px,${(top - a.tagH - 7).toFixed(1)}px,0) scale(${clamp(a.popv, 0, 1.3).toFixed(3)})`)
+      }
+    }
+  }
+  function renderCards() {
+    for (const c of cards) {
+      if (c.on) {
+        const list = Array.isArray(c.on) ? c.on : [c.on]
+        let x = 0, top = Infinity
+        for (const a of list) { x += a.x / list.length; top = Math.min(top, a.y - H * a.sy) }
+        let px = x + c.dx, py = top - (c.h * c.s) / 2 - 2 - c.stackI * 6 * U - c.lift, pr = (list.length === 1 ? list[0].rotNow * 0.6 : 0) + c.drot, ps = c.s
+        if (c.blend < 1) { const f = c.from, k = c.blend; px = lerp(f.x, px, k); py = lerp(f.y, py, k); pr = lerp(f.r, pr, k); ps = lerp(f.s, ps, k) }
+        c.x = px; c.y = py; c.rot = pr; c.ps = ps
+      } else c.ps = c.s
+      put(c, 'tf', c.el, `translate3d(${(c.x - c.w / 2).toFixed(1)}px,${(c.y - c.h / 2).toFixed(1)}px,0) rotate(${c.rot.toFixed(2)}deg) scale(${c.ps.toFixed(3)})`)
+    }
+  }
+  function frame(t) {
+    const dt = clamp((t - last) / 1000, 0.001, 0.1)
+    last = now = t
+    for (const j of [...jobs]) {
+      if (j.run.dead) { jobs.delete(j); j.rej(DEAD) } else if (j.fn(dt)) { jobs.delete(j); j.res() }
+    }
+    physics(dt); renderCrew(dt); renderCards()
+    requestAnimationFrame(frame)
+  }
+
+  // ---------- idle life ----------
+  function idle() {
+    setTimeout(idle, 2000 + Math.random() * 1800)
+    if (reduce || build || introRun || crew.some(a => a.held || a.busy)) return
+    const a = crew[Math.floor(Math.random() * crew.length)]
+    const crooked = onBoard.filter(c => Math.abs(c.resid) >= 0.3)
+    personal(a, async run => {
+      if (a === ED && crooked.length) {
+        const c = crooked[Math.floor(Math.random() * crooked.length)]
+        a.look = { x: c.x, y: c.y }
+        await wait(run, 500)
+        await hop(run, a, a.x, floorY, { h: 12 * U, ms: 220, antic: 70 })
+        c.resid = Math.sign(c.resid) * Math.max(0, Math.abs(c.resid) - 1); c.rs.set(c.resid)
+        await wait(run, 500); a.look = null
+      } else if (a.role === 'runner' && Math.random() < 0.6) {
+        for (let n = 0; n < 2; n++) await hop(run, a, a.x, floorY, { h: 12 * U, ms: 190, antic: 50, land: 0.16 })
+      } else if (Math.random() < 0.5) {
+        await tw(run, 760, k => { a.stretch = 0.14 * Math.sin(k * Math.PI); a.blinkHold = k > 0.25 && k < 0.75 })
+        a.stretch = 0; a.blinkHold = false
+      } else {
+        for (const dir of [-1, 1]) { a.look = { x: a.x + dir * 400, y: floorY - 160 }; await wait(run, 480) }
+        a.look = null
+      }
+    })
+  }
+
+  // ---------- entrance ----------
+  function intro() {
+    if (reduce) { crew.forEach(resetAgent); say(HOST, 'Hi. We run this place. Ask us for something.', 0); return }
+    const run = introRun = newRun()
+    crew.forEach(a => { a.x = a.lx = a.home; a.y = a.ly = -80 * U; a.air = true })
+    const order = [3, 1, 5, 0, 4, 2, 6]
+    quiet((async () => {
+      await Promise.all(crew.map(async (a, i) => {
+        await wait(run, 300 + order[i] * 150)
+        const y0 = a.y
+        await tw(run, 380, k => { a.y = lerp(y0, floorY, k * k) })
+        a.air = false; a.sq.jump(0.4); a.sq.set(0)
+      }))
+      await wait(run, 330)
+      for (const dir of [-1, 1]) { crew.forEach(a => { a.look = { x: a.x + dir * (300 + a.i * 40), y: floorY - 120 - a.i * 20 } }); await wait(run, 300) }
+      crew.forEach(a => { a.look = 'visitor' })
+      await wait(run, 220)
+      say(HOST, 'Hi. We run this place. Ask us for something.', 4600)
+      await hop(run, HOST, HOST.home + 22 * U, floorY, { h: 30 * U, ms: 320 })
+      await wait(run, 700)
+      document.querySelectorAll('.cmd').forEach((b, i) => b.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)', offset: 0.35 }, { transform: 'translateY(1.5px)', offset: 0.7 }, { transform: 'translateY(0)' }],
+        { duration: 460, delay: i * 70, easing: 'ease-out' }))
+      crew.forEach(a => { a.look = null })
+      await wait(run, 1000)
+      await hop(run, HOST, HOST.home, floorY, { h: 18 * U, ms: 280 })
+      introRun = null
+    })())
+  }
+
+  // ---------- resize ----------
+  let key = ''
+  function relayout() {
+    const k = `${stage.clientWidth}x${Math.round(floorEl.getBoundingClientRect().top - stage.getBoundingClientRect().top)}x${Math.round(board.clientWidth)}x${Math.round(board.clientHeight)}`
+    if (k === key) return
+    const first = !key
+    key = k
+    if (build) finish(false)
+    layout()
+    if (first) return
+    stopIntro()
+    crew.forEach(a => { if (!a.held) resetAgent(a) })
+    for (const c of onBoard) { sizeCard(c); const s = slotOf(c); c.x = s.cx; c.y = s.cy }
+  }
+  addEventListener('resize', relayout)
+  document.fonts?.ready.then(() => { key = ''; relayout(); if (!build) crew.forEach(a => { if (!a.held && !a.busy) a.x = a.home }) })
+
+  relayout()
+  intro()
+  setTimeout(idle, 6500)
+  requestAnimationFrame(frame)
+})()
+</script>

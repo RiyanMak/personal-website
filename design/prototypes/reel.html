@@ -1,0 +1,345 @@
+<title>Riyan’s Reel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* Concept: a film editor's cutting bench. One strip of film winds through an orange field; scrolling scrubs it and it always rests on a frame. */
+  :root {
+    --field: #e2671f; --field-shade: #c9551a; --film: #17130f; --cream: #f2ead8; --pencil: #fffdf5;
+    --tape: #ffd166; --steel: #9aa0a6; --paper: #fff8ec; --ink: #17130f; --muted: #5c4a3d;
+    --cond: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; --body: "Hanken Grotesk", system-ui, sans-serif;
+    --gutter: clamp(16px, 4vw, 56px);
+    color-scheme: light;
+  }
+  html { scroll-snap-type: y proximity; }
+  body { margin: 0; background: var(--field); color: var(--ink); font: 500 16px/1.5 var(--body); overflow-x: hidden; }
+  ::selection { background: var(--film); color: var(--tape); }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+  :focus-visible { outline: 3px solid var(--film); outline-offset: 3px; border-radius: 3px; }
+  #bench { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+
+  .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; display: flex; align-items: center; gap: 10px; padding-block: 12px; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); font-weight: 600; font-size: 15px; }
+  .bar .who { font: 800 1.35rem/1 var(--cond); letter-spacing: 0.03em; text-transform: uppercase; text-decoration: none; padding: 8px 12px; background: var(--film); color: var(--cream); border-radius: 4px; }
+  .bar nav { display: flex; gap: 6px; }
+  .bar nav a, .bar .cv { text-decoration: none; padding: 7px 11px; background: var(--paper); border-radius: 4px; box-shadow: 2px 3px 8px -3px rgb(23 19 15 / 0.45); }
+  .bar .cv { margin-left: auto; background: var(--tape); }
+
+  main { position: relative; z-index: 2; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); padding-bottom: 12vh; pointer-events: none; }
+  .fr { min-height: 92vh; display: grid; align-content: center; justify-items: start; scroll-snap-align: center; }
+  .fr.hero { min-height: calc(100vh - 62px); }
+  .card { pointer-events: auto; box-sizing: border-box; width: min(100%, 420px); padding: 22px 24px; background: var(--paper); border-radius: 4px; box-shadow: 8px 14px 28px -12px rgb(23 19 15 / 0.5); }
+  .hero .card { width: min(100%, 540px); padding: clamp(22px, 3vw, 34px); }
+  h1 { margin: 0; font: 800 clamp(3.4rem, 9vw, 6rem)/0.9 var(--cond); text-transform: uppercase; text-wrap: balance; }
+  h2 { margin: 0 0 8px; font: 800 2.3rem/0.95 var(--cond); text-transform: uppercase; text-wrap: balance; }
+  .card p { margin: 0; color: var(--muted); max-width: 46ch; }
+  .role { margin-top: 16px !important; font-size: 1.1rem; color: var(--ink) !important; }
+  .lane { margin-top: 20px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-weight: 600; color: var(--ink) !important; }
+  .lane a:first-child { text-decoration: none; padding: 10px 16px; border-radius: 4px; background: var(--film); color: var(--cream); }
+  .mail { user-select: all; font-weight: 600; color: var(--ink); }
+  .hint { margin-top: 18px !important; font: 700 1.05rem/1.2 var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--field-shade) !important; }
+  .tag { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 3px; background: var(--tape); color: var(--ink); font: 700 0.82rem/1.3 var(--body); }
+  .more { margin-top: 12px !important; font-weight: 600; color: var(--ink) !important; }
+  .stub { display: inline-block; margin-top: 12px; padding: 5px 10px; border: 1.5px dashed var(--ink); border-radius: 3px; font: 700 0.9rem/1.2 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(23 19 15 / 0.08) 6px 8px); color: var(--ink); }
+  .links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-weight: 600; }
+
+  @media (max-width: 760px) {
+    .bar { gap: 6px; font-size: 14px; } .bar nav a:nth-child(1) { display: none; }
+    .bar .who { font-size: 1.15rem; padding: 7px 9px; }
+    .fr { align-content: end; min-height: 94vh; padding-bottom: 6vh; }
+    .fr.hero { align-content: end; }
+    .card { width: 100%; padding: 18px 18px; }
+    h2 { font-size: 2rem; }
+  }
+</style>
+
+<canvas id="bench" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="who" href="#f1">Riyan Maknojia</a>
+  <nav aria-label="Sections"><a href="#f2">Work</a><a href="#f10">Contact</a></nav>
+  <a class="cv" href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a>
+</header>
+
+<main>
+  <section class="fr hero" id="f1" data-fr><div class="card">
+    <h1>Riyan Maknojia</h1>
+    <p class="role">CS student at UT Dallas, building across AI Agents, Full Stack and Architecting Solutions.</p>
+    <p class="lane">
+      <a href="#f2">See the work</a>
+      <a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a>
+      <span class="mail">riyanmak123@gmail.com</span>
+    </p>
+    <p class="hint">Scroll to scrub the reel</p>
+  </div></section>
+  <section class="fr" id="f2" data-fr><div class="card">
+    <h2>CareRelay</h2>
+    <p>Seven AI agents hand one patient’s case from lab report to booked follow-up.</p>
+    <span class="tag">First overall · AWS Austin Agentic AI Hackathon</span>
+    <p class="more">Built with a team. <a href="https://github.com/RiyanMak/AWSAgenticHackathon" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="fr" id="f3" data-fr><div class="card">
+    <h2>BSG</h2>
+    <p>Real-time rooms for practising coding interviews together, built with ACM UTD.</p>
+    <p class="more"><a href="https://github.com/acmutd/bsg" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="fr" id="f4" data-fr><div class="card">
+    <h2>YOLO</h2>
+    <p>Research on describing a scene to people who cannot see it.</p>
+    <p class="more"><a href="https://github.com/anishalle/YOLO" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="fr" id="f5" data-fr><div class="card">
+    <h2>HeadAI</h2>
+    <p>Routes one question to specialist models and merges their answers.</p>
+    <span class="tag">First place · Scale AI hackathon</span>
+    <p class="more"><a href="https://github.com/RiyanMak/HeadAI" target="_blank" rel="noopener">Open the repository</a></p>
+  </div></section>
+  <section class="fr" id="f6" data-fr><div class="card">
+    <h2>Hosting and leading</h2>
+    <p>Committee chair of RiverHacks, leading 15 officers. Part of ACM UTD.</p>
+  </div></section>
+  <section class="fr" id="f7" data-fr><div class="card">
+    <h2>A trip</h2>
+    <p>Riyan’s own photos go here.</p>
+    <span class="stub">Placeholder</span>
+  </div></section>
+  <section class="fr" id="f8" data-fr><div class="card">
+    <h2>A dinner</h2>
+    <p>Riyan’s own photos go here. Two trims hang below the strip: Indian music and Friends, also waiting on Riyan.</p>
+    <span class="stub">Placeholder</span>
+  </div></section>
+  <section class="fr" id="f9" data-fr><div class="card">
+    <h2>A matcha run</h2>
+    <p>Riyan’s own photos go here.</p>
+    <span class="stub">Placeholder</span>
+  </div></section>
+  <section class="fr" id="f10" data-fr><div class="card">
+    <h2>Cut to: you</h2>
+    <p>The last frame is a conversation.</p>
+    <p class="links"><span class="mail">riyanmak123@gmail.com</span><a href="https://www.linkedin.com/in/riyan-maknojia/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/RiyanMak" target="_blank" rel="noopener">GitHub</a><a href="https://riyanmaknojia.com/resume.pdf" target="_blank" rel="noopener">Résumé</a></p>
+  </div></section>
+</main>
+
+<script src="kit.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'
+const { spring, reduce, clamp } = Kit
+const $ = q => document.querySelector(q)
+const secs = [...document.querySelectorAll('[data-fr]')], COUNT = secs.length
+const later = (ms, fn) => reduce ? fn() : setTimeout(fn, ms)
+
+const FRAMES = [
+  ['Riyan Maknojia', 'CS student, UT Dallas'], ['CareRelay', 'First overall'], ['BSG', 'With ACM UTD'], ['YOLO', 'Describing a scene'],
+  ['HeadAI', 'First place · Scale AI hackathon'], ['Hosting and leading', 'RiverHacks · ACM UTD'],
+  ['A trip', '', 1], ['A dinner', '', 1], ['A matcha run', '', 1], ['Cut to: you', 'Say hello'],
+]
+
+let renderer
+try { renderer = new THREE.WebGLRenderer({ canvas: $('#bench'), antialias: true, powerPreference: 'high-performance' }) } catch { $('#bench').remove() }
+
+// at = float frame index the camera is on; cur = frame the strip rests on.
+let at = 0, cur = 0, mx = 0, my = 0, curV = 0
+const atS = spring({ value: 0, stiffness: 55, damping: 9, precision: 0.0005, onUpdate: v => { at = v } })
+const curS = spring({ value: 0, stiffness: 130, damping: 10, precision: 0.0005, onUpdate: (v, vel) => { cur = v; curV = vel || 0 } })
+let target = 0, setMarks = () => {}
+function onScroll() {
+  const mid = scrollY + innerHeight * 0.5, c = secs.map(s => s.offsetTop + s.offsetHeight / 2)
+  let v = 0
+  for (let i = 0; i < c.length - 1; i++) if (mid >= c[i]) v = i + clamp((mid - c[i]) / (c[i + 1] - c[i]))
+  atS.set(v)
+  const r = Math.round(v)
+  if (Math.abs(v - r) < 0.15 && r !== target) { target = r; curS.set(r); setMarks() }
+}
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll)
+
+if (renderer) {
+  const C = h => new THREE.Color(h)
+  const scene = new THREE.Scene(); scene.background = C(0xe2671f)
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200)
+
+  // The strip's path: a smooth curve that swoops toward and away from the camera.
+  const pts = []; for (let i = -1; i <= COUNT; i++) pts.push(new THREE.Vector3(i * 6.2, Math.sin(i * 0.62 + 0.8) * 1.6, Math.sin(i * 0.78) * 3.6))
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), LEN = curve.getLength()
+  const du = 1 / (COUNT + 1), u0 = du, HALF = 1.8, FL = 4.6, FH = 2.5
+  const up0 = new THREE.Vector3(0, 1, 0)
+  function basis(u) {
+    u = clamp(u, 0.001, 0.999)
+    const p = curve.getPointAt(u), T = curve.getTangentAt(u).normalize()
+    const U0 = up0.clone().addScaledVector(T, -up0.dot(T)).normalize(), N0 = new THREE.Vector3().crossVectors(T, U0)
+    const th = 0.3 * Math.sin(u * 17), c = Math.cos(th), s = Math.sin(th)
+    return { p, T, U: U0.clone().multiplyScalar(c).addScaledVector(N0, s), N: N0.clone().multiplyScalar(c).addScaledVector(U0, -s) }
+  }
+  const quat = b => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(b.T, b.U, b.N))
+  const place = (obj, b, t = 0, uu = 0, n = 0) => { obj.position.copy(b.p).addScaledVector(b.T, t).addScaledVector(b.U, uu).addScaledVector(b.N, n); obj.quaternion.copy(quat(b)) }
+
+  // Ribbon with punched perforations and a reveal front.
+  const SEG = 500, pos = [], uv = [], au = [], idx = []
+  for (let k = 0; k <= SEG; k++) {
+    const u = k / SEG, b = basis(u)
+    for (const s of [-1, 1]) { pos.push(...b.p.clone().addScaledVector(b.U, s * HALF).toArray()); uv.push(u * LEN, s); au.push(u) }
+    if (k) { const i = k * 2; idx.push(i - 2, i - 1, i, i - 1, i + 1, i) }
+  }
+  const rg = new THREE.BufferGeometry()
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); rg.setIndex(idx)
+  const period = innerWidth < 761 ? 1.0 : 0.55, uReveal = { value: reduce ? 2 : -1 }
+  const ribbonMat = (col, code) => new THREE.ShaderMaterial({
+    uniforms: { uReveal, uCol: { value: C(col) }, uCode: { value: C(code) }, uPeriod: { value: period } }, side: THREE.DoubleSide,
+    vertexShader: `attribute float aU; varying float vU; varying vec2 vUv; void main() { vU = aU; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uReveal, uPeriod; uniform vec3 uCol, uCode; varying float vU; varying vec2 vUv;
+      void main() {
+        if (vU > uReveal) discard;
+        float a = abs(vUv.y), px = fract(vUv.x / uPeriod);
+        if (a > 0.73 && a < 0.9 && px > 0.25 && px < 0.75) discard;
+        vec3 c = uCol;
+        if (a > 0.945 && a < 0.975 && fract(vUv.x / uPeriod * 2.0) < 0.5) c = uCode;
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  })
+  const shadow = new THREE.Mesh(rg, ribbonMat(0xc9551a, 0xc9551a)); shadow.position.set(0.4, -0.5, -0.4); shadow.renderOrder = -1; shadow.material.depthTest = false
+  scene.add(shadow, new THREE.Mesh(rg, ribbonMat(0x17130f, 0x3b3128)))
+
+  // Canvas textures: frames, marks, trims.
+  const FONT = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif', BODY = '"Hanken Grotesk", sans-serif'
+  const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t }
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+  function wrap(g, text, x, y, maxW, lh) { let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w } else line = t } g.fillText(line, x, y); return y }
+  function hatch(g, x, y, w, h, col) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col; g.lineWidth = 3; for (let k = -h; k < w; k += 18) { g.beginPath(); g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); g.stroke() } g.restore() }
+  function drawFrame(i, cv) {
+    const g = cv.getContext('2d'), [title, sub, ph] = FRAMES[i], W = cv.width, H = cv.height
+    g.fillStyle = '#f2ead8'; g.fillRect(0, 0, W, H); g.strokeStyle = '#17130f'; g.lineWidth = 3; g.strokeRect(14, 14, W - 28, H - 28)
+    g.fillStyle = '#17130f'; g.textBaseline = 'alphabetic'; g.font = `800 400px ${FONT}`; g.fillText(String(i + 1).padStart(2, '0'), 40, 400)
+    g.font = `800 118px ${FONT}`; const y = wrap(g, title.toUpperCase(), 450, 150, 530, 108)
+    if (sub) { g.fillStyle = '#5c4a3d'; g.font = `600 34px ${BODY}`; wrap(g, sub, 450, y + 56, 530, 42) }
+    if (ph) { hatch(g, 450, 280, 534, 150, '#d6c9ac'); g.fillStyle = '#17130f'; g.font = `800 46px ${FONT}`; g.fillRect(470, 322, 232, 66); g.fillStyle = '#f2ead8'; g.fillText('PLACEHOLDER', 486, 372) }
+    g.fillStyle = '#5c4a3d'; g.font = `700 30px ${FONT}`; g.fillText(`REEL 400   ·   FRAME ${String(i + 1).padStart(2, '0')}`, 40, 500)
+  }
+  const frames = FRAMES.map((_, i) => {
+    const cv = mk(1024, 557), m = new THREE.Mesh(new THREE.PlaneGeometry(FL, FH), new THREE.MeshBasicMaterial({ map: tex(cv), side: THREE.DoubleSide, depthTest: false })); m.renderOrder = 1
+    const b = basis(u0 + i * du); place(m, b, 0, 0, 0.03); m.userData.cv = cv; scene.add(m); return m
+  })
+  const redraw = () => frames.forEach((m, i) => { drawFrame(i, m.userData.cv); m.material.map.needsUpdate = true })
+  redraw(); Promise.all(['800 40px "Sofia Sans Extra Condensed"', '700 20px "Sofia Sans Extra Condensed"', '600 20px "Hanken Grotesk"'].map(f => document.fonts.load(f))).then(() => { redraw(); trimDefs.forEach(drawTrim) }, () => {})
+
+  // Grease-pencil marks: a circle on the frame you are on, a cross on the ones you passed.
+  const marks = frames.map((_, i) => {
+    const cv = mk(512, 368), ctx = cv.getContext('2d'), t = tex(cv)
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.74), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); mesh.renderOrder = 2
+    place(mesh, basis(u0 + i * du), 0, 0, 0.06); scene.add(mesh)
+    const m = { ctx, t, type: '', dirty: false }
+    m.s = spring({ value: 0, stiffness: 36, damping: 11, precision: 0.002, onUpdate: () => { m.dirty = true } })
+    return m
+  })
+  function drawMark(m) {
+    const g = m.ctx, w = 512, h = 368, p = clamp(m.s.value); g.clearRect(0, 0, w, h)
+    if (!m.type || p <= 0) return
+    g.strokeStyle = '#fffdf5'; g.lineWidth = 9; g.lineCap = 'round'; g.shadowColor = 'rgba(23,19,15,0.5)'; g.shadowOffsetY = 4; g.shadowBlur = 6; g.beginPath()
+    if (m.type === 'circle') {
+      const total = Math.PI * 2 * 1.07 * p
+      for (let k = 0; k <= 90; k++) { const a = -2 + total * k / 90, wob = 1 + 0.025 * Math.sin(a * 3 + 1) + 0.045 * k / 90 * p; const x = w / 2 + Math.cos(a) * w * 0.47 * wob, y = h / 2 + Math.sin(a) * h * 0.46 * wob; k ? g.lineTo(x, y) : g.moveTo(x, y) }
+    } else {
+      const a = clamp(p * 2), b = clamp(p * 2 - 1)
+      g.moveTo(w * 0.22, h * 0.2); g.lineTo(w * (0.22 + 0.56 * a), h * (0.2 + 0.6 * a))
+      if (b > 0) { g.moveTo(w * 0.78, h * 0.2); g.lineTo(w * (0.78 - 0.56 * b), h * (0.2 + 0.6 * b)) }
+    }
+    g.stroke()
+  }
+  let marksOn = reduce
+  setMarks = () => {
+    if (!marksOn) return
+    marks.forEach((m, i) => {
+      const type = i === target ? 'circle' : i < target ? 'cross' : ''
+      if (type === m.type) return
+      m.type = type; m.s.jump(0); m.dirty = true; if (type) m.s.set(1)
+    })
+  }
+
+  // Pins, tape flag.
+  const steel = new THREE.MeshBasicMaterial({ color: 0x9aa0a6, depthTest: false }), steelDark = new THREE.MeshBasicMaterial({ color: 0x6f757b, depthTest: false })
+  const pins = [-1, 1].map(() => {
+    const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 12), steelDark), head = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.09, 20), steel)
+    shaft.rotation.x = head.rotation.x = Math.PI / 2; shaft.renderOrder = 3; head.renderOrder = 4; shaft.position.z = 0.08; head.position.z = 0.34; g.add(shaft, head); scene.add(g); return g
+  })
+  let pinDrop = reduce ? 0 : 1
+  const pinS = spring({ value: pinDrop, stiffness: 150, damping: 8, onUpdate: v => { pinDrop = v } })
+  const tapeMat = new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, depthTest: false }), tapeFold = new THREE.MeshBasicMaterial({ color: 0xf0bd4c, side: THREE.DoubleSide, depthTest: false })
+  const flag = new THREE.Group(), tapeA = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), tapeMat), flap = new THREE.Group(), tapeB = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), tapeFold)
+  tapeA.renderOrder = 5; tapeB.renderOrder = 5; tapeA.position.set(0.5, -0.25, 0); tapeB.position.set(0.5, 0.25, 0); flap.add(tapeB); flag.add(tapeA, flap); scene.add(flag)
+  let foldA = reduce ? 1 : 3.1, flagScale = reduce ? 1 : 0
+  const foldS = spring({ value: foldA, stiffness: 90, damping: 7, onUpdate: v => { foldA = v } })
+  const flagSc = spring({ value: flagScale, stiffness: 150, damping: 12, onUpdate: v => { flagScale = v } })
+
+  // Trims: short strips hanging from pins below the strip. Pendulums.
+  const trimDefs = [{ label: 'Indian music — songs to come', at: u0 + 6.5 * du, w2: 15 }, { label: 'Friends', at: u0 + 7.6 * du, w2: 21 }]
+  function drawTrim(d) {
+    const g = d.cv.getContext('2d'), W = d.cv.width, H = d.cv.height
+    g.fillStyle = '#17130f'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2ead8'; g.fillRect(30, 44, W - 60, H - 88); hatch(g, 30, 44, W - 60, H - 88, '#d6c9ac')
+    g.fillStyle = '#17130f'; g.textBaseline = 'alphabetic'; g.font = `800 62px ${FONT}`; wrap(g, d.label.toUpperCase(), 52, 120, W - 104, 62)
+    g.fillRect(52, H - 128, 214, 50); g.fillStyle = '#f2ead8'; g.font = `800 36px ${FONT}`; g.fillText('PLACEHOLDER', 64, H - 90)
+    g.fillStyle = '#17130f'; for (let k = 0; k < 9; k++) { g.fillStyle = '#f2ead8'; g.fillRect(6, 10 + k * 40, 10, 22); g.fillRect(W - 16, 10 + k * 40, 10, 22) }
+    d.tex.needsUpdate = true
+  }
+  trimDefs.forEach(d => {
+    d.cv = mk(512, 400); d.tex = tex(d.cv)
+    d.group = new THREE.Group(); d.swing = new THREE.Group()
+    const body = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.48), new THREE.MeshBasicMaterial({ map: d.tex, side: THREE.DoubleSide, depthTest: false })); body.renderOrder = 3; body.position.set(0, -0.74, 0)
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), steel); pin.rotation.x = Math.PI / 2; pin.position.z = 0.04
+    d.swing.add(body, pin); d.group.add(d.swing); scene.add(d.group)
+    d.ang = 0; d.vel = 0; d.drop = reduce ? 0 : 1; d.b = basis(d.at)
+    d.dropS = spring({ value: d.drop, stiffness: 100, damping: 9, onUpdate: v => { d.drop = v } })
+    drawTrim(d)
+  })
+  later(1500, () => pinS.set(0))
+  later(1800, () => trimDefs[0].dropS.set(0)); later(2100, () => trimDefs[1].dropS.set(0))
+  later(3200, () => { marksOn = true; setMarks(); flagSc.set(1); foldS.set(1.0) })
+
+  // Pointer lean.
+  if (matchMedia('(pointer: fine)').matches && !reduce) {
+    const sx = spring({ stiffness: 40, damping: 12, precision: 0.001, onUpdate: v => { mx = v } }), sy = spring({ stiffness: 40, damping: 12, precision: 0.001, onUpdate: v => { my = v } })
+    addEventListener('pointermove', e => { sx.set(e.clientX / innerWidth - 0.5); sy.set(e.clientY / innerHeight - 0.5) })
+  }
+
+  let portrait = false
+  function size() {
+    const W = innerWidth, H = innerHeight; portrait = W < 761
+    renderer.setPixelRatio(Math.min(devicePixelRatio, portrait ? 1.5 : 2)); renderer.setSize(W, H, false)
+    camera.fov = portrait ? 44 : 34; camera.aspect = W / H
+    camera.setViewOffset(W, H, portrait ? 0 : -W * 0.2, portrait ? H * 0.24 : 0, W, H); camera.updateProjectionMatrix()
+  }
+  addEventListener('resize', size); size()
+
+  const ease = x => 1 - Math.pow(1 - x, 3), off = new THREE.Vector3()
+  let t0 = 0, last = 0, lastY = scrollY
+  onScroll(); setMarks()
+  renderer.setAnimationLoop(now => {
+    if (!t0) { t0 = last = now }
+    const t = (now - t0) / 1000, dt = Math.min(0.034, (now - last) / 1000) || 0.016; last = now
+    // Strip threads in from the left: first most of the time on the visible stretch, then the rest.
+    if (!reduce) { const r = ease(clamp((t - 0.3) / 1.7)); uReveal.value = r < 0.8 ? r / 0.8 * 0.3 : 0.3 + (r - 0.8) / 0.2 * 0.72 }
+    frames.forEach((m, i) => { const k = clamp((uReveal.value - (u0 + i * du) + 0.02) * 30); m.visible = k > 0; m.scale.setScalar(Math.max(k, 0.001)) })
+
+    // Camera sits on the normal of the strip so the current frame is square to the view.
+    const s = clamp(at, -0.4, COUNT - 0.6), b = basis(u0 + s * du)
+    const aspect = innerWidth / innerHeight, tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+    const D = Math.max(12, 7 / (2 * tanH * aspect))
+    off.copy(b.N).multiplyScalar(D).applyAxisAngle(b.U, mx * 0.16).applyAxisAngle(b.T, -my * 0.1)
+    camera.position.copy(b.p).add(off); camera.up.copy(b.U); camera.lookAt(b.p)
+
+    // Pins and flag hop to the frame you rest on.
+    const bc = basis(u0 + cur * du), hop = Math.min(0.5, Math.abs(curV) * 0.04)
+    pins.forEach((p, k) => { place(p, bc, (k ? 1 : -1) * 2.62, pinDrop * 5, 0.04); p.visible = uReveal.value > u0 + 0.05 })
+    place(flag, bc, -2.25, FH / 2 + hop, 0.07); flag.scale.setScalar(Math.max(flagScale, 0.001)); flap.rotation.x = foldA
+
+    // Trims swing: scroll velocity kicks them.
+    const dy = scrollY - lastY; lastY = scrollY; const kick = Math.max(-6, Math.min(6, dy / (dt * 60) * 0.02))
+    trimDefs.forEach((d, k) => {
+      d.vel += kick * (k ? 1 : 0.8)
+      d.vel += (-d.w2 * Math.sin(d.ang) - 1.0 * d.vel + (reduce ? 0 : Math.sin(t * 0.9 + k * 2) * 0.35)) * dt; d.ang = clamp(d.ang + d.vel * dt, -1.1, 1.1)
+      place(d.group, d.b, 0, -HALF - 0.28 + d.drop * 6, 0.05); d.swing.rotation.z = d.ang; d.group.visible = uReveal.value > d.at
+    })
+
+    marks.forEach(m => { if (m.dirty) { m.dirty = false; drawMark(m); m.t.needsUpdate = true } })
+    renderer.render(scene, camera)
+  })
+}
+</script>
