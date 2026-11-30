@@ -62,15 +62,16 @@ test('which labels clear the text does not depend on when the page was measured'
   await expect.poll(async () => Number(await page.locator('#yolo .tags li', { hasText: 'Question' }).evaluate(li => (li as HTMLElement).style.opacity))).toBeGreaterThan(0.5)
 })
 
-test('off duty shows Austin, Dallas and Mumbai on the globe, their labels clear of each other', async ({ page }) => {
+test('off duty goes from Mumbai to Austin to Dallas, with the Texas labels clear of each other', async ({ page }) => {
   await page.goto('/')
   await stageReady(page)
   await expect(page.locator('main')).not.toContainText(/placeholder/i)
-  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 1)))
   const label = (name: string) => page.locator('#offduty .tags li', { hasText: new RegExp(`^${name}$`) })
-  for (const name of ['Austin', 'Dallas', 'Mumbai'])
-    await expect.poll(async () => Number(await label(name).evaluate(li => (li as HTMLElement).style.opacity)), { message: name }).toBeGreaterThan(0.4)
-  const [austin, dallas] = [await label('Austin').boundingBox(), await label('Dallas').boundingBox()]
-  const apart = austin!.x + austin!.width <= dallas!.x || dallas!.x + dallas!.width <= austin!.x || austin!.y + austin!.height <= dallas!.y || dallas!.y + dallas!.height <= austin!.y
-  expect(apart, JSON.stringify({ austin, dallas })).toBe(true)
+  const opacity = (name: string) => async () => Number(await label(name).evaluate(li => (li as HTMLElement).style.opacity))
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 0.1)))
+  await expect.poll(opacity('Mumbai')).toBeGreaterThan(0.4)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 1)))
+  for (const name of ['Austin', 'Dallas']) await expect.poll(opacity(name), { message: name }).toBeGreaterThan(0.4)
+  const [a, d] = [await label('Austin').boundingBox(), await label('Dallas').boundingBox()]
+  expect(a!.x + a!.width <= d!.x || d!.x + d!.width <= a!.x || a!.y + a!.height <= d!.y || d!.y + d!.height <= a!.y, JSON.stringify({ a, d })).toBe(true)
 })

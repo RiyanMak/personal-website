@@ -8,7 +8,7 @@ import {
   InterleavedBufferAttribute, Mesh, ShaderMaterial,
 } from 'three'
 import type { Sink } from './kit'
-import { bend, bendSegment } from './lens'
+import { ERASER, createEraser } from './eraser'
 
 export type Rgb = [number, number, number]
 
@@ -26,7 +26,7 @@ export interface Renderer extends Sink {
   begin(line: Rgb, accent: Rgb): void
   end(): void
   resize(w: number, h: number): void
-  /** The Infinity pointer: from now on, what arrives bends away from (x, y). Strength 0 switches it off. */
+  /** The purple cursor at (x, y): from now on, what arrives under it is erased. Strength 0 switches it off. */
   setLens(x: number, y: number, strength: number): void
   stats(): { count: number; dropped: number }
   primitive(index: number): Primitive
@@ -122,15 +122,27 @@ export function createRenderer(): Renderer {
     count++
   }
 
-  const lens = { x: 0, y: 0, strength: 0 }
-  const centre: [number, number] = [0, 0]
-  // the line being bent, shared with `piece` so bending allocates no closure per line
-  const bending = { rgb: line, alpha: 0, size: 0, dashed: 0 }
-  const piece = (x1: number, y1: number, x2: number, y2: number) => put(x1, y1, x2, y2, bending.rgb, bending.alpha, bending.size, LINE, bending.dashed)
+  const eraser = createEraser()
+  const PURPLE: Rgb = [162, 77, 255] // the cursor stays purple whatever colour the page loaded in
+  let last = 0, time = 0
 
   function point(x: number, y: number, rgb: Rgb, alpha: number, size: number, kind: number) {
-    if (lens.strength > 0) [x, y] = bend(x, y, lens.x, lens.y, lens.strength, centre)
-    put(x, y, x, y, rgb, alpha, size, kind, 0)
+    if (eraser.clearance(x, y) >= 0) put(x, y, x, y, rgb, alpha, size, kind, 0)
+  }
+
+  // the orb, one turning arc and three motes
+  function cursor() {
+    const { x, y, k } = eraser.pointer
+    if (k <= 0.01) return
+    put(x, y, x, y, PURPLE, k, 4.5 * k, DISC, 0)
+    for (let i = 0; i < 20; i++) {
+      const a = time * 3 + (Math.PI * 1.3 * i) / 20, b = time * 3 + (Math.PI * 1.3 * (i + 1)) / 20
+      put(x + Math.cos(a) * 13, y + Math.sin(a) * 13, x + Math.cos(b) * 13, y + Math.sin(b) * 13, PURPLE, 0.55 * k, WIDTHS[1] / 2, LINE, 0)
+    }
+    for (let j = 0; j < 3; j++) {
+      const a = time * (1.6 + j * 0.4) + j * 2.1, px = x + Math.cos(a) * 20, py = y + Math.sin(a) * 20
+      put(px, py, px, py, PURPLE, 0.8 * k, 1.2, DISC, 0)
+    }
   }
 
   return {
@@ -141,22 +153,32 @@ export function createRenderer(): Renderer {
       accent = nextAccent
       count = 0
       dropped = 0
+      const now = performance.now() / 1000
+      const dt = last ? Math.min(0.05, now - last) : 0
+      last = now
+      time += dt
+      eraser.step(dt)
     },
     segment(x1, y1, x2, y2, widthIndex, dashed, isAccent, alpha) {
-      bending.rgb = isAccent ? accent : line
-      bending.alpha = alpha
-      bending.size = WIDTHS[widthIndex] / 2
-      bending.dashed = dashed ? 1 : 0
-      bendSegment(x1, y1, x2, y2, lens.x, lens.y, lens.strength, piece)
+      const rgb = isAccent ? accent : line, half = WIDTHS[widthIndex] / 2, dash = dashed ? 1 : 0
+      if (!eraser.near(x1, y1, x2, y2)) {
+        put(x1, y1, x2, y2, rgb, alpha, half, LINE, dash)
+        return
+      }
+      const n = Math.min(120, Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 6)))
+      for (let i = 0; i < n; i++) {
+        const ax = x1 + ((x2 - x1) * i) / n, ay = y1 + ((y2 - y1) * i) / n, bx = x1 + ((x2 - x1) * (i + 1)) / n, by = y1 + ((y2 - y1) * (i + 1)) / n
+        const gap = eraser.clearance((ax + bx) / 2, (ay + by) / 2)
+        if (gap < 0) continue
+        const torn = gap < ERASER.edge // the torn edge glows purple
+        put(ax, ay, bx, by, torn ? PURPLE : rgb, torn ? Math.max(alpha, 0.6) : alpha, half, LINE, dash)
+      }
     },
     dot(x, y, size, alpha) { point(x, y, line, alpha, size / 2, SQUARE) },
     glint(x, y, radius, alpha) { point(x, y, accent, alpha, radius, DISC) },
-    setLens(x, y, strength) {
-      lens.x = x
-      lens.y = y
-      lens.strength = strength
-    },
+    setLens(x, y, strength) { eraser.move(x, y, strength) },
     end() {
+      cursor()
       geometry.instanceCount = count
       mesh.visible = count > 0
       buffer.clearUpdateRanges()

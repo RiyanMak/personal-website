@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { HOME, PLACES, STOPS } from '../../lib/schematic/content'
-import { RAD, discard, eye, flush, setCam, setLight, setViewport } from '../../lib/schematic/kit'
+import { JOURNEY, STOPS } from '../../lib/schematic/content'
+import { RAD, discard, flush, setCam, setLight, setViewport } from '../../lib/schematic/kit'
 import { createOffDuty } from '../../lib/schematic/stops/offduty'
-
-const trips = [
-  { name: 'Place A', lat: 51.5, lon: -0.1, caption: 'A.' },
-  { name: 'Place B', lat: 35.7, lon: 139.7, caption: 'B.' },
-  { name: 'Place C', lat: -33.9, lon: 151.2, caption: 'C.' },
-]
 
 function frame(scene: ReturnType<typeof createOffDuty>, q: number) {
   setViewport(1440, 900)
@@ -21,33 +15,25 @@ function frame(scene: ReturnType<typeof createOffDuty>, q: number) {
   flush(1, { segment: add, dot: add, glint: add })
   return count
 }
+const shown = (scene: ReturnType<typeof createOffDuty>) => scene.tags.filter(t => !t.hidden).map(t => t.t)
 
-test('the finished globe has turned the base towards the viewer', () => {
-  const scene = createOffDuty([], HOME)
+test('the journey is Mumbai, then Austin, then Dallas', () => {
+  expect(JOURNEY.map(p => p.name)).toEqual(['Mumbai', 'Austin', 'Dallas'])
+  const scene = createOffDuty(JOURNEY)
+  frame(scene, 0.1)
+  expect(shown(scene)).toEqual(['Mumbai'])
+  frame(scene, 0.55)
+  expect(shown(scene)).toContain('Austin')
+  expect(shown(scene)).not.toContain('Dallas')
   frame(scene, 1)
-  const tag = scene.tags.find(t => t.t === HOME.name)!
-  expect(tag.hidden).toBeFalsy()
-  const [ex, ey, ez] = eye()
-  const toTag = Math.hypot(tag.at[0] - ex, tag.at[1] - ey, tag.at[2] - ez)
-  const toCentre = Math.hypot(scene.centre[0] - ex, scene.centre[1] - ey, scene.centre[2] - ez)
-  expect(toTag).toBeLessThan(toCentre)
+  expect(shown(scene)).toEqual(expect.arrayContaining(['Austin', 'Dallas']))
 })
 
-test('each place adds an arc from the base, and its own label and caption', () => {
-  const bare = createOffDuty([], HOME)
-  const travelled = createOffDuty(trips, HOME)
-  expect(frame(travelled, 1)).toBeGreaterThan(frame(bare, 1) + 3 * 10)
-  expect(travelled.tags.map(t => t.t)).toEqual([HOME.name, 'Place A', 'Place B', 'Place C'])
-  expect(travelled.stepAt).toHaveLength(bare.stepAt.length + trips.length)
-})
-
-test('the captions on the page match the globe’s stages', () => {
+test('it takes its time: long scroll, captions matching the stages, and arcs that grow', () => {
   const copy = STOPS.find(stop => stop.id === 'offduty')!
-  expect(createOffDuty(PLACES, HOME).stepAt).toHaveLength(copy.steps.length - 1)
-})
-
-test('the globe ends with every one of the three places in sight', () => {
-  const scene = createOffDuty(PLACES, HOME)
-  frame(scene, 1)
-  expect(scene.tags.map(t => [t.t, Boolean(t.hidden)])).toEqual([['Austin', false], ['Dallas', false], ['Mumbai', false]])
+  const scene = createOffDuty(JOURNEY)
+  expect(copy.length).toBeGreaterThanOrEqual(7)
+  expect(scene.stepAt).toHaveLength(copy.steps.length - 1)
+  expect(copy.steps.slice(0, 3)).toEqual(JOURNEY.map(p => p.caption))
+  expect(frame(scene, 0.45)).toBeGreaterThan(frame(scene, 0.12))
 })

@@ -1,6 +1,6 @@
-// Stop 07: Off duty. A globe drawn in the page's own lines: continents, a mark at Riyan's city, and an arc to each of
-// Riyan's places (HOME and PLACES in ../content.ts). Coastlines come from Natural Earth (see coastline.ts).
-import { HOME, PLACES, type Place } from '../content'
+// Stop 07: Off duty. A globe drawn in the page's own lines, travelling Riyan's journey (JOURNEY in ../content.ts):
+// it faces each place in turn while an arc grows to it. Coastlines come from Natural Earth (see coastline.ts).
+import { JOURNEY, type Place } from '../content'
 import { L, RAD, TAU, Y0, clamp, eInOut, eye, glint, lerp, live, mkPath, pulse, ring, span, type Vec3 } from '../kit'
 import { COASTLINE } from './coastline'
 import type { SceneDef, Tag } from './types'
@@ -86,43 +86,37 @@ function arc(a: Vec3, b: Vec3) {
   })
 }
 
-// The way round the globe from one longitude to another that is shorter.
-const lonToward = (from: number, to: number) => from + ((((to - from) % 360) + 540) % 360) - 180
-const blend = (a: View, b: View, k: number): View => ({ lat: lerp(a.lat, b.lat, k), lon: lerp(a.lon, lonToward(a.lon, b.lon), k) })
-
 export interface GlobeScene extends SceneDef { centre: Vec3 }
 
-export function createOffDuty(places: Place[], base: Place): GlobeScene {
-  const home = unit(base.lat, base.lon)
-  const arrive = places.length ? 0.45 : 0.66 // when the globe has turned to the base
-  const starts = places.map((_, i) => 0.6 + (0.4 * i) / places.length)
-  const arcs = places.map(place => arc(home, unit(place.lat, place.lon)))
-  // while an arc draws, the globe faces its middle so both ends can be seen
-  const middles: View[] = places.map(place => {
-    const far = unit(place.lat, place.lon), m: Vec3 = [home[0] + far[0], home[1] + far[1], home[2] + far[2]]
-    const length = Math.hypot(...m) || 1
-    return { lat: Math.asin(m[1] / length) / RAD, lon: Math.atan2(m[0], m[2]) / RAD }
-  })
-  const spots = [home, ...places.map(place => unit(place.lat, place.lon))]
-  const near = spots.map((spot, i) => i > 0 && Math.acos(clamp(home[0] * spot[0] + home[1] * spot[1] + home[2] * spot[2], -1, 1)) < NEAR)
-  const crowded = near.some(Boolean)
-  const above = '-180%' // clear of the pin it names, which faces the viewer head on
-  const tags: Tag[] = [
-    // with a neighbour, home's label goes below and left of its pin and the neighbour's above and right
-    { id: 'BASE', t: base.name, at: [0, 0, 0], ...(crowded ? { ax: '-100%', ay: '60%' } : { ay: above }) },
-    ...places.map((place, i) => ({ id: `T${i}`, t: place.name, at: [0, 0, 0] as Vec3, from: starts[i], ...(near[i + 1] ? { ax: '0%', ay: above } : { ay: above }) })),
-  ]
-  // how far into a close-up the camera is: 1 while a neighbour of home has the stage
-  const closeness = (q: number) =>
-    places.reduce((most, _, i) => (near[i + 1] ? Math.max(most, span(q, starts[i] - 0.1, starts[i] + 0.04) - span(q, starts[i] + 0.18, starts[i] + 0.3)) : most), 0)
+// when each leg of the journey is flown; the globe rests between them
+const LEGS: [number, number][] = [[0.14, 0.42], [0.52, 0.68]]
 
-  function viewAt(q: number): View {
-    let view = blend({ lat: 15, lon: base.lon - 150 }, base, eInOut(span(q, 0, arrive)))
-    middles.forEach((middle, i) => {
-      view = blend(view, middle, eInOut(span(q, starts[i], starts[i] + 0.24 / places.length)))
+export function createOffDuty(journey: Place[]): GlobeScene {
+  const spots = journey.map(place => unit(place.lat, place.lon))
+  const legs = journey.slice(1).map((_, i) => LEGS[i] ?? LEGS[LEGS.length - 1])
+  const arcs = legs.map((_, i) => arc(spots[i], spots[i + 1]))
+  // places that share a patch of screen: zoom in on them and part their labels
+  const near = spots.map((spot, i) => i > 0 && Math.acos(clamp(spots[i - 1][0] * spot[0] + spots[i - 1][1] * spot[1] + spots[i - 1][2] * spot[2], -1, 1)) < NEAR)
+  const above = '-180%'
+  const tags: Tag[] = journey.map((place, i) => ({
+    id: `P${i}`, t: place.name, at: [0, 0, 0] as Vec3,
+    ...(near[i + 1] ? { ax: '-100%', ay: '60%' } : near[i] ? { ax: '0%', ay: above } : { ay: above }),
+  }))
+
+  // where the traveller is: resting on a place, or somewhere along the arc between two
+  function viewAt(q: number): { lat: number; lon: number } {
+    let u: Vec3 = spots[0]
+    legs.forEach(([from, to], i) => {
+      const k = eInOut(span(q, from, to))
+      if (k <= 0) return
+      const x = k * ARC_STEPS, j = Math.min(ARC_STEPS - 1, Math.floor(x)), a = arcs[i][j].u, b = arcs[i][j + 1].u, f = x - j
+      u = [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]
     })
-    return view
+    const length = Math.hypot(...u) || 1
+    return { lat: Math.asin(clamp(u[1] / length, -1, 1)) / RAD, lon: Math.atan2(u[0], u[2]) / RAD }
   }
+
+  const closeness = (q: number) => legs.reduce((most, [from, to], i) => (near[i + 1] ? Math.max(most, span(q, from - 0.04, to)) : most), 0)
 
   function drawArc(i: number, progress: number, t: number) {
     const camera = eye()
@@ -133,15 +127,16 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
       path.push([p[0], p[1], p[2]])
       if (k) L(path[k - 1][0], path[k - 1][1], path[k - 1][2], p[0], p[1], p[2], facing(n, p, camera) ? 0.95 : 0.15, 1)
     }
-    if (progress < 1) glint(p[0], p[1], p[2], 2.6)
-    else if (live) pulse(mkPath(path), (t * 0.22 + i * 0.31) % 1, 0.12)
+    if (progress < 1) glint(p[0], p[1], p[2], 3.2)
+    else if (live) pulse(mkPath(path), (t * 0.16 + i * 0.31) % 1, 0.12)
   }
 
   return {
     id: 'offduty',
     centre: CENTRE,
     warm: 0.5,
-    stepAt: places.length ? [0.15, 0.3, 0.45, ...starts] : [0.2, 0.4, 0.58],
+    // each place's caption takes over as it is reached, then the three closing lines
+    stepAt: [...legs.map(([from, to]) => lerp(from, to, 0.75)), 0.76, 0.84, 0.92],
     legendAt: [],
     tags,
     floor: [-8, 8, -5, 4],
@@ -152,9 +147,8 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
       return { x: 0, z: 0, y: CENTRE[1], az: 0, el: EL, dist, cx: phone ? 0.5 : 0.6, cy: phone ? 0.6 : 0.55, lx: 0, lz: 0, lr2: 60 }
     },
     draw(q, t) {
-      const view = viewAt(q)
-      aim({ lat: view.lat, lon: view.lon + (live && q >= arrive ? Math.sin(t * 0.25) * 3 : 0) })
-      const grown = 0.4 + 0.6 * span(q, 0, 0.12)
+      aim(viewAt(q))
+      const grown = 0.4 + 0.6 * span(q, 0, 0.06)
       drawRuns(GRID, 0.26 * grown, 0.07 * grown)
       drawRuns(COASTS, 0.95 * grown, 0.13 * grown)
       drawEdge(0.7 * grown)
@@ -162,21 +156,22 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
       L(0, 0, 0, 0, CENTRE[1] - R, 0, 0.5)
       ring(0, 0, 0, 1.1, 0.3, 0, 2)
 
-      const done: Record<string, number> = { BASE: span(q, arrive - 0.16, arrive) }
-      places.forEach((_, i) => {
-        done[`T${i}`] = span(q, starts[i] + 0.08 / places.length, starts[i] + 0.34 / places.length)
-        if (done[`T${i}`] > 0) drawArc(i, done[`T${i}`], t)
+      const done: Record<string, number> = {}
+      legs.forEach(([from, to], i) => {
+        const progress = eInOut(span(q, from, to))
+        if (progress > 0) drawArc(i, progress, t)
       })
 
       const camera = eye()
       spots.forEach((spot, i) => {
+        const reached = i === 0 ? span(q, 0.01, 0.05) : span(q, lerp(legs[i - 1][0], legs[i - 1][1], 0.7), legs[i - 1][1])
+        done[`P${i}`] = reached
         turn(spot, 1, n, p)
         const seen = facing(n, p, camera)
         turn(spot, 1.09, n, q0)
-        const reached = i === 0 ? done.BASE : done[`T${i - 1}`]
         if (seen && reached > 0) {
           L(p[0], p[1], p[2], q0[0], q0[1], q0[2], 1, 1, 0, 1)
-          glint(q0[0], q0[1], q0[2], i === 0 ? 3.4 : 2.6)
+          glint(q0[0], q0[1], q0[2], 3)
         }
         turn(spot, 1.15, n, q0)
         tags[i].hidden = !seen || reached <= 0
@@ -187,4 +182,4 @@ export function createOffDuty(places: Place[], base: Place): GlobeScene {
   }
 }
 
-export default createOffDuty(PLACES, HOME)
+export default createOffDuty(JOURNEY)

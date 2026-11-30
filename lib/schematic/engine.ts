@@ -54,7 +54,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
 
   const mouse = { x: 0, y: 0, on: false }
   const par = { x: 0, y: 0 }
-  // the Infinity pointer trails the cursor a touch, and swells and fades as the cursor arrives and leaves
+  // the purple cursor trails the mouse a touch, and swells and fades as it arrives and leaves
   const lens = { x: 0, y: 0, strength: 0 }
   const follow = (dt: number) => {
     if (mouse.on) {
