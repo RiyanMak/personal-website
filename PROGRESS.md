@@ -95,7 +95,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 1. **Live now and needing attention:** Off duty shows five "Placeholder" frames; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
 2. **Riyan reviews the colours**, then Claude pushes `revamp` for a preview if asked.
-3. **Riyan picks interest ideas** and the music route. Proposed on 30 November: Off duty becomes the interests stop; a watch log from AniList; a games loadout; a food and matcha tasting log; a line-drawn trips globe; Last.fm for music (Apple Music's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top) plus an Apple Music playlist embed.
+3. **Riyan picked two interest ideas** on 30 November: the trips globe (a wireframe globe with arcs to places Riyan has been) and the Infinity pointer (lines bend away from the cursor and never quite touch it). Both await a short design and Riyan's go. The globe needs Riyan's list of places.
+   **To do later: music from Last.fm** ("sure make the last.fm a todo feature"). Originally proposed: Proposed on 30 November: Off duty becomes the interests stop; a watch log from AniList; a games loadout; a food and matcha tasting log; a line-drawn trips globe; Last.fm for music (Apple Music's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top) plus an Apple Music playlist embed.
 4. **Then design it** (Impeccable owns design) and plan before building. Any API key goes in Vercel's environment variables: the repository is public.
 5. **Left over:** the known gaps above, a favicon, soft focus, the crew.
 
