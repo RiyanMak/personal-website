@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { L, discard, flush, keyed, project, setCam, setLight, setViewport, span } from '../../lib/schematic/kit'
+import { L, discard, flush, keyed, line2, project, setCam, setLight, setViewport, span } from '../../lib/schematic/kit'
 
 const recorder = () => {
   const segs: unknown[][] = []
@@ -38,4 +38,14 @@ test('a line behind the camera draws nothing', () => {
 test('stage helpers', () => {
   expect(keyed(0.5, [[0, 0], [1, 10]])).toBe(5)
   expect(span(0.5, 0.4, 0.6)).toBeCloseTo(0.5)
+})
+
+test('wires that share a stretch are painted once, as the canvas painted one path', () => {
+  const { segs, sink } = recorder()
+  line2(0, 0, 100, 0, 1)
+  line2(150, 0, 50, 0, 1) // overlaps, and runs the other way
+  line2(150, 0, 200, 0, 1) // carries on from the end
+  line2(0, 10, 100, 10, 1) // a different line
+  flush(1, sink)
+  expect(segs.map(s => s.slice(0, 4))).toEqual([[0, 0, 200, 0], [0, 10, 100, 10]])
 })

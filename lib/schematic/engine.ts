@@ -6,7 +6,9 @@ import { $, $$, docTop } from './dom'
 import { HUB_D, HUB_R, createHub } from './hub'
 import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
-import { deckWires, type Entry } from './wires'
+import { createStops, type View } from './stop-runtime'
+import { SCENES } from './stops'
+import { deckWires, joins, type Entry } from './wires'
 
 export interface EngineOptions { reduce: boolean; fine: boolean }
 export interface Engine { frame(t: number): void; measure(): void; destroy(): void }
@@ -30,6 +32,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null
   const nextIn: Entry = { x: 0, y: 0, a: 0 }
+  const stops = createStops(SCENES)
+  const view: View = { W: 1, H: 1, phone: false, motion, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }
 
   const colors = { line: BLACK, accent: BLACK, deep: BLACK }
   const readColors = () => {
@@ -64,6 +68,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dBot = dTop + deckSec.offsetHeight
     kTop = docTop(contact)
     cards?.layout(W, H, phone, dLen)
+    Object.assign(view, { W, H, phone, par, mouse })
+    stops.measure(H, phone)
   }
 
   // The name leaves line by line as the page starts to move.
@@ -88,7 +94,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   }
 
   function drawDeckWires(y: number, p: number) {
-    if (!cards || y <= dTop - H || y >= kTop) return
+    const first = stops.list[0]
+    if (!cards || y <= dTop - H || y >= (first ? first.top + 0.6 * first.len : kTop)) return
     const off = y < dTop ? dTop - y : y > dTop + dLen ? dTop + dLen - y : 0
     deckWires(p, off, T, { W, H, phone, ch: cards.height, K: cards.K, flipAt: cards.flipAt, cards: cards.positions() }, nextIn)
   }
@@ -127,7 +134,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const flood = motion
       ? sm(seg(y, 0.9 * H, dTop + 0.35 * H)) * (1 - sm(seg(y, dTop + dLen - 0.35 * H, dTop + dLen + 0.95 * H)))
       : sm(seg(y, dTop - 0.7 * H, dTop - 0.1 * H)) * (1 - sm(seg(y, dBot - 0.8 * H, dBot - 0.1 * H)))
-    const bg = mix(BLACK, colors.deep, flood)
+    const bg = mix(BLACK, colors.deep, Math.max(flood, stops.warm(y, H)))
     const barKey = y + 30 > kTop ? 'accent' : bg.join()
     if (barKey !== barColour) {
       barColour = barKey
@@ -140,14 +147,22 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const labelOpacity = hubAlpha > 0.01 ? (motion ? (1 - seg(y, 0.04 * H, 0.3 * H)) * clamp((T - 1.7) / 0.7) : 1 - seg(y, 0.1 * H, 0.6 * H)) : 0
     hubTagBox.style.opacity = labelOpacity.toFixed(2)
     if (cards) title(y, p, bg, stretch, cards.K)
+    bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
     // draw
     renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
     renderer.begin(colors.line, colors.accent)
     if (hubAlpha > 0.01) drawHubLayer(u, p, hubAlpha, labelOpacity)
     else hub.dial(0)
-    drawDeckWires(y, p)
-    flush(1, renderer)
+    stops.draw(y, T, view, renderer)
+    if (motion) {
+      const first = stops.list[0]
+      nextIn.a = first?.vis && first.in.ok ? first.a * (1 - seg(first.q, 0.45, 0.6)) : 0
+      if (first) { nextIn.x = first.in.x; nextIn.y = first.in.y }
+      drawDeckWires(y, p)
+      joins(stops.list, T, H)
+      flush(1, renderer)
+    }
     renderer.end()
   }
 
@@ -161,8 +176,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const settleTimer = motion ? window.setTimeout(() => { root.classList.add('settled'); settled = true }, Math.max(0, 1500 - performance.now())) : 0
   window.__sch = {
     ready: false,
-    stops: [],
-    stopY: () => -1,
+    get stops() { return stops.list.map(s => (s.dead ? '!' : '') + s.def.id) },
+    stopY: (id, q) => {
+      const stop = stops.list.find(s => s.def.id === id)
+      return stop ? stop.top + q * stop.len : -1
+    },
     deckY: p => dTop + p * dLen,
     cards: () => (cards ? cards.positions().map((at, i) => ({ ...at, flipped: cards.flipped(i) })) : []),
     frameMs: [],
@@ -185,6 +203,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       lines.forEach(el => { el.style.transform = '' })
       heroFoot.style.opacity = ''
       cards?.destroy()
+      stops.destroy()
+      bar.classList.remove('ink')
       deckTitle.removeAttribute('style')
       delete window.__sch
     },

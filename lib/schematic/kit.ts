@@ -142,6 +142,42 @@ export function dot(x: number, y: number, z: number, a: number) {
   if (ai) dots[ai].push(pt.x, pt.y, clamp((1.15 * cam.focus) / pt.z, 0.8, 2.2))
 }
 
+type Span = [t0: number, t1: number, x0: number, y0: number, x1: number, y1: number]
+
+// The prototype's canvas stroked each bucket as one path, so wires that share a stretch were painted once. The graphics
+// card paints each segment, which would stack their opacity. Join segments on the same line that touch or overlap.
+function union(b: number[]) {
+  if (b.length <= 4) return b
+  const byLine = new Map<string, Span[]>()
+  for (let i = 0; i < b.length; i += 4) {
+    let x0 = b[i], y0 = b[i + 1], x1 = b[i + 2], y1 = b[i + 3]
+    if (x1 < x0 || (x1 === x0 && y1 < y0)) [x0, y0, x1, y1] = [x1, y1, x0, y0]
+    const length = Math.hypot(x1 - x0, y1 - y0)
+    const ux = length ? (x1 - x0) / length : 1, uy = length ? (y1 - y0) / length : 0
+    const key = `${Math.round(Math.atan2(uy, ux) * 200)},${Math.round((ux * y0 - uy * x0) * 2)}`
+    const span: Span = [ux * x0 + uy * y0, ux * x1 + uy * y1, x0, y0, x1, y1]
+    const group = byLine.get(key)
+    if (group) group.push(span)
+    else byLine.set(key, [span])
+  }
+  const out: number[] = []
+  for (const spans of byLine.values()) {
+    spans.sort((p, q) => p[0] - q[0])
+    let [, end, x0, y0, x1, y1] = spans[0]
+    for (let i = 1; i < spans.length; i++) {
+      const next = spans[i]
+      if (next[0] <= end + 0.5) {
+        if (next[1] > end) { end = next[1]; x1 = next[4]; y1 = next[5] }
+      } else {
+        out.push(x0, y0, x1, y1)
+        ;[, end, x0, y0, x1, y1] = next
+      }
+    }
+    out.push(x0, y0, x1, y1)
+  }
+  return out
+}
+
 /** Hands everything collected so far to the sink, with alpha scaled by `mul`, and empties the buckets. */
 export function flush(mul: number, sink: Sink) {
   for (let ai = 1; ai < 8; ai++) {
@@ -151,7 +187,8 @@ export function flush(mul: number, sink: Sink) {
   }
   for (const [key, b] of buckets) {
     const widthIndex = (key >> 2) & 3, dashed = ((key >> 1) & 1) === 1, accent = (key & 1) === 1, alpha = ((key >> 4) / 15) * mul
-    for (let i = 0; i < b.length; i += 4) sink.segment(b[i], b[i + 1], b[i + 2], b[i + 3], widthIndex, dashed, accent, alpha)
+    const lines = dashed ? b : union(b) // dashes restart on every segment, so those stay as they are
+    for (let i = 0; i < lines.length; i += 4) sink.segment(lines[i], lines[i + 1], lines[i + 2], lines[i + 3], widthIndex, dashed, accent, alpha)
     b.length = 0
   }
   for (let i = 0; i < glints.length; i += 3) sink.glint(glints[i], glints[i + 1], glints[i + 2], mul)

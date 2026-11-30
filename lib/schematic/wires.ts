@@ -1,6 +1,7 @@
-// Screen-space wires: the ones around the cards, and (Task 7) the joins from one system to the next.
+// Screen-space wires: the ones around the cards, and the joins from one system to the next.
 
 import { clamp, eInOut, eOut, glint2, lerp, line2, seg } from './kit'
+import type { StopState } from './stop-runtime'
 
 export interface DeckGeometry {
   W: number
@@ -57,6 +58,25 @@ export function wireInto(sx: number, sy: number, bx: number, by: number, a: numb
   }
   for (let i = 0; i < 3; i++) line2(bx, lerp(stub, by, i / 3), bx, lerp(stub, by, (i + 1) / 3), a * lerp(up, 1, (i + 1) / 3))
   return [sx, sy, sx, mid, bx, mid, bx, by]
+}
+
+// The wire out of one stop runs down the page and into the next, so there is always a line between two systems.
+export function joins(stops: StopState[], t: number, H: number) {
+  stops.forEach((from, i) => {
+    const to: StopState | undefined = stops[i + 1]
+    if (from.vis && from.out.ok) {
+      const grow = from.off < 0 ? 1 : eOut(seg(from.q, 0.95, 1)), sx = from.out.x, sy = from.out.y
+      if (grow <= 0) return
+      if (grow >= 1 && to?.vis && to.in.ok && to.in.y > sy + 40) {
+        const up = clamp((sy + 160) / 120), route = wireInto(sx, sy, to.in.x, to.in.y, 0.75, up)
+        if (up > 0.3) for (let k = 0; k < 2; k++) spark(route, (t * 0.35 + k * 0.5) % 1, 0.06)
+      } else {
+        const ey = lerp(sy, Math.max(sy, H + 30), grow)
+        line2(sx, sy, sx, ey, 0.75)
+        if (grow >= 1) for (let k = 0; k < 2; k++) spark([sx, sy, sx, ey], (t * 0.35 + k * 0.5) % 1, 0.06)
+      }
+    } else if (to?.vis && to.in.ok) wireInto(to.in.x, -1000, to.in.x, to.in.y, 0.75 * to.a * (1 - seg(to.q, 0.45, 0.6)), 0)
+  })
 }
 
 /** One wire comes down to the deck, splits to the four cards, and leaves again as one. */
