@@ -76,7 +76,8 @@ Working assumptions, not yet confirmed by Riyan:
 - Riyan's ruling of 2026-11-29, second session, which reorders the direction above: "right now the website is cute but it needs to look more technical. I want the website to be technical by default and then we can add the cute stuff on top of that afterwards." The technical look is the base and has to stand without the agents; the agents return later as a layer on top.
 - The tenth prototype, "The Schematic", was built for that ruling (2026-11-29): Riyan's systems drawn as line models on true black. Riyan on its first three scenes: "This looks very good." All seven stops are now drawn and published at https://claude.ai/artifact/L39gZ3vFKAy9MoTGTXtsZB, which Riyan shared with anyone who has the link. Riyan on the full page: "It looks good i like it." Riyan replaced the accent choices: no gold; each load is red, blue or purple at random. `PROGRESS.md` has the detail.
 - Built (30 November 2026): The Schematic is the home page on the branch `revamp`, not yet merged. Measured results and known gaps are in `PROGRESS.md`.
-- **Open, marked `TODO(content):` in `lib/schematic/content.ts`:** Riyan's part in Ares and its link; BSG's stack wording; HeadAI's description; Off duty's photos, songs and named spots. HerHope and NeuroCam are not on the new home page; Riyan deferred that on 29 November.
+- **Open, marked `TODO(content):` in `lib/schematic/content.ts`:** Riyan's part in Ares and its link; BSG's stack wording; HeadAI's description; Off duty's places and home city for the globe, photos, songs and named spots. HerHope and NeuroCam are not on the new home page; Riyan deferred that on 29 November.
+- Third-party material on the page: the globe's coastlines come from Natural Earth's 1:110m data (public domain, naturalearthdata.com).
 - **Open:** voice.
 - **Open:** anti-references.
 - **Open:** what Riyan does and does not want from logartis.info and animejs.com.

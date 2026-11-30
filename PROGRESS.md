@@ -21,7 +21,7 @@ The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 58. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 69. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -93,9 +93,9 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## What to do next
 
-1. **Live now and needing attention:** Off duty shows five "Placeholder" frames; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
+1. **Live now and needing attention:** the live site still shows five "Placeholder" frames in Off duty until `revamp` is merged; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
 2. **Riyan reviews the colours**, then Claude pushes `revamp` for a preview if asked.
-3. **Riyan picked two interest ideas** on 30 November: the trips globe (a wireframe globe with arcs to places Riyan has been) and the Infinity pointer (lines bend away from the cursor and never quite touch it). Both await a short design and Riyan's go. The globe needs Riyan's list of places.
+3. **Built on 30 November, on `revamp`, not pushed:** the Infinity pointer (`lib/schematic/lens.ts`; mouse only, off under reduced motion) and a globe in Off duty in place of the five empty frames (`stops/offduty.ts`; coastlines from Natural Earth 1:110m, public domain). Riyan said "yes start the infinity pointer, and replace the frames with the globe". The globe marks only UT Dallas until Riyan gives the places and home city: add them to `TRIPS` (and change `BASE` if home is elsewhere) in `content.ts`, and each gets an arc, a label and a caption.
    **To do later: music from Last.fm** ("sure make the last.fm a todo feature"): playing now, this week and this month, which needs a Last.fm account and an app that sends Apple Music plays to it, plus an Apple Music playlist embed for "on repeat". Apple's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top. Proposed and not picked: an AniList watch log, a games loadout, a food and matcha tasting log and a small wire puzzle. Whether Off duty becomes the home for interests is undecided.
 4. **Then design it** (Impeccable owns design) and plan before building. Any API key goes in Vercel's environment variables: the repository is public.
 5. **Left over:** the known gaps above, a favicon, soft focus, the crew.
