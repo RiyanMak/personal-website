@@ -58,3 +58,30 @@ test('initial JavaScript stays within 150 kB gzipped', async ({ request }) => {
   console.log(`initial JavaScript: ${(total / 1024).toFixed(1)} kB gzipped`)
   expect(total).toBeLessThanOrEqual(150 * 1024)
 })
+
+test('the biggest thing on screen paints with the page, not after the intro', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await page.waitForTimeout(2500)
+  const delay = await page.evaluate(() => new Promise<number>(resolve => {
+    new PerformanceObserver(list => {
+      const largest = list.getEntries().at(-1)!
+      resolve(largest.startTime - performance.getEntriesByName('first-contentful-paint')[0].startTime)
+    }).observe({ type: 'largest-contentful-paint', buffered: true })
+  }))
+  expect(delay).toBeLessThan(300)
+})
+
+test('a browser that reports a major performance caveat gets the text version', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      // what a browser does when it could only draw badly and the page asks not to accept that
+      if (String(args[0]).startsWith('webgl') && (args[1] as WebGLContextAttributes | undefined)?.failIfMajorPerformanceCaveat) return null
+      return original.apply(this, args)
+    } as typeof HTMLCanvasElement.prototype.getContext
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/)
+  await expect(page.locator('#scene')).toHaveCount(0)
+})

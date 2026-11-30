@@ -21,7 +21,8 @@ export default function StageLoader() {
   const [lost, setLost] = useState(false)
 
   useEffect(() => {
-    if (!document.createElement('canvas').getContext('webgl2')) return
+    // a browser that says it could only draw this badly keeps the text page
+    if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) return
     let cancelled = false
     import('./Stage').then(module => { if (!cancelled) setStage(() => module.default) }, fallBack)
     return () => { cancelled = true }

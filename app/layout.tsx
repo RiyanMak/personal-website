@@ -47,9 +47,9 @@ const personJsonLd = {
   ],
 };
 
-// Runs before first paint: picks the accent for this load and, if motion and WebGL are available, switches on the
-// pinned layout. Written as a string because it must not wait for React.
-const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2'))d.classList.add('live')})()`;
+// Runs before first paint: picks the accent for this load and, if motion is allowed and the graphics card can draw
+// (not a software fallback), switches on the pinned layout. Written as a string because it must not wait for React.
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true}))d.classList.add('live')})()`;
 
 export default function RootLayout({
   children,

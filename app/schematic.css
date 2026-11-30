@@ -56,11 +56,12 @@ h1 { margin: 0; font: 500 clamp(36px, min(13.4vw, 24vh), 250px)/0.86 var(--sans)
 .ln { display: block; overflow: clip; }
 .ln > span { display: block; transform-origin: 0 100%; }
 @keyframes sch-rise { from { transform: translate3d(0, 104%, 0); } }
-@keyframes sch-fade { from { opacity: 0; } }
+/* the lines under the name rise but never start invisible: they are the largest thing the browser times */
+@keyframes sch-lift { from { transform: translate3d(0, 14px, 0); } }
 html.live:not(.settled) .ln > span { animation: sch-rise 1s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 html.live:not(.settled) .ln + .ln > span { animation-delay: 0.09s; }
 .hero-foot { position: absolute; left: var(--gl); right: var(--gr); bottom: clamp(22px, 4.6vh, 46px); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-html.live:not(.settled) .hero-foot { animation: sch-fade 0.9s ease-out 0.5s backwards; }
+html.live:not(.settled) .hero-foot { animation: sch-lift 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards; }
 .role { margin: 0; display: contents; font: 400 clamp(17px, 1.9vw, 28px)/1.16 var(--sans); letter-spacing: -0.012em; }
 .role span { font: inherit; white-space: nowrap; }
 .role span + span { max-width: 27ch; white-space: normal; text-align: right; text-wrap: balance; order: 3; }
