@@ -1,8 +1,61 @@
 # Portfolio revamp: progress
 
-Last updated: 29 November 2026, end of the second session.
+Last updated: 30 November 2026, after the site build.
 
 To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and continue from 'What to do next'."**
+
+## The site (built on `revamp`)
+
+The Schematic is now the home page of the Next.js site, on the branch `revamp`. It is committed, **not pushed and not merged**. Merging to `main` would, as far as we know, put it live.
+
+**Look at it:** `git switch revamp && npm install && npm run build && npm start`, then open `http://localhost:3000`.
+
+**Where the code is**
+
+| Path | What it holds |
+|---|---|
+| `lib/schematic/content.ts` | Every word on the page, and each stop's length |
+| `lib/schematic/kit.ts` | The camera maths and drawing calls |
+| `lib/schematic/renderer.ts` | One three.js shader that draws everything |
+| `lib/schematic/engine.ts`, `cards.ts`, `wires.ts`, `hub.ts`, `stop-runtime.ts` | Scroll, card section, wires, landing model, stops |
+| `lib/schematic/stops/*.ts` | One file per stop |
+| `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
+
+**Tests:** `npm test` builds and runs all 57. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+
+**Measured on 29 and 30 November, local server, M4 Pro**
+
+| What | Result |
+|---|---|
+| Frame rate scrolling the whole page, 120 Hz screen | 120 fps, 95th percentile 9.2 ms, no frame over 20 ms |
+| JavaScript per frame | median 1.1 ms, 95th percentile 2.1 ms |
+| JavaScript at first load, gzipped | 133.0 kB (budget 150) |
+| Loaded after first paint | about 302 kB |
+| Lighthouse mobile with a graphics card | performance 100, accessibility 100, best practices 96 (no favicon), SEO 100 |
+| Lighthouse with software drawing forced | performance 68 (3.5 s blocked) |
+| Largest paint | 0.9 s (was 4.1 s until the role line stopped fading in from invisible) |
+| WebKit 27.2 and Firefox 159 | all seven stops run |
+
+One early Lighthouse run scored 51 and could not be reproduced. **Not checked:** real Safari, a real phone, a deployed copy.
+
+**Differences from the prototype, on purpose**
+
+- The name and role line rise as soon as the page paints, not after the script loads.
+- One shader draws everything, so sparks paint over wires as the prototype did.
+- Phones draw fewer floor points. A few labels that now clear the text are shown (YOLO "Question").
+- The contact block has an "All projects" link.
+- A browser with no usable graphics card gets the text version.
+
+**Known gaps, found by the branch review and left for Riyan to decide**
+
+- A link such as "Contact" does not update the address, so Back leaves the site.
+- On a slow connection, captions are hidden until the 3D has loaded.
+- Tablets get the full desktop drawing. The plan said touch devices get the lighter one.
+- After falling back to text, the top screen does not resize when a phone is rotated.
+- A stop that crashes is switched off, but no test covers that.
+- Older, not from this work: `/projects` cannot scroll, so its last project is unreachable; the site has no favicon; five old components are unused.
+
+**Left out:** soft focus (the plan's last task), which needs Riyan's eye.
 
 ## The current prototype: "The Schematic"
 
@@ -15,10 +68,10 @@ To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and contin
 
 ## Where we are
 
-- **Phase:** plan (Phase 2 of the brief), waiting at Checkpoint 3. Checkpoint 2 closed on 29 November: Riyan liked the full page and approved the architecture.
-- **Site code:** untouched. No dependency added. Everything so far is prototype work under `design/`.
-- **Git:** Riyan committed the docs and prototypes to `main` on 29 November (`6e3eee5`, "revamp design and plan docs") and pushed it. Work after that commit is uncommitted: the changes to `design/prototypes/schematic.html`, `PROGRESS.md`, `PRODUCT.md`, the new folder `design/prototypes/schematic/`, and `design/prototypes/tools-schematic.tar.gz`. Claude has not committed anything and was not asked to.
-- **Direction:** a technical base first: Riyan's own systems drawn as line models in one dark, continuous scene, plus the section where expertise cards fan out and flip on scroll. The crew of small agents comes back afterwards as a layer on top.
+- **Phase:** built and verified (Phases 3 and 4 of the brief). Checkpoint 3 closed on 29 November: Riyan said "go ahead and start working on it".
+- **Site code:** rebuilt on `revamp`, see "The site" above. Next.js 16.4.6 (pinned), React 19.3.1, three.js, React Three Fiber, Lenis, GSAP, Playwright.
+- **Git:** `main` is as Riyan left it (`6e3eee5`). All work since is on `revamp`, committed, not pushed.
+- **Direction:** a technical base first. The crew of small agents comes back afterwards as a layer on top.
 
 ## What Riyan has decided
 
@@ -40,11 +93,12 @@ To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and contin
 
 ## What to do next
 
-1. **Riyan approves the build plan** (Checkpoint 3): `docs/superpowers/plans/2026-11-29-schematic-site.md`. With it, three decisions listed at its top: the branch (recommended `revamp/2026-11-29`, because the brief's branch rule and Riyan's later work on `main` disagree), HerHope and NeuroCam leaving the home page, and the five "Placeholder" frames in Off duty.
-2. **Build it** (Phase 3), task by task. Tasks 1 to 7 and 9 to 10 in order; Task 8 as one subagent per stop.
-3. **Republish the prototype** if Riyan still wants the link updated. The 29 November publish of the shortened, red/blue/purple page was blocked by the permission classifier (the page carries Riyan's email and the link is public); Riyan has to allow it. The local files already hold the change.
-4. **Before launch, Riyan rules on:** HeadAI's one-line description, BSG's stack wording, Ares' link and Riyan's own part (see "Still needed from Riyan").
-5. **Second pass: the crew.** Put the small agents back on top of the approved base. The seven stops on the landing model are the seats for the crew's seven agents. When this happens is Riyan's call.
+1. **Riyan looks at the built site** (see "The site") and says what to change.
+2. **Riyan decides when to merge `revamp` into `main`.** That is likely to publish it.
+3. **Riyan sends the photos and songs** for Off duty. Until then the live page would show five "Placeholder" frames.
+4. **Before launch, Riyan rules on** every `TODO(content)`: HeadAI's description, BSG's stack wording, Ares' link and Riyan's own part, and the Off duty material. HerHope and NeuroCam are deferred ("dont worry about HerHope and NeuroCam right now").
+5. **Optional:** the known gaps above, soft focus, and republishing the prototype link (blocked on 29 November by the permission classifier; the local file holds the change).
+6. **Second pass: the crew.** Riyan's call when. A matching three.js camera is needed if the crew are solid 3D.
 
 ## How The Schematic is built
 

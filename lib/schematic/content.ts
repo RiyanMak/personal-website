@@ -71,6 +71,7 @@ export const STOPS: StopCopy[] = [
     legendLabel: 'The seven agents',
     legend: ['Lab', 'Radiology', 'History', 'Summarize', 'Wellness', 'Next Steps', 'Insurance'],
   },
+  // TODO(content): Riyan's own part in Ares, and which link to show.
   {
     id: 'ares',
     name: 'Ares',
@@ -90,6 +91,7 @@ export const STOPS: StopCopy[] = [
     legendLabel: 'The kill path',
     legend: ['Bait', 'Defender', 'Kill switch', 'Levers', 'Report'],
   },
+  // TODO(content): Riyan to confirm the stack wording (the repository has three Go services and an Express sign-in server).
   {
     id: 'bsg',
     name: 'BSG',
@@ -110,6 +112,7 @@ export const STOPS: StopCopy[] = [
     legendLabel: 'The services',
     legend: ['Caddy', 'Server', 'Central', 'RTC', 'Worker'],
   },
+  // TODO(content): Riyan to confirm the description. This follows the README; the old site said it routes to specialist models.
   {
     id: 'headai',
     name: 'HeadAI',
