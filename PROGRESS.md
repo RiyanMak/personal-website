@@ -66,6 +66,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - **Riyan's verdict so far:** on the first three scenes (landing, cards, CareRelay), "This looks very good." Riyan has not yet seen the six stops added after that.
 - **Where the files are:** `design/prototypes/schematic.html` and the folder `design/prototypes/schematic/`. The section "How The Schematic is built" below explains them.
 
+**Preview of the unpushed work:** https://claude.ai/artifact/EfiqvsGXQhMu8zj1Eark99 (private, 30 November): the whole page with the globe and the Infinity pointer, bundled from the site's drawing code with the email hidden. The bundling script was temporary; a new preview has to be rebuilt.
+
 ## Where we are
 
 - **Phase:** launched. The site is live; the next features are being chosen.
