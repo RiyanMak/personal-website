@@ -53,11 +53,22 @@ export function createCards(section: HTMLElement) {
     /** Sizes the cards for the viewport and rebuilds the timeline. */
     layout(W: number, H: number, phone: boolean, length: number) {
       kill()
-      const cw = phone ? Math.min(180, (W - 44) / 2) : Math.min(250, (W - 96 - 66) / 4)
-      const ch = cw * (phone ? 1.6 : 1.4)
+      // Four across where each card is wide enough for its list, two rows of two where it would not be, and four
+      // across again on a window too low for two rows (a phone held sideways).
+      const low = H < 560 && W > H
+      const two = !low && (phone || W < 900)
+      const gap = two ? 12 : low ? 10 : 22
+      const cw = two ? Math.min(phone ? 180 : 250, (W - 44) / 2) : Math.min(250, (W - (low ? 24 + 3 * gap : 96 + 66)) / 4)
+      // the deck is centred 52% down; above it the top bar and its fade (72 px, with the float and tilt), below it
+      // the edge of the screen
+      const room = 2 * Math.min(0.52 * H - 72, 0.48 * H - 6)
+      const ch = Math.min(cw * (cw < 200 ? 1.6 : 1.4), two ? (room - gap) / 2 : room)
       height = ch
       deck.style.setProperty('--cw', `${cw.toFixed(1)}px`)
       deck.style.setProperty('--ch', `${ch.toFixed(1)}px`)
+      // a face that cannot hold its list gives up the decorative foot and some padding
+      deck.classList.remove('tight')
+      deck.classList.toggle('tight', $$('.face', section).some(face => face.scrollHeight > face.clientHeight + 1))
       K = Math.min(0.99, (2.8 * H) / length) // the moves fill the first 2.8 screens; the rest holds the floating row
 
       gsap.set(cards, { xPercent: -50, yPercent: -50, transformPerspective: 1100 })
@@ -74,8 +85,8 @@ export function createCards(section: HTMLElement) {
         const flat = { x: 0, y: 0, ...SQUARE }
         const fan = { x: o * cw * (phone ? 0.2 : 0.36), y: Math.abs(o) * 10, rotation: o * (phone ? 4.5 : 11), rotationY: -o * 13, rotationX: 7 }
         const spread = {
-          x: phone ? ((i % 2) - 0.5) * (cw + 12) : o * (cw + 22),
-          y: phone ? (Math.floor(i / 2) - 0.5) * (ch + 12) : 0,
+          x: two ? ((i % 2) - 0.5) * (cw + gap) : o * (cw + gap),
+          y: two ? (Math.floor(i / 2) - 0.5) * (ch + gap) : 0,
           ...LEAN[i],
         }
         // one back rises, tipped away, and stands up as it arrives
@@ -109,6 +120,7 @@ export function createCards(section: HTMLElement) {
     destroy() {
       kill()
       gsap.set([...cards, ...inners, head, ...lines], { clearProps: 'all' })
+      deck.classList.remove('tight')
     },
   }
 }

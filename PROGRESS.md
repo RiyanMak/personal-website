@@ -23,7 +23,7 @@ The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 109. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 110. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -55,6 +55,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - Tablets get the full desktop drawing. The plan said touch devices get the lighter one.
 - After falling back to text, the top screen does not resize when a phone is rotated.
 - A stop that crashes is switched off, but no test covers that.
+- (Review, 30 November, not fixed) In Firefox, if one app script fails to load, the boot script usually misses the error and the cards stay off screen. Chrome and WebKit recover.
+- (30 November, not checked) The card flip has not been seen on a real iPhone: look at the face-down stage there.
 - Older, not from this work: `/projects` cannot scroll, so its last project is unreachable; the site has no favicon; five old components are unused.
 
 **Blur: removed, and still wanted another way.** Riyan, 30 November: "can you remove the blur you didnt implement it the way i wanted". What was removed (commit "revert: remove the depth of field and scroll haze") was depth of field plus a haze while scrolling. **Ask Riyan what the effect should look like before building anything**; do not infer it from the lusion notes again. The slight heading stretch with scroll speed was kept.
@@ -77,7 +79,7 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 ## Where we are
 
 - **Phase:** launched. The site is live; the next features are being chosen.
-- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the purple cursor and the entrance; pushed on 30 November. Each push builds a new preview behind Vercel sign-in; its link is on the commit's Vercel check. Riyan said "push this code to the revamp website so i can merge with main": the merge is Riyan's to do. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
+- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the cursor, the entrance, the upright drawings, the rebuilt cards and the Awards section; last pushed on 30 November after Riyan said of the cards "I love this its amazing thank you and push this so i can merege with main". The merge is Riyan's to do. Each push builds a new preview behind Vercel sign-in; its link is on the commit's Vercel check. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
 - **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.
 - **Asked for next** (30 November): interests on the site (videogames, anime, food and more, with ideas from Claude) and a music section showing what Riyan is listening to, on repeat and this month. Riyan uses Apple Music.
 

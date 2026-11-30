@@ -111,6 +111,12 @@ html:not(.js) .deck-sec { background: var(--deep); }
 .face ul { margin: 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 .face li { padding: 7px 0; border-bottom: 1px dotted var(--note); font: 500 clamp(10.5px, calc(var(--cw, 250px) * 0.052), 13.5px)/1.3 var(--sans); }
 .face footer { margin-top: auto; rotate: 180deg; }
+/* set by cards.ts on a low or narrow window: the upside-down foot is decoration, so it goes first */
+.deck.tight .face footer { display: none; }
+.deck.tight .face header { padding-block: 10px 7px; }
+.deck.tight .face li { padding-block: 4px; }
+/* nor is there room for the heading's side block, which would sit under the top bar */
+@media (max-height: 520px) { html.live .deck-aside { display: none; } }
 
 html.live .deck-sec { height: calc(var(--vh, 100vh) * 4.4); }
 html.live .deck-pin { position: sticky; top: 0; height: var(--vh, 100vh); box-sizing: border-box; padding: 0; overflow: hidden; }

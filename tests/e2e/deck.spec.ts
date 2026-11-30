@@ -122,3 +122,25 @@ test('every face fits inside its card, on a wide screen, a laptop and small phon
     expect(Math.max(...over), `${size.width}x${size.height}`).toBeLessThanOrEqual(1)
   }
 })
+
+test('the cards end up whole and on screen on tablets, short phones and phones held sideways', async ({ page }) => {
+  const sizes = [[768, 1024], [820, 1180], [375, 548], [667, 375], [844, 390], [700, 600], [900, 700]]
+  const faults: string[] = []
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await stageReady(page)
+    await atDeck(page, 1)
+    const faces = await page.locator('.face').evaluateAll(all => all.map(face => {
+      const box = face.getBoundingClientRect()
+      return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, over: face.scrollHeight - face.clientHeight }
+    }))
+    expect(faces).toHaveLength(CARDS.length)
+    // the row floats a few pixels, and the top bar with its soft fade covers about the first 58
+    faces.forEach((f, i) => {
+      const off = f.top < 58 || f.bottom > height + 8 || f.left < -6 || f.right > width + 6
+      if (off || f.over > 1) faults.push(`${width}x${height} card ${i}: top ${f.top.toFixed(0)}, bottom ${f.bottom.toFixed(0)}, text over by ${f.over}`)
+    })
+  }
+  expect(faults).toEqual([])
+})
