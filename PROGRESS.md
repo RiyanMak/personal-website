@@ -1,12 +1,12 @@
 # Portfolio revamp: progress
 
-Last updated: 30 November 2026, after the site build.
+Last updated: 30 November 2026, after the merge, with the colour change on `revamp`.
 
 To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and continue from 'What to do next'."**
 
 ## The site (built on `revamp`)
 
-The Schematic is now the home page of the Next.js site, on the branch `revamp`. It is committed, **not pushed and not merged**. Merging to `main` would, as far as we know, put it live.
+The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `main` on 30 November (pull request 1, `954f690`) and Vercel deployed it: **it is live at riyanmaknojia.com**. Newer work is on `revamp` and not pushed.
 
 **Look at it:** `git switch revamp && npm install && npm run build && npm start`, then open `http://localhost:3000`.
 
@@ -21,7 +21,7 @@ The Schematic is now the home page of the Next.js site, on the branch `revamp`. 
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 57. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 58. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -68,10 +68,10 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## Where we are
 
-- **Phase:** built and verified (Phases 3 and 4 of the brief). Checkpoint 3 closed on 29 November: Riyan said "go ahead and start working on it".
-- **Site code:** rebuilt on `revamp`, see "The site" above. Next.js 16.4.6 (pinned), React 19.3.1, three.js, React Three Fiber, Lenis, GSAP, Playwright.
-- **Git:** `main` is as Riyan left it (`6e3eee5`). All work since is on `revamp`, committed, not pushed.
-- **Direction:** a technical base first. The crew of small agents comes back afterwards as a layer on top.
+- **Phase:** launched. The site is live; the next features are being chosen.
+- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, not pushed. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
+- **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.
+- **Asked for next** (30 November): interests on the site (videogames, anime, food and more, with ideas from Claude) and a music section showing what Riyan is listening to, on repeat and this month. Riyan uses Apple Music.
 
 ## What Riyan has decided
 
@@ -93,12 +93,11 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## What to do next
 
-1. **Riyan looks at the built site** (see "The site") and says what to change.
-2. **Riyan decides when to merge `revamp` into `main`.** That is likely to publish it.
-3. **Riyan sends the photos and songs** for Off duty. Until then the live page would show five "Placeholder" frames.
-4. **Before launch, Riyan rules on** every `TODO(content)`: HeadAI's description, BSG's stack wording, Ares' link and Riyan's own part, and the Off duty material. HerHope and NeuroCam are deferred ("dont worry about HerHope and NeuroCam right now").
-5. **Optional:** the known gaps above, soft focus, and republishing the prototype link (blocked on 29 November by the permission classifier; the local file holds the change).
-6. **Second pass: the crew.** Riyan's call when. A matching three.js camera is needed if the crew are solid 3D.
+1. **Live now and needing attention:** Off duty shows five "Placeholder" frames; `/projects` cannot scroll; HeadAI, BSG and Ares wording is unconfirmed.
+2. **Riyan reviews the colours**, then Claude pushes `revamp` for a preview if asked.
+3. **Riyan picks interest ideas** and the music route. Proposed on 30 November: Off duty becomes the interests stop; a watch log from AniList; a games loadout; a food and matcha tasting log; a line-drawn trips globe; Last.fm for music (Apple Music's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top) plus an Apple Music playlist embed.
+4. **Then design it** (Impeccable owns design) and plan before building. Any API key goes in Vercel's environment variables: the repository is public.
+5. **Left over:** the known gaps above, a favicon, soft focus, the crew.
 
 ## How The Schematic is built
 
