@@ -1,0 +1,368 @@
+<title>Looks Familiar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+/* Throwaway preview of two friend ideas. Layout: three flip cards in a row, then a stage where the eggs play. */
+:root {
+  color-scheme: dark;
+  --bg: #180534; --deep: #2c0a5e; --accent: #a24dff; --line: #eceae2; --dim: #b9b6ab; --faint: rgba(236,234,226,0.22);
+  --paper: #f2efe6; --ink: #0c0c0a; --note: #5b584f;
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-accent="red"] { --bg: #38040b; --deep: #5e0612; --accent: #ff2440; }
+:root[data-accent="blue"] { --bg: #041337; --deep: #06205c; --accent: #2e9bff; }
+body { background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--font); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 36px 140px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { margin: 0; font-weight: 500; font-stretch: 118%; letter-spacing: -0.025em; line-height: 0.95; text-transform: uppercase; text-wrap: balance; }
+h1 { font-size: clamp(34px, 7vw, 76px); }
+h2 { font-size: clamp(24px, 3.4vw, 38px); margin-top: 56px; }
+p { margin: 10px 0 0; max-width: 62ch; color: var(--dim); }
+button { font: 500 13px/1 var(--font); color: var(--line); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+button:hover { border-color: var(--line); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; align-items: center; }
+.controls .gap { flex: 1; }
+
+/* ---------- flip cards ---------- */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card { perspective: 1400px; min-width: 0; }
+.turn { display: grid; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.card.on .turn { transform: rotateY(180deg); }
+.face { grid-area: 1 / 1; min-width: 0; border-radius: 14px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 14px; background: #000; }
+.front img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.front span { position: absolute; padding: 5px 10px; border-radius: 999px; background: rgba(6,6,5,0.82); }
+.front .place { left: 10px; top: 10px; font-weight: 700; font-stretch: 118%; }
+.front .hint { right: 10px; bottom: 10px; font-size: 12px; color: var(--dim); }
+.caption { margin-top: 10px; }
+.caption b { display: block; font-size: 19px; }
+.caption span { color: var(--dim); font-size: 14px; }
+.back { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box; font-size: 13px; line-height: 1.4; }
+.back h3 { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 20px; font-stretch: 108%; text-transform: uppercase; line-height: 1; }
+.back p { margin: 0; max-width: none; color: inherit; }
+.back .foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.back .foot a { color: inherit; font-weight: 600; }
+.back .foot button { color: inherit; border-color: currentColor; padding: 6px 10px; font-size: 12px; }
+/* spec sheet: the same paper as the skill cards */
+.spec { background: var(--paper); color: var(--ink); }
+.spec dl { margin: 0; border-top: 1px solid var(--ink); }
+.spec dl div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px dotted var(--note); }
+.spec dt { color: var(--note); } .spec dd { margin: 0; }
+/* the system: the project's own drawing */
+.system { background: var(--deep); }
+.system svg { width: 100%; height: auto; fill: none; stroke: var(--line); stroke-width: 1.2; }
+.system .hot { stroke: var(--accent); stroke-width: 2; }
+/* collectible: a foil that follows the pointer */
+.foil { position: relative; background: #070708; border: 2px solid var(--accent); align-items: center; text-align: center; justify-content: center; }
+.foil::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; background: linear-gradient(115deg, transparent calc(var(--x, 40%) - 18%), rgba(236,234,226,0.28) var(--x, 40%), transparent calc(var(--x, 40%) + 18%)); }
+.foil .big { font-size: clamp(54px, 7vw, 86px); font-weight: 800; font-stretch: 125%; line-height: 0.9; color: var(--accent); text-transform: uppercase; }
+.foil .foot { margin-top: 6px; justify-content: center; }
+
+/* ---------- the stage and its eggs ---------- */
+.stage { position: relative; height: 420px; margin-top: 18px; border: 1px solid var(--faint); border-radius: 14px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.namebox { position: absolute; left: 6%; top: 34px; right: 6%; }
+.name { display: block; width: 100%; padding: 0; border: 0; border-radius: 4px; text-align: left; font-size: clamp(34px, 8vw, 88px); font-weight: 500; font-stretch: 125%; line-height: 0.88; letter-spacing: -0.035em; text-transform: uppercase; }
+.copy { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.cut { position: absolute; left: -4%; width: 108%; height: 2px; background: var(--accent); pointer-events: none; }
+.wire { position: absolute; left: 6%; right: 30%; bottom: 76px; height: 1px; background: var(--faint); }
+.node { position: absolute; bottom: 54px; width: 62px; height: 44px; padding: 0; border-radius: 50%; border-color: var(--line); background: var(--bg); touch-action: none; }
+.node::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; translate: -50% -50%; border-radius: 50%; background: var(--accent); }
+.cup { position: absolute; right: 7%; bottom: 40px; padding: 4px; border: 0; border-radius: 8px; }
+svg.line { fill: none; stroke: var(--line); stroke-width: 1.6; stroke-linejoin: round; display: block; }
+svg.line .tea { stroke: var(--accent); }
+.puff { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 1px dashed var(--line); border-radius: 50%; pointer-events: none; }
+.lens { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border: 2px solid var(--accent); border-radius: 50%; background: rgba(6,6,5,0.78); display: grid; place-items: center; text-align: center; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; pointer-events: none; }
+.lens svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: var(--line); fill: none; }
+.wild { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 28px 16px 16px; background: var(--deep); }
+.talk { width: min(520px, 100%); box-sizing: border-box; padding: 14px 16px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); }
+.talk output { display: block; min-height: 1.5em; font-weight: 600; }
+.talk div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.eggs { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--faint); }
+.eggs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--faint); }
+.eggs b { font-size: 17px; } .eggs span { color: var(--dim); font-size: 14px; grid-column: 1; }
+.eggs button, .eggs em { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 13px; color: var(--dim); }
+.eggs button { color: var(--line); }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 12px 10px 18px; border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 600; }
+.toast button { color: var(--ink); border-color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .turn { transition: none; } }
+</style>
+
+<main>
+  <h1>Looks familiar?</h1>
+  <p>Two ideas from your friends, to try before anything goes on the site. Tell me which back and which eggs you want.</p>
+
+  <h2>Flip the wins</h2>
+  <p>Tap a photo to turn it over. Pick what the back should be.</p>
+  <div class="controls" role="group" aria-label="Back of the card">
+    <button type="button" data-back="spec" aria-pressed="true">Spec sheet</button>
+    <button type="button" data-back="system" aria-pressed="false">The system</button>
+    <button type="button" data-back="foil" aria-pressed="false">Collectible</button>
+    <span class="gap"></span>
+    <button type="button" id="all">Flip all</button>
+  </div>
+  <div class="cards" id="cards"></div>
+
+  <h2>Easter eggs</h2>
+  <p>Hidden things a visitor stumbles on. Each one is a nod to something, drawn in your site’s own lines. Try them on the stage, or use “Show me”.</p>
+  <div class="stage" id="stage">
+    <div class="namebox" id="namebox"><button type="button" class="name" id="name" aria-label="Riyan Maknojia. Swipe across it, or tap it three times.">Riyan<br>Maknojia</button></div>
+    <div class="wire"></div>
+    <button type="button" class="node" style="left:9%" aria-label="A node. Press and hold it."></button>
+    <button type="button" class="node" style="left:32%" aria-label="A node. Press and hold it."></button>
+    <button type="button" class="node" style="left:55%" aria-label="A node. Press and hold it."></button>
+    <button type="button" class="cup" id="cup" aria-label="A cup of matcha. Tap it.">
+      <svg class="line" width="60" height="76" viewBox="0 0 60 76" aria-hidden="true"><path d="M8 14h44l-6 58H14z"/><path class="tea" d="M11 34q10-6 19 0t19 0"/><path d="M36 14l8-12"/></svg>
+    </button>
+  </div>
+  <ul class="eggs" id="eggs"></ul>
+</main>
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="tell">Tell me</button></div>
+
+<script>
+const root = document.documentElement
+root.dataset.accent = ['purple', 'red', 'blue'][Math.random() * 3 | 0]
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const $ = s => document.querySelector(s)
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props)
+
+// ---------- the wins: every fact is from lib/schematic/content.ts, or from the screen in the HeadAI photo ----------
+const WINS = [
+  { name: 'CareRelay', place: '1st', photo: 'carerelay-win', focus: '50% 62%', award: 'First overall, AWS Austin Agentic AI Hackathon',
+    about: 'Seven AI agents hand one patient’s case from lab report to booked follow-up.', repo: 'https://github.com/RiyanMak/AWSAgenticHackathon',
+    rows: [['Built on', 'Amazon Bedrock, AgentCore, Strands Agents'], ['My part', 'History agent, AWS infrastructure, patient portal'], ['Data', 'Synthetic. A prototype, not a clinical system']],
+    draw: '<path d="M14 45h20M34 45L62 15M34 45h28M34 45l28 30M78 15l28 30M78 45h28M78 75l28-30M122 45l24-20M122 45l24 20M162 25l20 20M162 65l20-20"/><path class="hot" d="M182 45h16"/><g><circle cx="10" cy="45" r="5"/><circle cx="70" cy="15" r="8"/><circle cx="70" cy="45" r="8"/><circle cx="70" cy="75" r="8"/><circle cx="114" cy="45" r="8"/><circle cx="154" cy="25" r="8"/><circle cx="154" cy="65" r="8"/></g>' },
+  { name: 'Ares', place: '2nd', photo: 'ares-hackutd', focus: '50% 63%', award: 'Second overall, HackUTD',
+    about: 'A fire drill for AI agent containment: bait an agent, throw the kill switch, report.',
+    rows: [['Target', 'A vulnerable sandbox the team wrote'], ['Levers', 'Gateway deny, network disconnect, pause'], ['My part', 'Still to add']],
+    draw: '<path stroke-dasharray="4 3" d="M10 12h100v66H10z"/><circle cx="40" cy="45" r="9"/><circle cx="85" cy="30" r="4"/><path d="M48 40l33-9M89 30h51"/><path class="hot" d="M140 30l22 18"/><path d="M162 48h28M110 45h8"/><circle cx="140" cy="30" r="4"/><circle cx="162" cy="48" r="4"/>' },
+  { name: 'HeadAI', place: '1st', photo: 'headai-win', focus: '50% 62%', award: 'First place, Scale AI hackathon',
+    about: 'One question goes to several language models. The answer nearest the average comes back.', repo: 'https://github.com/RiyanMak/HeadAI',
+    rows: [['Where', 'Austin, December 2023'], ['Uses', 'Donovan, to gather the answers'], ['Built', 'With a team']],
+    draw: '<circle cx="16" cy="45" r="8"/><path d="M24 45L70 14M24 45l60-8M24 45l52 18M24 45l82 33"/><circle cx="70" cy="14" r="5"/><circle cx="106" cy="78" r="5"/><circle cx="76" cy="63" r="5"/><path d="M96 45h10M101 40v10"/><path class="hot" d="M90 37h92"/><circle class="hot" cx="84" cy="37" r="6"/><circle cx="188" cy="37" r="6"/>' },
+]
+
+let style = 'spec'
+function back(win) {
+  const foot = `<div class="foot">${win.repo ? `<a href="${win.repo}" target="_blank" rel="noopener">Repository</a>` : '<span></span>'}<button type="button" class="return">Flip back</button></div>`
+  if (style === 'spec') return `<h3><span>${win.name}</span><span>${win.place}</span></h3><dl>${win.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${foot}`
+  if (style === 'system') return `<h3><span>${win.name}</span><span>${win.place}</span></h3><svg viewBox="0 0 200 90" aria-hidden="true">${win.draw}</svg><p>${win.about}</p>${foot}`
+  return `<span class="big">${win.place}</span><h3><span>${win.name}</span></h3><p>${win.award}</p>${foot}`
+}
+
+const cards = WINS.map(win => {
+  const card = el('div', { className: 'card' })
+  card.innerHTML = `<div class="turn"><button type="button" class="face front" aria-label="${win.name}: turn the photo over"><img src="photos/${win.photo}.webp" alt="The team after ${win.award}" style="object-position:${win.focus}"><span class="place">${win.place}</span><span class="hint">Tap to flip</span></button><div class="face back"></div></div><div class="caption"><b>${win.name}</b><span>${win.award}</span></div>`
+  $('#cards').append(card)
+  return { card, win }
+})
+
+function show(card, on) {
+  card.classList.toggle('on', on)
+  card.querySelector('.front').inert = on
+  card.querySelector('.back').inert = !on
+}
+function paint() {
+  for (const { card, win } of cards) {
+    const face = card.querySelector('.back')
+    face.className = `face back ${style}`
+    face.innerHTML = back(win)
+    show(card, card.classList.contains('on'))
+  }
+}
+$('#cards').addEventListener('click', e => {
+  const card = e.target.closest('.card')
+  if (!card) return
+  if (e.target.closest('.front')) { show(card, true); card.querySelector('.return').focus({ preventScroll: true }) }
+  else if (e.target.closest('.return')) { show(card, false); card.querySelector('.front').focus({ preventScroll: true }) }
+})
+$('#cards').addEventListener('pointermove', e => {
+  const face = e.target.closest('.foil')
+  if (!face) return
+  const box = face.getBoundingClientRect()
+  face.style.setProperty('--x', `${(1 - (e.clientX - box.left) / box.width) * 100}%`) // mirrored: the face is turned round
+})
+for (const button of document.querySelectorAll('[data-back]')) button.addEventListener('click', () => {
+  style = button.dataset.back
+  for (const other of document.querySelectorAll('[data-back]')) other.setAttribute('aria-pressed', String(other === button))
+  paint()
+  cards.forEach(({ card }) => show(card, true))
+})
+$('#all').addEventListener('click', () => {
+  const on = cards.some(({ card }) => !card.classList.contains('on'))
+  cards.forEach(({ card }, i) => setTimeout(() => show(card, on), calm ? 0 : i * 130))
+})
+paint()
+
+// ---------- the eggs: original line drawings that nod to something, never its art ----------
+const EGGS = {
+  opening: { name: 'The opening scene', how: 'Plays when the site first loads.', from: 'Bleach: Aizen’s throne', live: true },
+  eyes: { name: 'The eyes in Awards', how: 'Linger on the big word.', from: 'Jujutsu Kaisen: Gojo’s eyes', live: true },
+  cleave: { name: 'The cut', how: 'Swipe fast across the name.', from: 'Jujutsu Kaisen: Sukuna’s slashes' },
+  clones: { name: 'The copies', how: 'Tap the name three times.', from: 'Naruto: shadow clones' },
+  scouter: { name: 'The reading', how: 'Press and hold a node.', from: 'Dragon Ball Z: the scouter' },
+  matcha: { name: 'The encounter', how: 'Tap the cup. It would live in Off duty.', from: 'Pokémon: a wild one appears' },
+}
+const stage = $('#stage'), namebox = $('#namebox'), nameEl = $('#name'), toast = $('#toast')
+let busy = false, last = null, hide = 0
+
+for (const [id, egg] of Object.entries(EGGS)) {
+  const row = el('li')
+  row.innerHTML = `<b>${egg.name}</b><span id="how-${id}">${egg.how}</span>${egg.live ? '<em>On your site now</em>' : `<button type="button" data-egg="${id}">Show me</button>`}`
+  $('#eggs').append(row)
+}
+function found(id) {
+  last = id
+  $(`#how-${id}`).textContent = `${EGGS[id].how} Found.`
+  $('#toast-text').textContent = 'Looks familiar?'
+  $('#tell').hidden = false
+  toast.hidden = false
+  clearTimeout(hide)
+  hide = setTimeout(() => { toast.hidden = true }, 7000)
+}
+$('#tell').addEventListener('click', () => {
+  $('#toast-text').textContent = EGGS[last].from
+  $('#tell').hidden = true
+  clearTimeout(hide)
+  hide = setTimeout(() => { toast.hidden = true }, 5000)
+})
+
+const ease = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const run = (id, ms, play) => {
+  if (busy) return
+  busy = true
+  const made = []
+  play(node => { made.push(node); return node })
+  setTimeout(() => { made.forEach(node => node.remove()); nameEl.style.visibility = ''; busy = false; found(id) }, ms)
+}
+const copyName = () => {
+  const copy = nameEl.cloneNode(true)
+  copy.removeAttribute('id')
+  copy.classList.add('copy')
+  copy.tabIndex = -1
+  copy.setAttribute('aria-hidden', 'true')
+  return copy
+}
+
+function cleave() {
+  run('cleave', 1700, add => {
+    const halves = ['polygon(0 0,100% 0,100% 38%,0 66%)', 'polygon(0 66%,100% 38%,100% 100%,0 100%)'].map(clip => {
+      const half = add(copyName())
+      half.style.clipPath = clip
+      namebox.append(half)
+      return half
+    })
+    nameEl.style.visibility = 'hidden'
+    const cut = add(el('div', { className: 'cut' }))
+    const angle = Math.atan2(-0.28 * namebox.offsetHeight, namebox.offsetWidth)
+    cut.style.top = '52%'
+    cut.style.rotate = `${angle}rad`
+    namebox.append(cut)
+    cut.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.12 }, { transform: 'scaleX(1)', opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: 1600, fill: 'forwards' })
+    const move = calm ? 4 : 20
+    halves.forEach((half, i) => {
+      const away = `translate(${i ? -move : move}px, ${i ? move / 2 : -move / 2}px)`
+      half.animate([{ transform: 'none' }, { transform: away, offset: 0.2 }, { transform: away, offset: 0.7 }, { transform: 'none' }], { duration: 1600, delay: 90, easing: ease })
+    })
+  })
+}
+
+function clones() {
+  run('clones', 1900, add => {
+    const reach = Math.min(250, stage.clientWidth * 0.24)
+    const spots = [[-1, 0.5], [1, 0.5], [-0.6, 1.3], [0.6, 1.3], [-1.3, 1.5], [1.3, 1.5]]
+    for (const [i, [dx, dy]] of spots.entries()) {
+      const copy = add(copyName())
+      namebox.append(copy)
+      const there = `translate(${dx * reach}px, ${dy * reach * 0.8}px) scale(0.45)`
+      copy.animate(calm ? [{ transform: there, opacity: 0.6 }, { transform: there, opacity: 0 }]
+        : [{ transform: 'none', opacity: 0.9 }, { transform: there, opacity: 0.8, offset: 0.3 }, { transform: there, opacity: 0.8, offset: 0.72 }, { transform: there, opacity: 0 }], { duration: 1800, delay: i * 25, easing: ease, fill: 'both' })
+      const puff = add(el('div', { className: 'puff' }))
+      puff.style.left = `${stage.clientWidth / 2 + dx * reach}px`
+      puff.style.top = `${60 + dy * reach * 0.8}px`
+      stage.append(puff)
+      puff.animate([{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 0.8, offset: 0.2 }, { transform: 'scale(1.8)', opacity: 0 }], { duration: 700, delay: 1100 + i * 25, fill: 'both' })
+    }
+  })
+}
+
+function scouter(node = stage.querySelectorAll('.node')[1]) {
+  run('scouter', 2900, add => {
+    const lens = add(el('div', { className: 'lens', textContent: '0' }))
+    lens.style.left = `${Math.max(78, node.offsetLeft + node.offsetWidth / 2)}px`
+    lens.style.top = `${node.offsetTop - 50}px`
+    stage.append(lens)
+    const began = performance.now()
+    const count = now => {
+      const k = Math.min(1, (now - began) / 1500)
+      if (k < 1 && lens.isConnected) { lens.textContent = Math.round(9001 * k * k * k); requestAnimationFrame(count); return }
+      lens.innerHTML = '<span>OVER<br>9000</span><svg viewBox="0 0 150 150" aria-hidden="true"><path d="M36 14l16 22-10 10M52 36l14-4M138 52l-22 10 6 14M116 62l-6-12M30 122l16-14-2-8"/></svg>'
+      if (!calm) lens.animate([{ translate: '-5px 0' }, { translate: '5px 0' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 300 })
+    }
+    requestAnimationFrame(count)
+  })
+}
+
+function matcha() {
+  if (busy) return
+  busy = true
+  const wild = el('div', { className: 'wild' })
+  wild.innerHTML = `${$('#cup svg').outerHTML.replace('width="60" height="76"', 'width="150" height="190"')}<div class="talk"><output></output><div><button type="button">Drink it</button><button type="button">Take a photo</button><button type="button">Run</button></div></div>`
+  stage.append(wild)
+  if (!calm) wild.animate([{ clipPath: 'circle(0% at 90% 85%)' }, { clipPath: 'circle(150% at 90% 85%)' }], { duration: 600, easing: ease })
+  const said = wild.querySelector('output')
+  let typing = 0
+  const say = text => {
+    clearInterval(typing)
+    let i = calm ? text.length : 0
+    said.textContent = text.slice(0, i)
+    typing = setInterval(() => { said.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typing) }, 28)
+  }
+  say('A wild matcha appeared!')
+  const lines = { 'Drink it': 'That hit the spot.', 'Take a photo': 'One for the Off duty section.', Run: 'You can’t run from matcha.' }
+  wild.addEventListener('click', e => {
+    const choice = e.target.closest('button')
+    if (!choice) return
+    say(lines[choice.textContent])
+    wild.querySelectorAll('button').forEach(button => { button.disabled = true })
+    setTimeout(() => { clearInterval(typing); wild.remove(); busy = false; found('matcha') }, 1900)
+  })
+  wild.querySelector('button').focus({ preventScroll: true })
+}
+
+// triggers, as a visitor would find them
+let down = null, taps = [], holding = 0, entered = null
+nameEl.addEventListener('pointerdown', e => { down = e.clientX })
+nameEl.addEventListener('pointerup', e => {
+  if (down === null) return
+  const moved = Math.abs(e.clientX - down)
+  down = null
+  if (moved > 70) { taps = []; cleave(); return }
+  const now = performance.now()
+  taps = [...taps.filter(t => now - t < 900), now]
+  if (taps.length >= 3) { taps = []; clones() }
+})
+nameEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') entered = { x: e.clientX, t: e.timeStamp } })
+nameEl.addEventListener('pointerleave', e => {
+  if (e.pointerType === 'mouse' && entered && Math.abs(e.clientX - entered.x) > nameEl.offsetWidth * 0.5 && e.timeStamp - entered.t < 220) cleave()
+  entered = null
+})
+for (const node of stage.querySelectorAll('.node')) {
+  const stop = () => clearTimeout(holding)
+  node.addEventListener('pointerdown', () => { stop(); holding = setTimeout(() => scouter(node), 450) })
+  node.addEventListener('pointerup', stop)
+  node.addEventListener('pointerleave', stop)
+  node.addEventListener('pointercancel', stop)
+  node.addEventListener('contextmenu', e => e.preventDefault())
+  node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scouter(node) } })
+}
+$('#cup').addEventListener('click', matcha)
+const PLAY = { cleave, clones, scouter: () => scouter(), matcha }
+$('#eggs').addEventListener('click', e => {
+  const button = e.target.closest('[data-egg]')
+  if (!button) return
+  stage.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+  setTimeout(PLAY[button.dataset.egg], calm ? 0 : 450)
+})
+</script>
