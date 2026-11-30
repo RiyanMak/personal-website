@@ -30,7 +30,7 @@ for (const scene of SCENES) {
         flush(1, { segment: check, dot: check, glint: check })
         const where = `${w}px at q=${q}`
         expect(broken, where).toBe(0)
-        expect(count, where).toBeGreaterThan(20)
+        if (q > 0) expect(count, where).toBeGreaterThan(20) // Leading starts empty: its chair appears at 0.05
         expect(count, where).toBeLessThan(CAPACITY / 2) // two stops and the joins can share a frame
       }
     }
