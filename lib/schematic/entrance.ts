@@ -253,7 +253,6 @@ export function createEntrance() {
       root.dataset.entrance = t < ENTRANCE.words ? 'playing' : t < ENTRANCE.leave ? 'words' : 'leaving'
       try {
         discard()
-        renderer.background.setRGB(0, 0, 0)
         renderer.setLens(0, 0, 0)
         renderer.begin(lineColour, accent)
         drawEntrance(t, W, H)

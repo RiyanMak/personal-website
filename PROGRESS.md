@@ -6,7 +6,7 @@ To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and contin
 
 ## The site (built on `revamp`)
 
-The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `main` on 30 November (pull request 1, `954f690`) and Vercel deployed it: **it is live at riyanmaknojia.com**. Newer work is on `revamp`, pushed on 30 November for a preview and not merged.
+The Schematic is the home page of the Next.js site. Riyan has merged `revamp` into `main` twice (pull requests 1 and 2, the second at `72657e5`), and Vercel serves `main` at riyanmaknojia.com. Newer work is on `revamp`, pushed for Riyan to review and not yet merged.
 
 **Look at it:** `git switch revamp && npm install && npm run build && npm start`, then open `http://localhost:3000`.
 
@@ -23,7 +23,7 @@ The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 110. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 115. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -78,6 +78,7 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## Where we are
 
+- **Pushed to `revamp` on 30 November for Riyan to review and merge:** photos (`public/photos/`, `WINS` and `ROWS` in `content.ts`, `Photo.tsx`; Riyan: "This looks good", and approved making them public); on the globe, a magnifier for the Austin to Dallas hop and steadier pacing (`stops/offduty.ts`; it pulls back out if a long leg follows); and, after Riyan tried the options at https://claude.ai/artifact/8Bp1oaD5w8DdMWSN4wraqK: "i like the archivo font ... keep it flat actually and keep the entire website one colored theme", chosen as one colour everywhere. So labels are Archivo (Martian Mono removed) and the page is one flat colour per visit (`--bg` in `schematic.css`); the scroll-driven colour blending is gone. No texture.
 - **Phase:** launched. The site is live; the next features are being chosen.
 - **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the cursor, the entrance, the upright drawings, the rebuilt cards and the Awards section; last pushed on 30 November after Riyan said of the cards "I love this its amazing thank you and push this so i can merege with main". The merge is Riyan's to do. Each push builds a new preview behind Vercel sign-in; its link is on the commit's Vercel check. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
 - **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.

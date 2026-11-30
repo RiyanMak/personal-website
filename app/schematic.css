@@ -7,25 +7,25 @@ a { text-decoration: underline; }
 
 :root {
   color-scheme: dark;
-  --bg: #000000; --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
+  --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
   --paper: #f2efe6; --ink: #0c0c0a; --rule: #cfcabb; --note: #5b584f;
-  --accent: #a24dff; --deep: #2c0a5e;
+  --accent: #a24dff; --deep: #2c0a5e; --bg: #180534;
   --sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  --mono: var(--font-martian), ui-monospace, "SF Mono", Menlo, monospace;
   --gl: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-left, 0px));
   --gr: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-right, 0px));
 }
-/* After Gojo's three techniques in Jujutsu Kaisen: Hollow Purple (the default above), Red and Blue. One per load. */
-:root[data-accent="red"] { --accent: #ff2440; --deep: #5e0612; }
-:root[data-accent="blue"] { --accent: #2e9bff; --deep: #06205c; }
+/* After Gojo's three techniques in Jujutsu Kaisen: Hollow Purple (the default above), Red and Blue. One per load.
+   --bg is the page's one flat colour, top to bottom: --deep darkened until accent-coloured text reads on it (4.5:1). */
+:root[data-accent="red"] { --accent: #ff2440; --deep: #5e0612; --bg: #38040b; }
+:root[data-accent="blue"] { --accent: #2e9bff; --deep: #06205c; --bg: #041337; }
 
-html { scrollbar-color: #3a3934 #000000; scrollbar-width: thin; }
+html { scrollbar-color: #3a3934 var(--bg); scrollbar-width: thin; }
 body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 ::selection { background: var(--accent); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.label { font: 500 11px/1.3 var(--mono); font-stretch: 87.5%; letter-spacing: 0.06em; text-transform: uppercase; }
+.label { font: 500 11px/1.3 var(--sans); font-stretch: 87.5%; letter-spacing: 0.06em; text-transform: uppercase; }
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 main { position: relative; z-index: 1; }
@@ -34,7 +34,7 @@ main { position: relative; z-index: 1; }
 .bar { position: fixed; z-index: 20; inset: 0 0 auto 0; display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--gr) 10px var(--gl); pointer-events: none; color: var(--line); transition: color 0.3s; }
 .bar.ink { color: var(--ink); }
 /* a soft band in the scene's own colour, so whatever scrolls up under the bar fades out before it reaches the links */
-.bar::before { content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; background: linear-gradient(var(--barbg, #000000) 58%, transparent); }
+.bar::before { content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; background: linear-gradient(var(--barbg, var(--bg)) 58%, transparent); }
 .bar > * { pointer-events: auto; }
 .mark { margin-right: auto; padding: 6px 0; font: 600 14px/1 var(--sans); font-stretch: 112%; text-decoration: none; }
 .mark .short { display: none; }
@@ -44,11 +44,11 @@ main { position: relative; z-index: 1; }
 
 /* ---------- the entrance: once per visit, over everything but the top bar ---------- */
 .entry { display: none; }
-html.entrance .entry { display: block; position: fixed; inset: 0; z-index: 16; background: #000; text-align: center; }
+html.entrance .entry { display: block; position: fixed; inset: 0; z-index: 16; background: var(--bg); text-align: center; }
 /* once the stage is drawing the scene, it is the cover: the canvas comes forward over the page */
 html.entrance[data-entrance] .entry { background: transparent; }
 html.entrance[data-entrance] #scene { z-index: 15 !important; }
-.words { position: absolute; left: 0; right: 0; bottom: max(6vh, 52px); padding: 0 20px; opacity: 0; transition: opacity 0.8s ease-out; text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 18px #000, 0 0 28px #000; }
+.words { position: absolute; left: 0; right: 0; bottom: max(6vh, 52px); padding: 0 20px; opacity: 0; transition: opacity 0.8s ease-out; text-shadow: 0 0 4px var(--bg), 0 0 10px var(--bg), 0 0 18px var(--bg), 0 0 28px var(--bg); }
 html[data-entrance="words"] .words { opacity: 1; }
 .words p { margin: 0; }
 .words .ja { font: 600 clamp(22px, 3.4vw, 40px)/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; letter-spacing: 0.12em; }
@@ -89,7 +89,6 @@ html.js .tags { display: block; }
 
 /* ---------- the deck: one card rises, fans to four, spreads to a row, flips ---------- */
 .deck-sec { position: relative; }
-html:not(.js) .deck-sec { background: var(--deep); }
 .deck-pin { padding: clamp(96px, 14vh, 150px) var(--gr) 120px var(--gl); }
 .deck-title { margin: 0; font: 500 clamp(2.4rem, 10.2vw, 10.5rem)/0.92 var(--sans); font-stretch: 112%; letter-spacing: -0.035em; text-transform: uppercase; }
 /* two lines, the second stepped in */
@@ -159,20 +158,30 @@ html:not(.live) .agents li { color: var(--line); }
 @media (min-width: 721px) { html.live .steps, html.live .agents { align-self: flex-end; width: min(400px, 100%); } }
 
 /* ---------- awards: the word, with Gojo's eyes behind it ---------- */
-/* its own black, soft at both ends, so the wires and drawings of the stops either side fade out behind it */
-.awards { position: relative; box-sizing: border-box; min-height: var(--vh, 100vh); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12vh var(--gr) 10vh var(--gl); background: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+/* its own patch of the page colour, soft at both ends, so the wires and drawings of the stops either side fade out behind it */
+.awards { position: relative; box-sizing: border-box; min-height: var(--vh, 100vh); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12vh var(--gr) 10vh var(--gl); background: linear-gradient(transparent, var(--bg) 14%, var(--bg) 86%, transparent); }
 .awards-stage { position: relative; height: min(56vh, 46vw); min-height: 260px; }
 .awards-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; touch-action: pan-y; transition: opacity 0.8s ease-out; }
 .awards.drawn canvas { opacity: 1; }
 .awards.drawn .awards-word { visibility: hidden; }
 /* the word as written, until the effect is drawing it, and wherever it cannot */
 .awards-word { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font: 800 min(15vw, 30vh)/1 var(--sans); font-stretch: 125%; letter-spacing: -0.02em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1px rgba(236, 234, 226, 0.34); }
-.awards ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--faint); }
-.awards li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--faint); }
+.awards ul { display: flex; align-items: flex-start; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.awards li { flex: var(--r) 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.awards li img { margin-bottom: 8px; }
 .awards li b { font: 600 clamp(17px, 1.7vw, 24px)/1.2 var(--sans); }
 .awards li span { color: var(--dim); }
-@media (max-width: 720px) { .awards-stage { height: 92vw; } }
+@media (max-width: 720px) { .awards-stage { height: 92vw; } .awards ul { flex-direction: column; align-items: stretch; gap: 30px; } .awards li { flex: none; } }
 @media (prefers-reduced-motion: reduce) { .awards-stage canvas { transition: none; } }
+
+/* ---------- photos: whole, never cropped, on the same wire as the drawings ---------- */
+.shots { display: flex; align-items: flex-start; gap: 16px; max-width: calc(72vh * var(--sum)); margin: 0 auto; padding: 8vh var(--gr) 10vh var(--gl); }
+.shots figure { flex: var(--r) 1 0; min-width: 0; margin: 0; }
+.shots img, .awards li img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.shots a { display: block; border-radius: 14px; }
+/* the halo keeps a wire passing behind from striking through the words */
+.shots figcaption { margin-top: 10px; color: var(--dim); font: 400 14px/1.5 var(--sans); text-wrap: pretty; width: fit-content; text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg), 0 0 4px var(--bg), 0 0 7px var(--bg), 0 0 7px var(--bg), 0 0 7px var(--bg), 0 0 10px var(--bg), 0 0 10px var(--bg); }
+@media (max-width: 720px) { .shots { flex-direction: column; align-items: stretch; gap: 24px; } .shots figure { flex: none; } }
 
 /* ---------- the one hard edge ---------- */
 .contact { position: relative; z-index: 2; box-sizing: border-box; min-height: 78vh; padding: clamp(84px, 15vh, 170px) var(--gr) clamp(36px, 7vh, 80px) var(--gl); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: var(--accent); color: var(--ink); }
@@ -182,7 +191,7 @@ html:not(.live) .agents li { color: var(--line); }
 .reach { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; }
 .mail { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font: 500 clamp(19px, 3vw, 44px)/1.1 var(--sans); letter-spacing: -0.015em; }
 #mail { user-select: all; overflow-wrap: anywhere; min-width: 0; }
-#copy { font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 9px 12px; border: 1px solid var(--ink); border-radius: 999px; background: none; color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+#copy { font: 500 11px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; padding: 9px 12px; border: 1px solid var(--ink); border-radius: 999px; background: none; color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
 #copy:hover { background: var(--ink); color: var(--accent); }
 .links { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font: 500 16px/1 var(--sans); }
 .links a { padding: 6px 0; }
@@ -223,4 +232,4 @@ html:not(.live) .steps { margin-top: 22px; }
 /* the landing model's labels exist only when the model is drawn */
 html:not(.drawn) #hub-tags, html:not(.drawn) .dial { display: none; }
 .dial { position: absolute; inset: 0; pointer-events: none; }
-.dial span { position: absolute; left: 0; top: 0; opacity: 0; font: 500 9px/1 var(--mono); color: var(--line); }
+.dial span { position: absolute; left: 0; top: 0; opacity: 0; font: 500 9px/1 var(--sans); color: var(--line); }

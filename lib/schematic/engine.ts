@@ -23,7 +23,6 @@ export interface Engine {
 }
 
 const BLACK: Rgb = [0, 0, 0]
-const mix = (a: Rgb, b: Rgb, k: number): Rgb => [Math.round(lerp(a[0], b[0], k)), Math.round(lerp(a[1], b[1], k)), Math.round(lerp(a[2], b[2], k))]
 const hex = (value: string): Rgb => {
   const n = parseInt(value.trim().slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
@@ -35,8 +34,9 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   discard()
   const root = document.documentElement
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
-  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar'), awardsSec = $('#awards')
-  let aTop = 0, aLen = 1
+  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
+  // not stops, but the reader can be looking at one when the layout changes: Awards and the photo rows
+  let blocks = $$('#awards, .shots').map(el => ({ el, top: 0, len: 1 }))
   const hub = createHub()
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null
@@ -47,12 +47,12 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const entrance = createEntrance()
   const view: View = { W: 1, H: 1, phone: false, motion, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }
 
-  const colors = { line: BLACK, accent: BLACK, deep: BLACK }
+  const colors = { line: BLACK, accent: BLACK, page: BLACK }
   const readColors = () => {
     const css = getComputedStyle(root)
     colors.line = hex(css.getPropertyValue('--line'))
     colors.accent = hex(css.getPropertyValue('--accent'))
-    colors.deep = hex(css.getPropertyValue('--deep'))
+    colors.page = hex(css.getPropertyValue('--bg'))
   }
   readColors()
 
@@ -94,8 +94,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dLen = Math.max(1, deckSec.offsetHeight - H)
     dBot = dTop + deckSec.offsetHeight
     kTop = docTop(contact)
-    aTop = docTop(awardsSec)
-    aLen = Math.max(1, awardsSec.offsetHeight)
+    blocks = blocks.map(({ el }) => ({ el, top: docTop(el), len: Math.max(1, el.offsetHeight) }))
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
@@ -107,13 +106,14 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (y >= dTop && y <= dTop + dLen) { reading = { id: 'skills', q: p }; return }
     const stop = stops.list.find(s => y >= s.top && y <= s.top + s.len)
     if (stop) { reading = { id: stop.def.id, q: (y - stop.top) / stop.len }; return }
-    // Awards is not a stop: the reader is there when it covers the middle of the screen
-    const middle = (y + H / 2 - aTop) / aLen
-    reading = middle >= 0 && middle < 1 ? { id: 'awards', q: (y - aTop) / aLen } : null
+    // the reader is at another block when it covers the middle of the screen
+    const at = blocks.findIndex(b => y + H / 2 >= b.top && y + H / 2 < b.top + b.len)
+    reading = at >= 0 ? { id: `block:${at}`, q: (y - blocks[at].top) / blocks[at].len } : null
   }
 
   function restore(place: { id: string; q: number }) {
-    if (place.id === 'awards') { scrollTo(0, aTop + place.q * aLen); return }
+    const block = place.id.startsWith('block:') ? blocks[Number(place.id.slice(6))] : undefined
+    if (block) { scrollTo(0, block.top + place.q * block.len); return }
     const stop = stops.list.find(s => s.def.id === place.id)
     scrollTo(0, stop ? stop.top + place.q * stop.len : dTop + place.q * dLen)
   }
@@ -155,6 +155,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const elapsed = t - last
     const dt = clamp(elapsed, 0.001, 0.05)
     last = t
+    renderer.background.setRGB(colors.page[0] / 255, colors.page[1] / 255, colors.page[2] / 255)
     // the entrance has the screen to itself; the page's own clock, and the model growing in, wait for it
     if (entrance?.frame(clamp(elapsed, 0, 0.25), W, H, renderer, colors.line, colors.accent)) return
     if (motion) T += dt
@@ -169,14 +170,10 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     const u = motion ? clamp(y / (2 * H)) : 0
     const p = clamp((y - dTop) / dLen)
     remember(y, p)
-    const flood = motion
-      ? sm(seg(y, 0.9 * H, dTop + 0.35 * H)) * (1 - sm(seg(y, dTop + dLen - 0.35 * H, dTop + dLen + 0.95 * H)))
-      : sm(seg(y, dTop - 0.7 * H, dTop - 0.1 * H)) * (1 - sm(seg(y, dBot - 0.8 * H, dBot - 0.1 * H)))
-    const bg = mix(BLACK, colors.deep, Math.max(flood, stops.warm(y, H)))
-    const barKey = y + 30 > kTop ? 'accent' : bg.join()
+    const barKey = y + 30 > kTop ? 'accent' : 'bg'
     if (barKey !== barColour) {
       barColour = barKey
-      bar.style.setProperty('--barbg', barKey === 'accent' ? 'var(--accent)' : `rgb(${barKey})`)
+      bar.style.setProperty('--barbg', `var(--${barKey})`)
     }
     const hubAlpha = motion
       ? lerp(1, 0.5, sm(seg(u, 0.75, 1))) * (1 - sm(seg(y, dTop + dLen - 0.3 * H, dTop + dLen + 0.5 * H)))
@@ -194,7 +191,6 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
 
     // draw
     follow(dt)
-    renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
     renderer.begin(colors.line, colors.accent)
     if (hubAlpha > 0.01) drawHubLayer(u, p, hubAlpha, labelOpacity)
     else hub.dial(0)

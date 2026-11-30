@@ -25,7 +25,6 @@ const tags: Tag[] = [
 
 export default {
   id: 'leading',
-  warm: 0.45,
   stepAt: [0.1, 0.3, 0.52, 0.68, 0.8],
   legendAt: [0.86, 0.9, 0.94],
   tags,

@@ -53,8 +53,6 @@ export interface SceneDef {
   entry: Vec3
   /** Floor under the last node: the wire to the next system leaves from here. */
   exit: Vec3
-  /** 0 to 0.6: how much of the deep colour comes back behind this stop. */
-  warm?: number
   camera(q: number, phone: boolean): CameraPose
   /** Draws everything for scroll position q (0 to 1) at t seconds, and returns each tag id's state, 0 to 1. */
   draw(q: number, t: number): Record<string, number>

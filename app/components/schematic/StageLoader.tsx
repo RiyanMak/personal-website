@@ -12,7 +12,7 @@ const fallBack = (error: unknown) => {
   delete root.dataset.entrance
   if (!root.classList.contains('live')) return
   const middle = innerHeight / 2
-  const reading = [...document.querySelectorAll('main > section')].find(section => {
+  const reading = [...document.querySelectorAll('main > section, main > .shots')].find(section => {
     const box = section.getBoundingClientRect()
     return box.top <= middle && box.bottom > middle
   })

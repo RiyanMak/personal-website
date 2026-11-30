@@ -132,6 +132,17 @@ test('a shared link still lands on its stop when the 3D fails to download', asyn
   await expect(page.locator('#bsg h2')).toBeInViewport()
 })
 
+test('rotating while looking at a photo row keeps you on it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  const row = page.locator('#yolo + .shots')
+  await row.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(600)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(1200)
+  await expect(row).toBeInViewport()
+})
+
 test('a phone whose browser toolbar shortens the screen reloads to the same caption', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => Object.defineProperty(window, 'innerHeight', { get: () => 760, configurable: true }))
