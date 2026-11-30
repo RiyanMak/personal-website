@@ -68,10 +68,11 @@ test('a key skips it even before the 3D has started', async ({ page }) => {
   await expect(html(page)).not.toHaveClass(ENTERING, { timeout: 500 })
 })
 
-test('if the scripts never arrive, the page is not left covered', async ({ page }) => {
+test('if the 3D is slow or never arrives, the wait is short and the page is shown', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', route => route.abort())
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(html(page)).toHaveClass(ENTERING)
-  await expect(html(page)).not.toHaveClass(ENTERING, { timeout: 6000 })
+  // PRODUCT.md: a loading moment under 2 seconds
+  await expect(html(page)).not.toHaveClass(ENTERING, { timeout: 2300 })
   expect(await onTop(page, 'h1')).toBe(true)
 })

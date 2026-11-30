@@ -52,8 +52,9 @@ const personJsonLd = {
 // (not a software fallback), switches on the pinned layout, sized by the visible height (phone toolbars make it
 // shorter than 100vh) so a reload or shared link lands where it will stay. A string, so it need not wait for React.
 // A first visit that arrives at the top of the page also gets the entrance. Until the 3D starts drawing it (when
-// lib/schematic/entrance.ts takes over), a click, key or scroll, or 3.5 s without it, shows the page instead.
-const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(!location.hash&&!sessionStorage.getItem('${SEEN}')){d.classList.add('entrance');var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,3500);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
+// lib/schematic/entrance.ts takes over), a click, key or scroll, or 1.8 s without it, shows the page instead: the
+// cover must never become a loader that people wait on.
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(!location.hash&&!sessionStorage.getItem('${SEEN}')){d.classList.add('entrance');var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,1800);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
 
 export default function RootLayout({
   children,
