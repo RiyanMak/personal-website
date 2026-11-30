@@ -14,6 +14,28 @@ gsap.registerPlugin(ScrollTrigger)
 
 const FRAMES_KEPT = 240
 
+// In-page links glide with the same easing as the wheel, then put the focus where they went.
+function followLinks(engine: Engine, lenis: Lenis | null, reduce: boolean) {
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const id = (e.target as Element).closest?.('a[href^="#"]')?.getAttribute('href')?.slice(1)
+    if (!id) return
+    const y = engine.positionOf(id)
+    if (y === null) return
+    e.preventDefault()
+    const heading = document.getElementById(id)?.querySelector<HTMLElement>('h2')
+    const arrive = () => heading?.focus({ preventScroll: true })
+    if (lenis) {
+      lenis.scrollTo(y, { onComplete: arrive })
+    } else {
+      window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' })
+      window.setTimeout(arrive, reduce ? 60 : 900)
+    }
+  }
+  document.addEventListener('click', onClick)
+  return () => document.removeEventListener('click', onClick)
+}
+
 function Driver({ renderer }: { renderer: Renderer }) {
   const size = useThree(state => state.size)
   const engine = useRef<Engine | null>(null)
@@ -39,7 +61,9 @@ function Driver({ renderer }: { renderer: Renderer }) {
     }
     gsap.ticker.add(tick)
     gsap.ticker.lagSmoothing(0)
+    const unfollow = followLinks(current, lenis, reduce)
     return () => {
+      unfollow()
       gsap.ticker.remove(tick)
       lenis?.destroy()
       current.destroy()
@@ -49,7 +73,7 @@ function Driver({ renderer }: { renderer: Renderer }) {
 
   useEffect(() => {
     renderer.resize(size.width, size.height)
-    engine.current?.measure()
+    engine.current?.resize()
   }, [renderer, size])
 
   return (
@@ -60,7 +84,7 @@ function Driver({ renderer }: { renderer: Renderer }) {
   )
 }
 
-export default function Stage() {
+export default function Stage({ onLost }: { onLost: () => void }) {
   const [renderer] = useState(createRenderer)
   useEffect(() => () => renderer.dispose(), [renderer])
   return (
@@ -76,6 +100,7 @@ export default function Stage() {
       gl={{ antialias: true, alpha: false }}
       camera={{ position: [0, 0, 10], zoom: 1, near: 0, far: 100 }}
       style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}
+      onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })}
     >
       <Driver renderer={renderer} />
     </Canvas>

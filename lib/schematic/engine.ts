@@ -11,7 +11,15 @@ import { SCENES } from './stops'
 import { deckWires, joins, type Entry } from './wires'
 
 export interface EngineOptions { reduce: boolean; fine: boolean }
-export interface Engine { frame(t: number): void; measure(): void; destroy(): void }
+export interface Engine {
+  frame(t: number): void
+  measure(): void
+  /** Re-measures when the layout really changed, keeping the reader where they were. */
+  resize(): void
+  /** Where an in-page link should scroll to, or null if there is no such element. */
+  positionOf(id: string): number | null
+  destroy(): void
+}
 
 const BLACK: Rgb = [0, 0, 0]
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => [Math.round(lerp(a[0], b[0], k)), Math.round(lerp(a[1], b[1], k)), Math.round(lerp(a[2], b[2], k))]
@@ -50,7 +58,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const onLeave = () => { mouse.on = false }
 
   let W = 1, H = 1, phone = false, T = 0, last = 0, sv = 0, lastY = scrollY, settled = !motion, barColour = ''
-  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, titleKey = ''
+  let hubY = 0, dTop = 0, dLen = 1, dBot = 0, kTop = 1e9, alive = true, titleKey = '', measured = false
+  // where the reader is, in terms that survive a new layout: a stop or the card section, and how far through it
+  let reading: { id: string; q: number } | null = null
+  // true while the layout on screen is the one that was measured (small height changes are mobile toolbars)
+  const settledLayout = () => root.clientWidth === W && Math.abs(innerHeight - H) <= 90
 
   function measure() {
     W = root.clientWidth
@@ -70,6 +82,20 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
+    titleKey = ''
+    measured = true
+  }
+
+  function remember(y: number, p: number) {
+    if (!settledLayout()) return
+    if (y >= dTop && y <= dTop + dLen) { reading = { id: 'skills', q: p }; return }
+    const stop = stops.list.find(s => y >= s.top && y <= s.top + s.len)
+    reading = stop ? { id: stop.def.id, q: (y - stop.top) / stop.len } : null
+  }
+
+  function restore(place: { id: string; q: number }) {
+    const stop = stops.list.find(s => s.def.id === place.id)
+    scrollTo(0, stop ? stop.top + place.q * stop.len : dTop + place.q * dLen)
   }
 
   // The name leaves line by line as the page starts to move.
@@ -131,6 +157,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     // where we are
     const u = motion ? clamp(y / (2 * H)) : 0
     const p = clamp((y - dTop) / dLen)
+    remember(y, p)
     const flood = motion
       ? sm(seg(y, 0.9 * H, dTop + 0.35 * H)) * (1 - sm(seg(y, dTop + dLen - 0.35 * H, dTop + dLen + 0.95 * H)))
       : sm(seg(y, dTop - 0.7 * H, dTop - 0.1 * H)) * (1 - sm(seg(y, dBot - 0.8 * H, dBot - 0.1 * H)))
@@ -186,12 +213,28 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     frameMs: [],
   }
 
+  function firstMeasure() {
+    measure()
+    if (window.__sch) window.__sch.ready = true
+    document.fonts?.ready.then(() => { if (alive) measure() })
+  }
+
   return {
     frame,
-    measure() {
+    measure: firstMeasure,
+    resize() {
+      if (!measured) { firstMeasure(); return }
+      if (settledLayout()) return
+      const place = reading
       measure()
-      if (window.__sch) window.__sch.ready = true
-      document.fonts?.ready.then(() => { if (alive) measure() })
+      if (place) restore(place)
+    },
+    positionOf(id) {
+      if (id === 'top') return 0
+      const stop = stops.list.find(s => s.def.id === id)
+      if (stop && motion) return stop.top + stop.len * 0.03
+      const el = document.getElementById(id)
+      return el ? docTop(el) : null
     },
     destroy() {
       alive = false
@@ -205,6 +248,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       cards?.destroy()
       stops.destroy()
       bar.classList.remove('ink')
+      bar.style.removeProperty('--barbg')
       deckTitle.removeAttribute('style')
       delete window.__sch
     },

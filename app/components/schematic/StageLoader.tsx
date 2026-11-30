@@ -17,7 +17,8 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 export default function StageLoader() {
-  const [Stage, setStage] = useState<ComponentType | null>(null)
+  const [Stage, setStage] = useState<ComponentType<{ onLost: () => void }> | null>(null)
+  const [lost, setLost] = useState(false)
 
   useEffect(() => {
     if (!document.createElement('canvas').getContext('webgl2')) return
@@ -26,5 +27,11 @@ export default function StageLoader() {
     return () => { cancelled = true }
   }, [])
 
-  return Stage ? <Guard><Stage /></Guard> : null
+  // Taking the stage away also undoes everything it did to the page.
+  const onLost = () => {
+    fallBack(new Error('the graphics context was lost'))
+    setLost(true)
+  }
+
+  return Stage && !lost ? <Guard><Stage onLost={onLost} /></Guard> : null
 }
