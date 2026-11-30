@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { SITE } from '@/lib/schematic/content'
 import CopyEmail from './CopyEmail'
 
@@ -15,6 +16,18 @@ export default function Contact() {
           <a href={SITE.projects}>All projects</a>
         </p>
       </div>
+      {/* The webring: the arrows go to the sites before and after this one, the emblem to the ring itself. */}
+      <nav className="webring" aria-label="UTD webring">
+        <a href={`${SITE.webring}?nav=prev`} aria-label="Previous site in the webring">
+          <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M7 1L2 6l5 5M2 6h13" /></svg>
+        </a>
+        <a href={SITE.webring} aria-label="UTD webring">
+          <Image src="/webring.svg" width={40} height={30} alt="" />
+        </a>
+        <a href={`${SITE.webring}?nav=next`} aria-label="Next site in the webring">
+          <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M9 1l5 5-5 5M14 6H1" /></svg>
+        </a>
+      </nav>
     </section>
   )
 }

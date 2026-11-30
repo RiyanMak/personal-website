@@ -195,6 +195,10 @@ html:not(.live) .agents li { color: var(--line); }
 #copy:hover { background: var(--ink); color: var(--accent); }
 .links { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font: 500 16px/1 var(--sans); }
 .links a { padding: 6px 0; }
+/* not .ring: that is a Tailwind utility, which draws a box round it */
+.webring { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.webring a { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.webring svg { width: 16px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 
 @media (max-width: 720px) {
   .mark .full, .bar nav .wide { display: none; }

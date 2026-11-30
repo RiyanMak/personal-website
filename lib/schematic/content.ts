@@ -20,6 +20,8 @@ export const SITE = {
   email: 'riyanmak123@gmail.com',
   github: 'https://github.com/RiyanMak',
   linkedin: 'https://www.linkedin.com/in/riyan-maknojia/',
+  // The UT Dallas CS webring (github.com/ryanpolasky/utdring). What follows the # must match the site listed there.
+  webring: 'https://ecs.utdring.com/#riyanmaknojia.com',
   resume: '/resume.pdf',
   projects: '/projects',
   roleLead: 'CS student at UT Dallas,',

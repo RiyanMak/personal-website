@@ -23,7 +23,7 @@ The Schematic is the home page of the Next.js site. Riyan has merged `revamp` in
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 116. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 117. Run it as `caffeinate -i npm test`: if the Mac sleeps mid-run, tests report timeouts of many minutes; a busy machine can also time one out, so rerun before believing it. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -78,6 +78,7 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## Where we are
 
+- **UTD webring (30 November, Riyan: "i want to be featured on the UTD webring"):** the widget is in the contact block (`Contact.tsx`, `SITE.webring`, `public/webring.svg`), pushed to `revamp` at Riyan's "can you push it". Riyan merged pull request 3 (`47c9495`) just before. Still to do: Riyan merges so the widget is live, then a pull request to `ryanpolasky/utdring` adding `{ "name": "Riyan Maknojia", "year": <Riyan to give>, "website": "https://riyanmaknojia.com" }` at the bottom of `webringData.sites` in `index.html`. Ask before opening it. Their daily checker drops sites whose widget breaks.
 - **Preview waiting for Riyan's pick (30 November):** friends suggested flip cards for the win photos and more easter eggs in the vein of Gojo's eyes and the Aizen opening. https://claude.ai/artifact/7VtufLf1taK3XVwvfTFQAV (private; `design/prototypes/looks-familiar.html`, uncommitted) has three card backs and four eggs, each popping "Looks familiar?". Nothing from it is in the site yet. Ares still lacks Riyan's own part.
 - **Pushed to `revamp` on 30 November for Riyan to review and merge:** photos (`public/photos/`, `WINS` and `ROWS` in `content.ts`, `Photo.tsx`; Riyan: "This looks good", and approved making them public); on the globe, a magnifier for the Austin to Dallas hop and steadier pacing (`stops/offduty.ts`; it pulls back out if a long leg follows); and, after Riyan tried the options at https://claude.ai/artifact/8Bp1oaD5w8DdMWSN4wraqK: "i like the archivo font ... keep it flat actually and keep the entire website one colored theme", chosen as one colour everywhere. So labels are Archivo (Martian Mono removed) and the page is one flat colour per visit (`--bg` in `schematic.css`); the scroll-driven colour blending is gone. No texture.
 - **Phase:** launched. The site is live; the next features are being chosen.
