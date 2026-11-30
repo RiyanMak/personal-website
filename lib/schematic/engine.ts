@@ -35,7 +35,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   discard()
   const root = document.documentElement
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
-  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
+  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar'), awardsSec = $('#awards')
+  let aTop = 0, aLen = 1
   const hub = createHub()
   const deckTitle = $('#skills .fxw')
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
@@ -94,6 +95,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dLen = Math.max(1, deckSec.offsetHeight - H)
     dBot = dTop + deckSec.offsetHeight
     kTop = docTop(contact)
+    aTop = docTop(awardsSec)
+    aLen = Math.max(1, awardsSec.offsetHeight)
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
@@ -105,10 +108,14 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (!settledLayout()) return
     if (y >= dTop && y <= dTop + dLen) { reading = { id: 'skills', q: p }; return }
     const stop = stops.list.find(s => y >= s.top && y <= s.top + s.len)
-    reading = stop ? { id: stop.def.id, q: (y - stop.top) / stop.len } : null
+    if (stop) { reading = { id: stop.def.id, q: (y - stop.top) / stop.len }; return }
+    // Awards is not a stop: the reader is there when it covers the middle of the screen
+    const middle = (y + H / 2 - aTop) / aLen
+    reading = middle >= 0 && middle < 1 ? { id: 'awards', q: (y - aTop) / aLen } : null
   }
 
   function restore(place: { id: string; q: number }) {
+    if (place.id === 'awards') { scrollTo(0, aTop + place.q * aLen); return }
     const stop = stops.list.find(s => s.def.id === place.id)
     scrollTo(0, stop ? stop.top + place.q * stop.len : dTop + place.q * dLen)
   }

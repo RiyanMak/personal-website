@@ -319,7 +319,9 @@ export function createAwards(canvas: HTMLCanvasElement, { still, onLost }: { sti
   }
 
   const resized = new ResizeObserver(() => {
-    if (Math.abs(canvas.clientWidth * Math.min(devicePixelRatio || 1, 1.5) - canvas.width) <= 2) return
+    const ratio = Math.min(devicePixelRatio || 1, 1.5)
+    // the stage's height follows the window's height, so either side can change on its own
+    if (Math.abs(canvas.clientWidth * ratio - canvas.width) <= 2 && Math.abs(canvas.clientHeight * ratio - canvas.height) <= 2) return
     size()
     if (still) draw(0, 0, 0)
   })
@@ -327,7 +329,9 @@ export function createAwards(canvas: HTMLCanvasElement, { still, onLost }: { sti
     destroy()
     onLost()
   }
+  let gone = false
   function destroy() {
+    gone = true
     cancelAnimationFrame(raf)
     drawing = false
     resized.disconnect()
@@ -351,7 +355,7 @@ export function createAwards(canvas: HTMLCanvasElement, { still, onLost }: { sti
 
   return {
     show(visible) {
-      if (still || visible === drawing) return
+      if (gone || still || visible === drawing) return
       drawing = visible
       last = 0
       if (visible) {

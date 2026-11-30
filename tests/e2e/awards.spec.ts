@@ -102,3 +102,48 @@ test('if its graphics context is lost, the written word comes back', async ({ pa
   await expect(page.locator('#awards .awards-word')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('a window that only changes height does not stretch the word', async ({ page }) => {
+  await atAwards(page)
+  await page.setViewportSize({ width: 1440, height: 600 })
+  await expect.poll(() => page.locator('#awards canvas').evaluate(node => {
+    const c = node as HTMLCanvasElement
+    return Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)
+  })).toBeLessThan(0.02)
+})
+
+test('turning the screen while on Awards stays on Awards', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await atAwards(page)
+  await page.waitForTimeout(700) // the page notes where the reader is as it draws
+  const onAwards = () => page.locator('#awards').evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return box.top < innerHeight / 2 && box.bottom > innerHeight / 2
+  })
+  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(900)
+    expect(await onAwards(), `${size.width} wide`).toBe(true)
+  }
+})
+
+test('once its graphics context is lost, the effect stays stopped', async ({ page }) => {
+  await page.addInitScript(() => {
+    const draw = WebGL2RenderingContext.prototype.drawArrays
+    WebGL2RenderingContext.prototype.drawArrays = function (this: WebGL2RenderingContext, ...args: Parameters<typeof draw>) {
+      if ((this.canvas as HTMLCanvasElement).closest('#awards')) document.body.dataset.draws = String(Number(document.body.dataset.draws ?? 0) + 1)
+      draw.apply(this, args)
+    }
+  })
+  await atAwards(page)
+  await page.locator('#awards canvas').evaluate(c => (c as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+  await expect(page.locator('#awards')).not.toHaveClass(/\bdrawn\b/)
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForTimeout(400)
+  await page.evaluate(() => document.getElementById('awards')!.scrollIntoView())
+  await page.waitForTimeout(400)
+  const draws = () => page.evaluate(() => Number(document.body.dataset.draws ?? 0))
+  const before = await draws()
+  await page.waitForTimeout(500)
+  expect(await draws()).toBe(before)
+})
