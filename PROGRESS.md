@@ -22,7 +22,7 @@ The Schematic is the home page of the Next.js site. Riyan merged `revamp` into `
 | `lib/schematic/stops/*.ts` | One file per stop |
 | `app/components/schematic/` | The server-rendered sections, the canvas and its loader |
 
-**Tests:** `npm test` builds and runs all 83. Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
+**Tests:** `npm test` builds and runs all 92 (a run can time out opening the browser when the machine is busy; rerun before believing it). Specs other than `entrance.spec.ts` import `test` from `tests/e2e/helpers.ts`, which marks the entrance as already seen. `npm run test:unit` runs the fast ones. `node tests/parity.mjs <dir> [positions] [--phone]` puts the prototype and the site side by side (start the prototype server first, see "Working on The Schematic").
 
 **Measured on 29 and 30 November, local server, M4 Pro**
 
@@ -56,7 +56,9 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 - A stop that crashes is switched off, but no test covers that.
 - Older, not from this work: `/projects` cannot scroll, so its last project is unreachable; the site has no favicon; five old components are unused.
 
-**Left out:** soft focus (the plan's last task), which needs Riyan's eye.
+**Soft focus and speed** (30 November; Riyan asked for "the same smoothness/blurry effect that lusion has"). lusion uses no blur filter, so neither does this: points and lines far from the camera's focus go soft (`softAt` in `kit.ts`), the whole drawing hazes while scrolling fast (`hazeAt`), and project headings stretch with speed as the name already did. Text is never blurred. Wheel easing already matched lusion's.
+
+**Upright lines** (30 November, "see how the line is tilted"). Project cameras use `setCam(..., upright = true)`, a shifted lens, so every vertical in the world is vertical on screen. The landing and entrance keep the tilted camera. The wire between projects can still pass behind a caption.
 
 ## The current prototype: "The Schematic"
 
@@ -72,7 +74,7 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 ## Where we are
 
 - **Phase:** launched. The site is live; the next features are being chosen.
-- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the purple cursor and the entrance; pushed at `ab268cd`, preview https://personal-website-8rgeplbo2-riyanmaks-projects.vercel.app (Vercel sign-in). Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
+- **Git:** `main` holds the merged site. `revamp` is ahead with the Gojo colours, the globe journey, the purple cursor and the entrance; pushed on 30 November. Each push builds a new preview behind Vercel sign-in; its link is on the commit's Vercel check. Riyan said "push this code to the revamp website so i can merge with main": the merge is Riyan's to do. Pushing `revamp` makes a Vercel preview (behind Vercel sign-in); merging to `main` publishes.
 - **Colours** (30 November): "i dont want to give an option to change the color i want to make it purely random", in "the red, blue and purple that Gojo Satoru" uses. Done: `#a24dff`, `#ff2440`, `#2e9bff`, no switch. The values are Claude's reading; there are no official ones.
 - **Asked for next** (30 November): interests on the site (videogames, anime, food and more, with ideas from Claude) and a music section showing what Riyan is listening to, on repeat and this month. Riyan uses Apple Music.
 
@@ -100,7 +102,8 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 2. **Riyan reviews the colours and the work below on the Vercel preview.** Merge to `main` only when Riyan says so.
 3. **Built on 30 November, on `revamp`. Riyan reviews these next, on a real machine and a real phone:**
    - **Globe** in Off duty, in place of the five empty frames (`stops/offduty.ts`; coastlines from Natural Earth 1:110m, public domain). It travels `JOURNEY` in `content.ts`: Mumbai (originally from), Austin (Riyan's city), then Dallas (lives there now), an arc growing to each. Riyan: "it starts in mumbai then austin then dallas and make it slow", so the stop is deliberately long (`length: 7.5`). A longer hop gets more of the scroll (`schedule` in `offduty.ts`), and the camera eases latitude and longitude on their own because riding the arc over the pole spun the globe. Trips are not on it yet; after adding any, check the zoom, which stays close once it has zoomed in on Texas.
-   - **Purple cursor** (`eraser.ts`, drawn by `renderer.ts`): erases what it passes over, stays purple on every colour, mouse only, off under reduced motion. It replaced the Infinity bending Riyan first asked for and then moved on from.
+   - **Gojo's eyes, ideas offered, awaiting Riyan's pick** (preview before building). Riyan sent lusion.co/about's giant "AWARD" letters that light up under the cursor and wants that kind of moment with Gojo's eyes instead. Offered: an iris-light trail that lights the letters; two eyes behind the letters that open and follow; a blindfold the cursor pulls down; an endless tunnel inside the letters. Suggested home: an "Awards" band listing the three hackathon podiums. Original art only.
+   - **Purple cursor** (`eraser.ts`, drawn by `renderer.ts`): erases what it passes over (no orb or ring since 30 November), stays purple on every colour, mouse only, off under reduced motion. It replaced the Infinity bending Riyan first asked for and then moved on from.
    - **Entrance** (`entrance.ts`, `components/schematic/Entrance.tsx`, the boot script in `layout.tsx`): a figure on a tall chair in a hall, "ようこそ、私の世界へ", then it breaks like glass. An original drawing in homage to Aizen's throne scene, not the character or the manga art. About 6.7 s, **once per tab** (`sessionStorage` key `sch-entrance`, written by the boot script, so a skipped or timed-out entrance counts too; open a new tab to see it again). Any click, key or scroll ends it, and a key that would scroll only skips. Phones show the full name in the top bar while it plays; the role line only appears after it. Never with reduced motion, without WebGL or JavaScript, or for a link to a section. If the 3D has not started within 1.8 s the page is shown instead (on a throttled slow phone it starts at 3.9 s, so those visitors skip it; good 4G starts at 0.9 s).
    **To do later: music from Last.fm** ("sure make the last.fm a todo feature"): playing now, this week and this month, which needs a Last.fm account and an app that sends Apple Music plays to it, plus an Apple Music playlist embed for "on repeat". Apple's own API needs the 99 USD a year developer programme and shows no "now playing" or monthly top. Proposed and not picked: an AniList watch log, a games loadout, a food and matcha tasting log and a small wire puzzle. Whether Off duty becomes the home for interests is undecided.
 4. **Then design it** (Impeccable owns design) and plan before building. Any API key goes in Vercel's environment variables: the repository is public.

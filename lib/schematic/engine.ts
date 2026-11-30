@@ -252,6 +252,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       const place = reading
       measure()
       if (place) restore(place)
+      lastY = scrollY // a jump made by the new layout is not the reader scrolling fast
     },
     positionOf(id) {
       if (id === 'top') return 0

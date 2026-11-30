@@ -81,11 +81,13 @@ const fragmentShader = /* glsl */ `
   float edge(float inside, float feather) { return clamp(inside / feather + 0.5, 0.0, 1.0); }
 
   void main() {
-    float feather = max(fwidth(vLocal.y), 1e-4) + 2.0 * vBlur;
+    float pixel = max(fwidth(vLocal.y), 1e-4);
+    float feather = pixel + 2.0 * vBlur;
     float cover;
     if (vForm.y < 0.5) {
-      // flat ends, and 3 on 5 off when dashed, as the canvas drew them
-      cover = edge(vForm.x - abs(vLocal.y), feather) * edge(min(vLocal.x, vLength - vLocal.x), feather);
+      // flat ends, and 3 on 5 off when dashed, as the canvas drew them. Only the sides are blurred: soft ends would
+      // leave a dip at every joint of a line the cursor has cut into pieces.
+      cover = edge(vForm.x - abs(vLocal.y), feather) * edge(min(vLocal.x, vLength - vLocal.x), pixel);
       if (vForm.z > 0.5 && mod(vLocal.x, 8.0) > 3.0) cover = 0.0;
     } else if (vForm.y < 1.5) {
       cover = edge(vForm.x - abs(vLocal.x), feather) * edge(vForm.x - abs(vLocal.y), feather);

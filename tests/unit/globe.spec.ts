@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { JOURNEY, STOPS } from '../../lib/schematic/content'
-import { RAD, discard, flush, setCam, setLight, setViewport } from '../../lib/schematic/kit'
+import { RAD, discard, flush, setViewport } from '../../lib/schematic/kit'
+import { poseCamera } from '../../lib/schematic/stop-runtime'
 import { createOffDuty } from '../../lib/schematic/stops/offduty'
 
 function frame(scene: ReturnType<typeof createOffDuty>, q: number) {
   setViewport(1440, 900)
   discard()
-  const c = scene.camera(q, false)
-  setCam(c.x, c.y ?? 0.45, c.z, c.az * RAD, c.el * RAD, c.dist, 1440 * (c.cx ?? 0.53), 900 * (c.cy ?? 0.58))
-  setLight(c.lx ?? c.x, c.lz ?? c.z, c.lr2 ?? 40, 0.2)
+  poseCamera(scene, q, { W: 1440, H: 900, phone: false, motion: true, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }, 0, 0)
   scene.draw(q, 0)
   let count = 0
   const add = () => { count++ }

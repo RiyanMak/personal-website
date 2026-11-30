@@ -87,3 +87,19 @@ test('a project heading stretches while the page moves fast, and settles back', 
   await stretched
   await expect.poll(scale, { timeout: 4000 }).toBe('')
 })
+
+test('a resize in the middle of a project does not count as scrolling fast', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('bsg', 0.5)))
+  await page.waitForTimeout(1200)
+  // remember any stretch the heading is given from here on, however briefly
+  await page.evaluate(() => {
+    const heading = document.querySelector<HTMLElement>('#bsg h2')!
+    new MutationObserver(() => { if (heading.style.scale) document.body.dataset.stretched = heading.style.scale })
+      .observe(heading, { attributes: true, attributeFilter: ['style'] })
+  })
+  await page.setViewportSize({ width: 900, height: 760 })
+  await page.waitForTimeout(900)
+  expect(await page.evaluate(() => document.body.dataset.stretched ?? '')).toBe('')
+})
