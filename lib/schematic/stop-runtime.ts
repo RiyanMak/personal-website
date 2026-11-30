@@ -77,7 +77,7 @@ function updateText(s: StopState, view: View, q: number, opacity: number) {
   s.tagBox.style.opacity = opacity.toFixed(2)
   if (opacity <= 0.01) return
   for (const { li, tag } of s.tags) {
-    const at = (tag.from ?? 0) > q ? null : project(...tag.at) // a label for something drawn later waits for it
+    const at = tag.hidden || (tag.from ?? 0) > q ? null : project(...tag.at) // not drawn yet, or out of sight
     if (!at) { li.style.opacity = '0'; continue }
     const x = at.x, y = at.y, depth = at.z, ly = y - s.off, x0 = tag.ax ? x - 170 : x - 70, x1 = tag.ax ? x : x + 70
     const clear = x > 30 && x < view.W - 30 && y > 70 && y < view.H - 20 && !s.avoid.some(r => x1 > r[0] && x0 < r[2] && ly + 4 > r[1] && ly - 20 < r[3])

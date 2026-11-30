@@ -55,6 +55,8 @@ export function setLight(lx: number, lz: number, lr2: number, lmin: number) { ca
 
 export const far = () => cam.far
 export const focus = () => cam.focus
+/** Where the camera is. */
+export const eye = (): Vec3 => [cam.px, cam.py, cam.pz]
 
 const pt = { x: 0, y: 0, z: 0 }
 /** Screen position of a world point, or null if it is behind the camera. The returned object is reused. */

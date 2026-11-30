@@ -50,6 +50,15 @@ export const CARDS: { title: string; icon: string; items: string[] }[] = [
   },
 ]
 
+export interface Place { name: string; lat: number; lon: number }
+
+/** Where the arcs on the Off duty globe start. */
+export const BASE: Place = { name: 'UT Dallas', lat: 32.99, lon: -96.75 }
+
+// TODO(content): the places Riyan has been, at city level only, and which city is home. Each place gets an arc from
+// BASE, a label and a caption. None are listed until Riyan gives them.
+export const TRIPS: Place[] = []
+
 export const STOPS: StopCopy[] = [
   {
     id: 'carerelay',
@@ -167,19 +176,18 @@ export const STOPS: StopCopy[] = [
     legend: ['CareRelay', 'Ares', 'HeadAI'],
   },
   {
-    // TODO(content): Riyan's photos, songs and named spots. The five frames are drawn empty until they arrive.
+    // TODO(content): Riyan's photos, songs and named spots.
     id: 'offduty',
     name: 'Off duty',
-    length: 2.6,
+    length: 2.6 + TRIPS.length * 0.4,
     lede: 'Outside code: friends, music, matcha, coffee, food and trips.',
-    meta: 'Five empty frames, waiting for the photos and songs. Placeholder until I add them.',
+    meta: 'A globe for the places I’ve been. For now it marks UT Dallas; the rest are still to come.',
     steps: [
       'Friends come first.',
-      'Music, Indian music most of all. A song will go here.',
-      'Matcha and coffee. I like trying new places.',
-      'Food, the same way: new places to try.',
-      'Trips. Photos from travelling will hang here.',
-      'Every frame is a placeholder for now.',
+      'Music, Indian music most of all.',
+      'Matcha, coffee and food: I like trying new places.',
+      'Trips. The globe turns to UT Dallas, where I study.',
+      ...TRIPS.map(place => `${place.name}.`),
     ],
   },
 ]

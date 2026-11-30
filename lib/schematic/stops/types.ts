@@ -19,6 +19,8 @@ export interface Tag {
   ay?: string
   /** Hidden until this scroll position, for something drawn later. */
   from?: number
+  /** Hidden while true: a scene can set it every frame, for a label that goes out of sight. */
+  hidden?: boolean
 }
 
 export interface CameraPose {

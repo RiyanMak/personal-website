@@ -61,3 +61,12 @@ test('which labels clear the text does not depend on when the page was measured'
   // this label clears the paragraph by 11px once the text has settled
   await expect.poll(async () => Number(await page.locator('#yolo .tags li', { hasText: 'Question' }).evaluate(li => (li as HTMLElement).style.opacity))).toBeGreaterThan(0.5)
 })
+
+test('off duty shows a globe marked with UT Dallas, and no placeholders anywhere', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await expect(page.locator('main')).not.toContainText(/placeholder/i)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('offduty', 1)))
+  const tag = page.locator('#offduty .tags li', { hasText: 'UT Dallas' })
+  await expect.poll(async () => Number(await tag.evaluate(li => (li as HTMLElement).style.opacity))).toBeGreaterThan(0.5)
+})
