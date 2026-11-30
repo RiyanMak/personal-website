@@ -5,7 +5,7 @@ import { createCards } from './cards'
 import { $, $$, docTop } from './dom'
 import { createEntrance } from './entrance'
 import { HUB_D, HUB_R, createHub } from './hub'
-import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
+import { RAD, clamp, discard, eInOut, eOut, flush, hazeAt, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
 import type { Renderer, Rgb } from './renderer'
 import { createStops, type View } from './stop-runtime'
 import { SCENES } from './stops'
@@ -42,6 +42,8 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const cards = motion ? createCards(deckSec) : null
   const nextIn: Entry = { x: 0, y: 0, a: 0 }
   const stops = createStops(SCENES)
+  const stopHeads = stops.list.map(s => $('h2', s.sec))
+  let headScale = ''
   const entrance = createEntrance()
   const view: View = { W: 1, H: 1, phone: false, motion, par: { x: 0, y: 0 }, mouse: { x: 0, y: 0, on: false } }
 
@@ -193,6 +195,11 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     if (cards) title(y, p, bg, stretch, cards.K)
     bar.classList.toggle('ink', y + 30 > kTop) // dark text over the contact block's accent
 
+    // moving fast: the project headings stretch like the name does, and the drawing goes a little soft
+    const stretched = motion && stretch > 1.002 ? `1 ${stretch.toFixed(3)}` : ''
+    if (stretched !== headScale) { headScale = stretched; stopHeads.forEach(h => { h.style.scale = stretched }) }
+    renderer.setHaze(motion ? hazeAt(sv) : 0)
+
     // draw
     follow(dt)
     renderer.background.setRGB(bg[0] / 255, bg[1] / 255, bg[2] / 255)
@@ -261,6 +268,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
       root.removeEventListener('pointerleave', onLeave)
       root.classList.remove('drawn', 'settled')
       lines.forEach(el => { el.style.transform = '' })
+      stopHeads.forEach(h => { h.style.scale = '' })
       heroFoot.style.opacity = ''
       hubTagBox.removeAttribute('style')
       cards?.destroy()

@@ -88,11 +88,27 @@ function updateText(s: StopState, view: View, q: number, opacity: number) {
   }
 }
 
+/** Points the camera at a stop's scene for scroll position q at t seconds; `shift` rides it up or down the screen. */
+export function poseCamera(def: SceneDef, q: number, view: View, t: number, shift: number) {
+  const { W, H, phone, motion, par } = view
+  const c = def.camera(motion ? q : 0.5, phone)
+  setCam(
+    c.x, c.y ?? 0.45, c.z,
+    c.az * RAD + (motion ? Math.sin(t * 0.3) * 1.4 * RAD : 0) + par.x * 0.05,
+    c.el * RAD - par.y * 0.03,
+    c.dist * (motion ? 1 : 1.45),
+    W * (c.cx ?? (phone ? 0.5 : 0.53)),
+    H * (c.cy ?? (phone ? 0.6 : 0.58)) + shift,
+    true, // upright: a node's stem and the wire that leaves it make one straight line
+  )
+  setLight(c.lx ?? c.x + 0.4, c.lz ?? c.z, motion ? c.lr2 ?? 40 : 400, 0.2)
+}
+
 export function createStops(scenes: SceneDef[]) {
   const stops = scenes.map(mount).filter((s): s is StopState => s !== null)
 
   function drawOne(s: StopState, i: number, y: number, t: number, view: View, sink: Sink) {
-    const { W, H, phone, motion, par, mouse } = view
+    const { H, motion, mouse } = view
     const def = s.def, off = y < s.top ? s.top - y : y > s.top + s.len ? s.top + s.len - y : 0
     s.vis = false
     s.q = clamp((y - s.top) / s.len)
@@ -108,16 +124,7 @@ export function createStops(scenes: SceneDef[]) {
       return
     }
     try {
-      const c = def.camera(motion ? s.q : 0.5, phone)
-      setCam(
-        c.x, c.y ?? 0.45, c.z,
-        c.az * RAD + (motion ? Math.sin(t * 0.3) * 1.4 * RAD : 0) + par.x * 0.05,
-        c.el * RAD - par.y * 0.03,
-        c.dist * (motion ? 1 : 1.45),
-        W * (c.cx ?? (phone ? 0.5 : 0.53)),
-        H * (c.cy ?? (phone ? 0.6 : 0.58)) + (motion && !fadeIn ? off : 0),
-      )
-      setLight(c.lx ?? c.x + 0.4, c.lz ?? c.z, motion ? c.lr2 ?? 40 : 400, 0.2)
+      poseCamera(def, s.q, view, t, motion && !fadeIn ? off : 0)
       if (mouse.on) setTorch(mouse.x, mouse.y)
       for (let k = 0; k < s.dots.length; k += 2) dot(s.dots[k], 0, s.dots[k + 1], 0.5)
       s.done = def.draw(motion ? s.q : 1, t)

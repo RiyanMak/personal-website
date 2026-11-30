@@ -5,10 +5,11 @@
 export type Vec3 = [number, number, number]
 export interface Path { pts: Vec3[]; len: number[]; total: number }
 
+/** `soft` is a blur radius in pixels: depth of field. */
 export interface Sink {
-  segment(x1: number, y1: number, x2: number, y2: number, widthIndex: number, dashed: boolean, accent: boolean, alpha: number): void
-  dot(x: number, y: number, size: number, alpha: number): void
-  glint(x: number, y: number, radius: number, alpha: number): void
+  segment(x1: number, y1: number, x2: number, y2: number, widthIndex: number, dashed: boolean, accent: boolean, alpha: number, soft?: number): void
+  dot(x: number, y: number, size: number, alpha: number, soft?: number): void
+  glint(x: number, y: number, radius: number, alpha: number, soft?: number): void
 }
 
 // ---------- maths ----------
@@ -35,19 +36,34 @@ export function setLive(value: boolean) { live = value }
 const NEAR = 0.35
 let W = 1
 let H = 1
-const cam = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, f: 1000, cx: 0, cy: 0, focus: 10, far: 30, lx: 0, lz: 0, lr2: 49, lmin: 0 }
+const cam = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, sx: 1000, sy: 1000, cx: 0, cy: 0, focus: 10, far: 30, lx: 0, lz: 0, lr2: 49, lmin: 0 }
 /** The pointer's pool of light on the floor. Read-only outside this module. */
 export const torch = { on: false, x: 0, z: 0 }
 
 export function setViewport(w: number, h: number) { W = w; H = h }
 
-export function setCam(tx: number, ty: number, tz: number, az: number, el: number, dist: number, cx: number, cy: number) {
-  const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az)
+/**
+ * Orbits the target (tx, ty, tz), which lands on screen at (cx, cy). Tilted down, the camera makes upright lines lean
+ * towards a point under the screen. `upright` shifts the lens instead, as an architect's camera does: the picture plane
+ * stays vertical, so every vertical line in the world is vertical on screen, while the target keeps its place, its size
+ * and its foreshortening.
+ */
+export function setCam(tx: number, ty: number, tz: number, az: number, el: number, dist: number, cx: number, cy: number, upright = false) {
+  const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az), f = (H / 2) / Math.tan(16 * RAD)
   cam.px = tx + dist * sa * ce; cam.py = ty + dist * se; cam.pz = tz + dist * ca * ce
-  cam.fx = -sa * ce; cam.fy = -se; cam.fz = -ca * ce
   cam.rx = ca; cam.ry = 0; cam.rz = -sa
-  cam.ux = -sa * se; cam.uy = ce; cam.uz = -ca * se
-  cam.f = (H / 2) / Math.tan(16 * RAD); cam.cx = cx; cam.cy = cy; cam.focus = dist; cam.far = dist * 2.4 + 6
+  cam.cx = cx
+  if (upright) {
+    cam.fx = -sa; cam.fy = 0; cam.fz = -ca
+    cam.ux = 0; cam.uy = 1; cam.uz = 0
+    cam.sx = f * ce; cam.sy = f * ce * ce; cam.cy = cy - f * se * ce
+  } else {
+    cam.fx = -sa * ce; cam.fy = -se; cam.fz = -ca * ce
+    cam.ux = -sa * se; cam.uy = ce; cam.uz = -ca * se
+    cam.sx = f; cam.sy = f; cam.cy = cy
+  }
+  const depth = upright ? ce : 1 // how far away the target counts as, measured the way this camera measures
+  cam.focus = dist * depth; cam.far = (dist * 2.4 + 6) * depth
 }
 
 /** One light per scene: brightness falls off from (lx, lz). */
@@ -63,9 +79,8 @@ const pt = { x: 0, y: 0, z: 0 }
 export function project(x: number, y: number, z: number): typeof pt | null {
   const dx = x - cam.px, dy = y - cam.py, dz = z - cam.pz, vz = dx * cam.fx + dy * cam.fy + dz * cam.fz
   if (vz < NEAR) return null
-  const s = cam.f / vz
-  pt.x = cam.cx + (dx * cam.rx + dy * cam.ry + dz * cam.rz) * s
-  pt.y = cam.cy - (dx * cam.ux + dy * cam.uy + dz * cam.uz) * s
+  pt.x = cam.cx + ((dx * cam.rx + dy * cam.ry + dz * cam.rz) * cam.sx) / vz
+  pt.y = cam.cy - ((dx * cam.ux + dy * cam.uy + dz * cam.uz) * cam.sy) / vz
   pt.z = vz
   return pt
 }
@@ -79,7 +94,7 @@ export function light(x: number, z: number) {
 /** Puts the torch where the ray through screen point (mx, my) meets the floor; null switches it off. */
 export function setTorch(mx: number | null, my = 0) {
   if (mx === null) { torch.on = false; return }
-  const kx = (mx - cam.cx) / cam.f, ky = (cam.cy - my) / cam.f
+  const kx = (mx - cam.cx) / cam.sx, ky = (cam.cy - my) / cam.sy
   const dy = cam.fy + cam.ry * kx + cam.uy * ky
   if (dy > -1e-3) { torch.on = false; return }
   const s = -cam.py / dy
@@ -88,7 +103,13 @@ export function setTorch(mx: number | null, my = 0) {
   torch.on = true
 }
 
-// ---------- primitives, sorted into width, dash, colour and alpha buckets ----------
+// ---------- depth of field: what is far from the focus distance goes soft ----------
+const SOFT = [0, 0.7, 1.5, 2.5] // blur radius in pixels, by level
+const softAt = (z: number) => clamp(Math.ceil((Math.abs(1 - cam.focus / z) - 0.14) / 0.12), 0, 3)
+/** Extra blur over the whole drawing while the page scrolls fast, from the speed in pixels per second. */
+export const hazeAt = (speed: number) => 2.5 * clamp((Math.abs(speed) - 150) / 1500)
+
+// ---------- primitives, sorted into width, dash, colour, alpha and softness buckets ----------
 const buckets = new Map<number, number[]>()
 const dots: number[][] = Array.from({ length: 8 }, () => [])
 const glints: number[] = []
@@ -108,13 +129,12 @@ export function L(ax: number, ay: number, az: number, bx: number, by: number, bz
   if (z1 < NEAR && z2 < NEAR) return
   if (z1 < NEAR) { const k = (NEAR - z1) / (z2 - z1); x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; z1 = NEAR }
   else if (z2 < NEAR) { const k = (NEAR - z2) / (z1 - z2); x2 += (x1 - x2) * k; y2 += (y1 - y2) * k; z2 = NEAR }
-  const s1 = cam.f / z1, s2 = cam.f / z2
-  const X1 = cam.cx + x1 * s1, Y1 = cam.cy - y1 * s1, X2 = cam.cx + x2 * s2, Y2 = cam.cy - y2 * s2
+  const X1 = cam.cx + (x1 * cam.sx) / z1, Y1 = cam.cy - (y1 * cam.sy) / z1, X2 = cam.cx + (x2 * cam.sx) / z2, Y2 = cam.cy - (y2 * cam.sy) / z2
   if ((X1 < -40 && X2 < -40) || (X1 > W + 40 && X2 > W + 40) || (Y1 < -40 && Y2 < -40) || (Y1 > H + 40 && Y2 > H + 40)) return
   const zm = (z1 + z2) / 2
   const wi = clamp(Math.round(1 + Math.log2(cam.focus / zm) * 2.2) + bold, 0, 3) // nearer wires draw thicker
   const ai = Math.round(clamp(alpha * light((ax + bx) / 2, (az + bz) / 2) * clamp(1.25 - zm / cam.far)) * 15)
-  if (ai) push(col | (dash << 1) | (wi << 2) | (ai << 4), X1, Y1, X2, Y2)
+  if (ai) push(col | (dash << 1) | (wi << 2) | (ai << 4) | (softAt(zm) << 8), X1, Y1, X2, Y2)
 }
 
 /** A long line, cut up so the light can fall off along it. */
@@ -130,18 +150,18 @@ export function line2(x1: number, y1: number, x2: number, y2: number, alpha: num
 }
 
 /** An accent dot given in screen pixels. */
-export function glint2(x: number, y: number, radius: number) { glints.push(x, y, radius) }
+export function glint2(x: number, y: number, radius: number) { glints.push(x, y, radius, 0) }
 
 /** An accent dot in the world. */
 export function glint(x: number, y: number, z: number, size = 2.6) {
-  if (project(x, y, z)) glints.push(pt.x, pt.y, clamp((size * cam.focus) / pt.z, 1.5, 6))
+  if (project(x, y, z)) glints.push(pt.x, pt.y, clamp((size * cam.focus) / pt.z, 1.5, 6), SOFT[softAt(pt.z)])
 }
 
 /** A faint floor point. */
 export function dot(x: number, y: number, z: number, a: number) {
   if (!project(x, y, z) || pt.x < -4 || pt.x > W + 4 || pt.y < -4 || pt.y > H + 4) return
   const ai = Math.round(clamp(a * light(x, z) * clamp(1.25 - pt.z / cam.far)) * 7)
-  if (ai) dots[ai].push(pt.x, pt.y, clamp((1.15 * cam.focus) / pt.z, 0.8, 2.2))
+  if (ai) dots[ai].push(pt.x, pt.y, clamp((1.15 * cam.focus) / pt.z, 0.8, 2.2), SOFT[softAt(pt.z)])
 }
 
 type Span = [t0: number, t1: number, x0: number, y0: number, x1: number, y1: number]
@@ -184,16 +204,16 @@ function union(b: number[]) {
 export function flush(mul: number, sink: Sink) {
   for (let ai = 1; ai < 8; ai++) {
     const b = dots[ai]
-    for (let i = 0; i < b.length; i += 3) sink.dot(b[i], b[i + 1], b[i + 2], (ai / 7) * mul)
+    for (let i = 0; i < b.length; i += 4) sink.dot(b[i], b[i + 1], b[i + 2], (ai / 7) * mul, b[i + 3])
     b.length = 0
   }
   for (const [key, b] of buckets) {
-    const widthIndex = (key >> 2) & 3, dashed = ((key >> 1) & 1) === 1, accent = (key & 1) === 1, alpha = ((key >> 4) / 15) * mul
+    const widthIndex = (key >> 2) & 3, dashed = ((key >> 1) & 1) === 1, accent = (key & 1) === 1, alpha = (((key >> 4) & 15) / 15) * mul, soft = SOFT[key >> 8]
     const lines = dashed ? b : union(b) // dashes restart on every segment, so those stay as they are
-    for (let i = 0; i < lines.length; i += 4) sink.segment(lines[i], lines[i + 1], lines[i + 2], lines[i + 3], widthIndex, dashed, accent, alpha)
+    for (let i = 0; i < lines.length; i += 4) sink.segment(lines[i], lines[i + 1], lines[i + 2], lines[i + 3], widthIndex, dashed, accent, alpha, soft)
     b.length = 0
   }
-  for (let i = 0; i < glints.length; i += 3) sink.glint(glints[i], glints[i + 1], glints[i + 2], mul)
+  for (let i = 0; i < glints.length; i += 4) sink.glint(glints[i], glints[i + 1], glints[i + 2], mul, glints[i + 3])
   glints.length = 0
 }
 
@@ -257,7 +277,7 @@ export function pulse(path: Path, s: number, tail = 0.12) {
     if (i) L(px, py, pz, c[0], c[1], c[2], 0.2 + (0.8 * i) / 5, 1, 0, 1)
     px = c[0]; py = c[1]; pz = c[2]
   }
-  if (project(px, py, pz)) glints.push(pt.x, pt.y, clamp((2.6 * cam.focus) / pt.z, 1.6, 4.6))
+  if (project(px, py, pz)) glints.push(pt.x, pt.y, clamp((2.6 * cam.focus) / pt.z, 1.6, 4.6), SOFT[softAt(pt.z)])
 }
 
 /** An agent or service: a square on a stem, with pins and its outline on the floor. */

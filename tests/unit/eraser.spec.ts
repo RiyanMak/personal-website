@@ -49,3 +49,25 @@ test('a dashed wire keeps its pattern where it is cut', () => {
   // the shader restarts its 8 px dash cycle on every piece, so each piece has to begin on a cycle boundary
   expect(pieces.filter(p => p.ends[0] % 8 !== 0)).toEqual([])
 })
+
+test('nothing is drawn at the cursor itself: no orb, ring or motes', () => {
+  expect(wire(0, 0, 100, 0, false, MX, MY)).toHaveLength(1) // the one far wire
+  const r = createRenderer()
+  r.setLens(MX, MY, 1)
+  r.begin([255, 255, 255], [255, 36, 64])
+  r.end()
+  expect(r.stats().count).toBe(0)
+})
+
+test('both torn ends of a cut wire glow purple, wherever the cursor happens to be on it', () => {
+  for (const mx of [500, 502, 504, 506, 508]) {
+    const r = createRenderer()
+    r.setLens(mx, MY, 1)
+    r.begin([255, 255, 255], [255, 36, 64])
+    r.segment(0, MY, 1000, MY, 1, false, false, 1)
+    r.end()
+    const purple = drawn(r).filter(p => !isLine(p))
+    expect(purple.some(p => p.ends[2] < mx), `left end, cursor at ${mx}`).toBe(true)
+    expect(purple.some(p => p.ends[0] > mx), `right end, cursor at ${mx}`).toBe(true)
+  }
+})

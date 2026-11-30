@@ -74,3 +74,16 @@ test('off duty goes from Mumbai to Austin to Dallas, with the Texas labels clear
   const [a, d] = [await label('Austin').boundingBox(), await label('Dallas').boundingBox()]
   expect(a!.x + a!.width <= d!.x || d!.x + d!.width <= a!.x || a!.y + a!.height <= d!.y || d!.y + d!.height <= a!.y, JSON.stringify({ a, d })).toBe(true)
 })
+
+test('a project heading stretches while the page moves fast, and settles back', async ({ page }) => {
+  await page.goto('/')
+  await stageReady(page)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('ares', 0.2)))
+  const scale = () => page.locator('#ares h2').evaluate(el => (el as HTMLElement).style.scale)
+  await expect.poll(scale).toBe('')
+  await page.mouse.move(700, 450)
+  const stretched = page.waitForFunction(() => document.querySelector<HTMLElement>('#ares h2')!.style.scale !== '', null, { polling: 'raf', timeout: 3000 })
+  await page.mouse.wheel(0, 700)
+  await stretched
+  await expect.poll(scale, { timeout: 4000 }).toBe('')
+})
