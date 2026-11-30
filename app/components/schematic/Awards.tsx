@@ -1,6 +1,6 @@
 import { STOPS, WINS } from '@/lib/schematic/content'
 import AwardsStage from './AwardsStage'
-import Photo, { shape } from './Photo'
+import Photo from './Photo'
 
 // The placings are the ones already written on their projects' stops.
 const WON = STOPS.filter(stop => stop.award)
@@ -17,8 +17,8 @@ export default function Awards() {
         {WON.map(stop => {
           const shot = WINS[stop.id]
           return (
-            <li key={stop.id} style={shot && shape(shot)}>
-              {shot && <Photo shot={shot} sizes="(max-width: 720px) 92vw, 40vw" />}
+            <li key={stop.id}>
+              {shot && <Photo shot={shot} sizes="(max-width: 720px) 92vw, 32vw" />}
               <b>{stop.name}</b><span>{stop.award}</span>
             </li>
           )

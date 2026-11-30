@@ -1,14 +1,15 @@
-// Riyan's photos. In a row each one grows with its own shape (--r), so they all come out the same height, uncropped.
+// Riyan's photos. In a row after a stop each one grows with its own shape (--r), so they all come out the same height,
+// uncropped. The winning shots in Awards share one frame instead, cropped to it around their `focus`.
 
 import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import type { Shot } from '@/lib/schematic/content'
 
-export const shape = (shot: Shot) => ({ '--r': shot.width / shot.height }) as CSSProperties
+const shape = (shot: Shot) => ({ '--r': shot.width / shot.height }) as CSSProperties
 
 export default function Photo({ shot, sizes }: { shot: Shot; sizes: string }) {
   const src = `/photos/${shot.file}.webp`
-  const image = <Image src={src} width={shot.width} height={shot.height} alt={shot.alt} sizes={sizes} />
+  const image = <Image src={src} width={shot.width} height={shot.height} alt={shot.alt} sizes={sizes} style={shot.focus ? { objectPosition: shot.focus } : undefined} />
   return shot.open ? <a href={src} target="_blank" rel="noopener">{image}</a> : image
 }
 
