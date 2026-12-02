@@ -9,6 +9,8 @@ import { PhotoRow } from './components/schematic/Photo'
 import StageLoader from './components/schematic/StageLoader'
 import Stop from './components/schematic/Stop'
 import TopBar from './components/schematic/TopBar'
+import Companion from './components/shop/Companion'
+import Earner from './components/shop/Earner'
 import { getListening } from '@/lib/music/server'
 import { ROWS, STOPS } from '@/lib/schematic/content'
 import './schematic.css'
@@ -35,6 +37,8 @@ export default async function Home() {
         {listening && <Music initial={listening} />}
         <Contact />
       </main>
+      <Earner />
+      <Companion home />
     </>
   )
 }

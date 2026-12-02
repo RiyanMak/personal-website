@@ -24,11 +24,15 @@ export const SITE = {
   webring: 'https://ecs.utdring.com/#riyanmaknojia.com',
   resume: '/resume.pdf',
   projects: '/projects',
+  shop: '/shop',
   roleLead: 'CS student at UT Dallas,',
   roleRest: 'building across AI Agents, Full Stack and Architecting Solutions.',
 } as const
 
 // What the entrance says (lib/schematic/entrance.ts draws the scene behind it).
+/** The sessionStorage key that stops the entrance playing twice in a tab. The shop clears it to play it again. */
+export const ENTRANCE_SEEN = 'sch-entrance'
+
 export const WELCOME = { ja: 'ようこそ、私の世界へ', romaji: 'Yōkoso, watashi no sekai e.', en: 'Welcome to my world.' } as const
 
 /** `icon` is the inner markup of a 24×24 SVG. */

@@ -9,3 +9,7 @@ export const place = (el: HTMLElement, x: number, y: number, ax: string, ay = '-
 }
 
 export const docTop = (el: Element) => el.getBoundingClientRect().top + scrollY
+
+/** The event that says the reader did something worth noting. The shop pays coins for some (lib/shop/catalog.ts). */
+export const DID = 'sch:did'
+export const did = (what: string) => window.dispatchEvent(new CustomEvent(DID, { detail: what }))

@@ -282,3 +282,30 @@ html.entrance .m-badge { display: none; } /* the entrance has the screen to itse
   .m-pop { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 58px); left: 16px; right: 16px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .eq i { animation: none; height: 8px; } .m-badge { transition: none; } }
+
+/* ---------- the shop's marks on this page: its link in the bar, and the visitor's avatar in the corner ---------- */
+/* The shop itself is /shop, styled by app/shop/shop.css. */
+/* The way to the shop is a button, in the music badge's own style, so it reads as a way out of this page and not as one
+   more section link. The shop itself is never on this page. */
+.bar nav a.sh-link { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 6px 0 13px; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bar nav:has(.sh-link) { align-items: center; } /* the button is taller than the links, which would otherwise ride up */
+.bar nav a.sh-link:hover { border-color: var(--accent); text-decoration: none; }
+.bar.ink nav a.sh-link { border-color: color-mix(in srgb, var(--ink) 55%, transparent); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.sh-count { min-width: 1.7em; padding: 3px 6px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; animation: sh-kick 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.bar.ink .sh-count { background: var(--ink); color: var(--accent); }
+@keyframes sh-kick { from { transform: translateY(-5px) scale(1.25); } }
+.sh-pet { display: block; width: 100%; aspect-ratio: 1; }
+.sh-pal { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 12; display: block; width: 78px; }
+div.sh-pal { pointer-events: none; }
+html.entrance .sh-pal { display: none; }
+@media (max-width: 720px) {
+  .sh-pal { width: 52px; }
+  /* beside the music badge a phone's bar has no room for the outline or the count: the word alone is the way in, in the
+     accent so it still stands apart from the section links, and the badge gives a little */
+  .bar:has(.m-badge) .sh-count { display: none; }
+  .bar:has(.m-badge) nav a.sh-link { min-height: 0; padding: 6px 0; border: 0; background: none; color: var(--accent); }
+  .bar.ink:has(.m-badge) nav a.sh-link { color: inherit; }
+  .bar:has(.sh-link) .m-badge > button { max-width: 33vw; }
+  .bar:has(.m-badge) nav:has(.sh-link) { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .sh-count { animation: none; } }

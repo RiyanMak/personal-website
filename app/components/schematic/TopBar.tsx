@@ -1,5 +1,6 @@
 import type { Listening } from '@/lib/music/lastfm'
 import { SITE, STOPS } from '@/lib/schematic/content'
+import ShopLink from '../shop/ShopLink'
 import NowPlaying from './NowPlaying'
 
 export default function TopBar({ listening }: { listening: Listening | null }) {
@@ -15,6 +16,7 @@ export default function TopBar({ listening }: { listening: Listening | null }) {
         <a className="wide" href={SITE.github} target="_blank" rel="noopener">GitHub</a>
         <a className="wide" href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a>
         <a href={SITE.resume} target="_blank" rel="noopener">Résumé</a>
+        <ShopLink />
         <a href="#contact">Contact</a>
       </nav>
     </header>

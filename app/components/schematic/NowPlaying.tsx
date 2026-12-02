@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Listening } from '@/lib/music/lastfm'
 import { useListening } from '@/lib/music/live'
 import { STOPS } from '@/lib/schematic/content'
+import { did } from '@/lib/schematic/dom'
 import { Bars, TrackRow } from './MusicParts'
 
 const SHOWN = 5
@@ -36,6 +37,7 @@ export default function NowPlaying({ initial }: { initial: Listening }) {
 
   useEffect(() => {
     if (!open) return
+    did('repeat')
     const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('pointerdown', away)

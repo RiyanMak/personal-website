@@ -1,0 +1,791 @@
+<title>Capsule Shop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+/* Throwaway preview of the shop idea. Layout: a sticky wallet, the machine beside the unlock list, then the pointer stage, the shelf and the ways to earn. */
+:root {
+  color-scheme: dark;
+  --bg: #180534; --deep: #2c0a5e; --accent: #a24dff; --line: #eceae2; --dim: #b9b6ab; --faint: rgba(236,234,226,0.22);
+  --paper: #f2efe6; --ink: #0c0c0a; --note: #5b584f;
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-accent="red"] { --bg: #38040b; --deep: #5e0612; --accent: #ff2440; }
+:root[data-accent="blue"] { --bg: #041337; --deep: #06205c; --accent: #2e9bff; }
+body { background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--font); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 1180px; margin: 0 auto; padding-block: 0 140px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { margin: 0; font-weight: 500; font-stretch: 118%; letter-spacing: -0.025em; line-height: 0.95; text-transform: uppercase; text-wrap: balance; }
+h1 { font-size: clamp(34px, 7vw, 76px); margin-top: 32px; }
+h2 { font-size: clamp(24px, 3.4vw, 38px); margin-top: 64px; }
+h2 small { font-size: 0.5em; font-weight: 400; letter-spacing: 0; color: var(--dim); font-variant-numeric: tabular-nums; }
+p { margin: 10px 0 0; max-width: 62ch; color: var(--dim); }
+ul { list-style: none; margin: 16px 0 0; padding: 0; }
+button { font: 500 13px/1 var(--font); color: var(--line); background: none; border: 1px solid var(--faint); border-radius: 999px; padding: 9px 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
+button:hover { border-color: var(--line); }
+button:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--faint); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- wallet ---------- */
+.wallet { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding-block: 12px; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); border-bottom: 1px solid var(--faint); font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.purse { display: flex; align-items: center; gap: 8px; color: var(--line); font-weight: 600; font-size: 16px; }
+.coin { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+
+/* ---------- avatars ---------- */
+.av { display: block; width: 100%; aspect-ratio: 1; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who canvas { width: 36px; }
+.floor.wardrobe { margin-top: 24px; }
+/* The display case is real 3D glass: one case with rounded outer corners and straight panes between its bays. A rounded wall cannot be folded from flat planes, so the glass is a stack of identical layers spaced from the back (--at: 0) to the front (--at: 1) of --depth. Each layer has feathered edges, so the stack blends into one solid wall with no visible lines; only the front layer is crisp. The whole case tilts with the pointer. */
+.stand { perspective: 1300px; --depth: 84px; --thick: 16px; --round: 22px; min-width: 0; padding: calc(var(--depth) * 0.4); }
+.case { position: relative; transform-style: preserve-3d; transform: rotateX(4deg) rotateY(-9deg); border-radius: var(--round); box-shadow: 0 44px 60px -34px rgba(0,0,0,0.75); }
+.avatars, .bay, .cell { transform-style: preserve-3d; }
+.case > .avatars, .case > .bay { border-radius: var(--round); background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); }
+/* a layer's outer wall is a pair of shadows, one each side of its edge, --thick wide in all */
+.ring { --glass: rgba(255,255,255,0.05); --feather: 5px; --half: calc(var(--thick) / 2); position: absolute; inset: calc(var(--half) * -1); pointer-events: none; border-radius: calc(var(--round) + var(--half)); box-shadow: 0 0 var(--feather) var(--half) var(--glass), inset 0 0 var(--feather) var(--half) var(--glass); transform: translateZ(calc(var(--depth) * var(--at))); }
+.ring.front { --glass: rgba(255,255,255,0.2); --feather: 0px; background: linear-gradient(112deg, transparent 22%, rgba(255,255,255,0.09) 30%, transparent 38%, transparent 58%, rgba(255,255,255,0.05) 62%, transparent 68%); }
+/* the panes between the bays of the grid: two upright and two level bars in each layer, masked so the crossings are not doubled */
+.avatars ~ .ring::before { --stops: #0000 calc(33.333% - var(--half) - var(--feather)), #000 calc(33.333% - var(--half)), #000 calc(33.333% + var(--half)), #0000 calc(33.333% + var(--half) + var(--feather)), #0000 calc(66.667% - var(--half) - var(--feather)), #000 calc(66.667% - var(--half)), #000 calc(66.667% + var(--half)), #0000 calc(66.667% + var(--half) + var(--feather)); content: ""; position: absolute; inset: calc(var(--half) - 2px); background: var(--glass); -webkit-mask: linear-gradient(90deg, var(--stops)), linear-gradient(var(--stops)); mask: linear-gradient(90deg, var(--stops)), linear-gradient(var(--stops)); }
+.bay { position: relative; display: flex; flex-direction: column; min-width: 0; padding: calc(var(--thick) / 2 + 6px); }
+.bay:first-child { border-top-left-radius: var(--round); }
+.bay:nth-child(3) { border-top-right-radius: var(--round); }
+.bay:nth-last-child(3) { border-bottom-left-radius: var(--round); }
+.bay:last-child { border-bottom-right-radius: var(--round); }
+.cell { position: relative; }
+.cell canvas { transform: translateZ(calc(var(--depth) / 2)); }
+/* a round glass coaster lying flat under the avatar, halfway back */
+.puck { position: absolute; left: 50%; top: 88%; width: calc(var(--depth) * 0.86); aspect-ratio: 1; border-radius: 50%; pointer-events: none; background: radial-gradient(rgba(255,255,255,0.36), rgba(255,255,255,0.1) 70%); transform: translate(-50%, -50%) translateZ(calc(var(--depth) / 2)) rotateX(90deg); }
+.bay.on { background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 72%); }
+.bay.on .puck { background: radial-gradient(color-mix(in srgb, var(--accent) 85%, transparent), color-mix(in srgb, var(--accent) 22%, transparent) 70%); }
+.tag { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 2px 8px 10px; transform: translateZ(calc(var(--depth) + 1px)); }
+.mine em { font-style: normal; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.mine b { font-size: 26px; font-stretch: 112%; line-height: 1; text-transform: uppercase; }
+.mine span { color: var(--dim); font-size: 14px; }
+.avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; margin: 0; } /* equal rows, so the panes sit at exact thirds */
+.avatars b { font-size: 16px; }
+.avatars span { flex: 1; color: var(--dim); font-size: 13px; line-height: 1.35; }
+.avatars button { align-self: flex-start; margin-top: 4px; }
+.pal { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 3; width: 78px; pointer-events: none; }
+@media (max-width: 820px) {
+  .stand { --depth: 44px; --thick: 10px; --round: 14px; }
+  .tag { padding: 0 3px 6px; }
+  .avatars span { display: none; }
+  .avatars button { padding: 8px 10px; font-size: 12px; }
+  .pal { width: 52px; }
+}
+
+/* ---------- machine and shop ---------- */
+.floor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; margin-top: 48px; align-items: start; }
+.floor h2 { margin-top: 0; }
+@media (max-width: 820px) { .floor { grid-template-columns: minmax(0, 1fr); } }
+.booth { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.machine { display: block; width: 100%; max-width: 280px; margin: 0 auto; fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.machine .solid { fill: var(--bg); }
+.machine .hot { stroke: var(--accent); }
+.machine text { fill: var(--dim); stroke: none; font: 500 10px var(--font); letter-spacing: 0.12em; }
+.ball, .crank, .prize { transform-box: fill-box; transform-origin: center; }
+.prize { opacity: 0; }
+.prize.rare circle { fill: var(--accent); stroke: var(--accent); }
+.prize.rare path { stroke: var(--ink); }
+.machine.turning .crank { animation: turn 0.75s cubic-bezier(0.3, 0, 0.2, 1); }
+.machine.turning .ball { animation: jiggle 0.25s ease-in-out 3 alternate; }
+.machine.turning .ball:nth-child(even) { --jx: -4px; animation-delay: 0.06s; }
+.machine.drop .prize { animation: drop 0.5s cubic-bezier(0.5, 0, 0.8, 0.5) forwards; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes jiggle { to { transform: translate(var(--jx, 4px), -7px) rotate(10deg); } }
+@keyframes drop { from { transform: translateY(-44px); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { transform: translateY(10px); opacity: 0; } }
+.go { align-self: center; padding: 13px 22px; font-size: 15px; background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+.go:disabled { background: none; color: var(--line); }
+.short { margin: 0; text-align: center; font-size: 14px; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; animation: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.card header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.card h3 { margin: 0; font-size: 22px; font-weight: 600; font-stretch: 112%; line-height: 1; text-transform: uppercase; text-wrap: balance; }
+.card p { margin: 0; max-width: none; color: inherit; font-size: 14px; }
+.card footer { padding-top: 8px; border-top: 1px dotted currentColor; font-size: 13px; font-weight: 600; }
+.card.common { background: var(--paper); color: var(--ink); }
+.card.common p { color: var(--note); }
+.card.rare { background: var(--deep); border: 2px solid var(--accent); }
+.card.rest { border: 1px dashed var(--faint); color: var(--dim); animation: none; }
+.glyph { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid currentColor; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+
+.rows { border-top: 1px solid var(--faint); }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--faint); }
+.rows b { font-size: 17px; }
+.rows span { grid-column: 1; color: var(--dim); font-size: 14px; }
+.rows button, .rows em, .rows .swatches { grid-column: 2; grid-row: 1 / span 2; }
+.rows em { font-style: normal; font-size: 13px; color: var(--dim); }
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 30px; height: 30px; padding: 0; border: 2px solid var(--bg); outline: 1px solid var(--faint); }
+.swatch.purple, .swatch.purple[aria-pressed="true"] { background: #a24dff; }
+.swatch.red, .swatch.red[aria-pressed="true"] { background: #ff2440; }
+.swatch.blue, .swatch.blue[aria-pressed="true"] { background: #2e9bff; }
+.swatch[aria-pressed="true"] { border-color: var(--bg); outline: 2px solid var(--line); }
+
+/* ---------- stage, shelf ---------- */
+#stage { display: block; width: 100%; height: 340px; margin-top: 18px; border: 1px solid var(--faint); border-radius: 14px; touch-action: pan-y; cursor: crosshair; }
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 820px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shelf li { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 104px; padding: 12px; border: 1px dashed var(--faint); border-radius: 12px; color: var(--dim); font-size: 13px; }
+.shelf li.found { border: 1px solid var(--line); color: var(--line); }
+.shelf .top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.shelf b { font-size: 16px; line-height: 1.15; }
+.shelf i { font-style: normal; color: var(--dim); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.toast { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 5; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 18px; border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .card, .machine * { animation: none !important; } }
+</style>
+
+<main>
+  <div class="wallet">
+    <span class="who"><canvas class="av" id="mini" aria-hidden="true"></canvas><span id="pity"></span></span>
+    <span class="purse"><span class="coin"></span><span><output id="coins">6</output> coins</span></span>
+  </div>
+
+  <h1>Capsule shop</h1>
+  <p>Nothing here is for sale. A visitor earns coins by exploring your site, then spends them on an avatar, on a change to the site, or on a turn of the machine. This is a preview to try before anything goes on the site, so the coins at the bottom of the page stand in for scrolling.</p>
+
+  <h2>Avatars <small id="acount"></small></h2>
+  <p>A small pet that keeps the visitor company. Each one is a 3D model in a glass case that turns to face the pointer, with its own effect. The one they wear sits in the corner of the screen and trots along as they scroll.</p>
+  <div class="floor wardrobe">
+    <div class="stand mine">
+      <div class="case">
+        <div class="bay">
+          <div class="cell"><canvas class="av" id="mine" aria-hidden="true"></canvas><i class="puck"></i></div>
+          <div class="tag"><em>Wearing now</em><b id="mine-name"></b><span id="mine-what"></span></div>
+        </div>      </div>
+    </div>
+    <div class="stand">
+      <div class="case">
+        <ul class="avatars" id="avatars"></ul>      </div>
+    </div>
+  </div>
+
+  <div class="floor">
+    <section class="booth" aria-labelledby="h-machine">
+      <h2 id="h-machine">The machine</h2>
+      <svg class="machine" id="machine" viewBox="0 0 240 320" aria-hidden="true">
+        <circle cx="120" cy="96" r="84"/>
+        <g id="balls"></g>
+        <rect class="solid" x="34" y="150" width="172" height="128" rx="10"/>
+        <text x="46" y="202">カプセル</text>
+        <g class="crank"><circle cx="120" cy="198" r="24"/><rect class="solid" x="112" y="172" width="16" height="52" rx="8"/></g>
+        <rect x="178" y="185" width="6" height="26" rx="3"/>
+        <rect x="82" y="236" width="76" height="32" rx="8"/>
+        <g class="prize" id="prize"><circle cx="120" cy="252" r="12"/><path d="M108 252h24"/></g>
+        <path d="M56 278v34M184 278v34M40 312h160"/>
+      </svg>
+      <button type="button" class="go" id="pull" data-act="pull">Turn the crank · 2 coins</button>
+      <p class="short" id="short" hidden>Out of coins. Earn more at the bottom of the page.</p>
+      <div id="reveal" role="status"></div>
+    </section>
+
+    <section aria-labelledby="h-shop">
+      <h2 id="h-shop">Unlocks</h2>
+      <p>Changes to the site itself, for that visitor only. Buy one outright, or hope the machine drops it.</p>
+      <ul class="rows" id="shop"></ul>
+    </section>
+  </div>
+
+  <h2>Try your pointer</h2>
+  <p><span id="hint"></span> These are rough stand-ins for the real effects.</p>
+  <canvas id="stage" aria-label="A small line drawing that reacts to the pointer effect you have equipped"></canvas>
+
+  <h2>The shelf <small id="count"></small></h2>
+  <p>Every pick a visitor has pulled. It is saved in their browser, so it is still there on the next visit. The picks are placeholders until you give me the real ones.</p>
+  <ul class="shelf" id="shelf"></ul>
+
+  <h2>Earning coins</h2>
+  <p>On the site these happen by scrolling and poking around. Here, tap them. There are fewer coins in one visit than the whole list costs.</p>
+  <ul class="rows" id="earn"></ul>
+  <div class="controls">
+    <button type="button" data-act="test" data-key="test:">Add 10 test coins</button>
+    <button type="button" data-act="reset" data-key="reset:">Start over</button>
+  </div>
+</main>
+<canvas class="av pal" id="pal" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const root = document.documentElement
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const $ = s => document.querySelector(s)
+const el = (tag, props = {}, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+const btn = (label, act, id = '', props = {}) => { const b = el('button', { type: 'button', textContent: label, ...props }); Object.assign(b.dataset, { act, id, key: act + ':' + id }); return b }
+const wait = ms => new Promise(done => setTimeout(done, ms))
+const pick = list => list[Math.random() * list.length | 0]
+
+// ---------- what is in the shop ----------
+const PULL_COST = 2, DUPE_BACK = 1, RARE_CHANCE = 1 / 6, PITY = 5
+const ACCENTS = ['purple', 'red', 'blue']
+const UNLOCKS = [
+  { id: 'purple', pointer: true, price: 0, name: 'Pointer: Purple', what: 'Erases what it passes over. Free: it is the one on the site now.', hint: 'Swipe across the drawing. It is erased, then rebuilds itself.' },
+  { id: 'colour', price: 4, name: 'Pick the colour', what: 'Red, blue or purple, the visitor’s choice. Everyone else gets one at random.' },
+  { id: 'blue', pointer: true, price: 5, name: 'Pointer: Blue', what: 'Pulls the drawing in towards the pointer.', hint: 'Move over the drawing. It is pulled in and twisted towards the pointer.' },
+  { id: 'red', pointer: true, price: 5, name: 'Pointer: Red', what: 'Pushes the drawing away. A click sends a shockwave.', hint: 'Move over the drawing, then click for a shockwave.' },
+  { id: 'eyes', pointer: true, price: 6, name: 'Pointer: Six Eyes', what: 'Shows the hidden grid and joints under the pointer.', hint: 'Move over the drawing to see through it: the grid and the joints show.' },
+  { id: 'infinity', pointer: true, price: 7, name: 'Pointer: Infinity', what: 'The travelling lights slow down and never reach the pointer.', hint: 'Hold the pointer on a wire, ahead of a light. The light slows down and never reaches it.' },
+  { id: 'void', pointer: true, price: 7, name: 'Pointer: Void', what: 'Press and hold to freeze everything.', hint: 'Press and hold on the drawing. Let go to resume.' },
+  { id: 'entrance', price: 3, name: 'Replay the entrance', what: 'Plays the throne scene again without opening a new tab.' },
+]
+// Slots only: every pick is a placeholder until Riyan supplies it.
+const RECS = [
+  { id: 'anime1', kind: 'Anime', glyph: 'A', name: 'Favourite anime' },
+  { id: 'anime2', kind: 'Anime', glyph: 'A', name: 'Anime to start with' },
+  { id: 'food1', kind: 'Food', glyph: 'F', name: 'Best meal in Dallas' },
+  { id: 'food2', kind: 'Food', glyph: 'F', name: 'Late night spot' },
+  { id: 'matcha', kind: 'Matcha', glyph: 'M', name: 'Matcha order' },
+  { id: 'song1', kind: 'Music', glyph: 'S', name: 'Song on repeat' },
+  { id: 'song2', kind: 'Music', glyph: 'S', name: 'Indian track to start with' },
+  { id: 'game', kind: 'Games', glyph: 'G', name: 'Game I keep going back to' },
+]
+const STOPS = ['CareRelay', 'Ares', 'BSG', 'HeadAI', 'YOLO', 'Leading', 'Off duty']
+const EARN = [
+  ...STOPS.map(name => ({ id: name, coins: 2, name, what: 'Scroll through the stop to its end.' })),
+  { id: 'eyes', coins: 3, name: 'Open both eyes', what: 'Linger on each side of Awards.' },
+  { id: 'entrance', coins: 3, name: 'Sit through the entrance', what: 'Watch it break without skipping.' },
+  { id: 'repeat', coins: 3, name: 'Check what is on repeat', what: 'Open the music badge in the top bar.' },
+]
+const byId = id => UNLOCKS.find(u => u.id === id)
+
+// ---------- state ----------
+const KEY = 'capsule-shop-v1'
+const fresh = () => ({ coins: 6, pity: 0, owned: ['purple'], equipped: 'purple', accent: null, shelf: {}, earned: [], avatars: ['byte'], avatar: 'byte' })
+let state = fresh()
+try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { /* no storage: the page still works, it just forgets */ }
+const luck = pick(ACCENTS)
+let busy = false
+function set(patch) {
+  state = { ...state, ...patch }
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* as above */ }
+  render()
+}
+
+// ---------- avatars: original pets laid out on a 26 by 26 grid, drawn as smooth rounded shapes with depth so each is a small 3D model ----------
+// In a row, "." is empty, "e" is an eye that blinks, and every other letter looks its colour up in `pal` (a colour, or a function of x, y and time).
+// dot(x, y, colour, alpha, z): without z the cell is part of the body, DEPTH thick. With z it is one loose ball floating at that depth (positive is towards the viewer).
+const SIZE = 26, VIEW = 24, DEPTH = 4, ROUND = 0.5, SWEEP = 16, RINGS = 12, SPIN = 0.9, REST = { yaw: -0.5, pitch: -0.24 }, INK = '#0c0c0a', TURN = Math.PI * 2
+const rnd = (a, b = 0, c = 0) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v) }
+const glitching = t => t % 2.6 > 2.2
+const unveiled = t => t % 5 > 2.8
+const SHUT = ['..w.ww.w.w..', '.wwwwwwwwww.', '.wwwwwwwwww.', '.kkkkkkkkkk.', '.kkkkkkkkkk.', '.ssssssssss.', '..ssssssss..', '..dddddddd..', '.dddddddddd.', '..dd....dd..']
+const OPEN = ['..w.ww.w.w..', '.wwwwwwwwww.', '.kkkkkkkkkk.', '.ssssssssss.', '.sbbssssbbs.', '.ssssssssss.', '..ssssssss..', '..dddddddd..', '.dddddddddd.', '..dd....dd..']
+const AVATARS = [
+  { id: 'byte', price: 0, name: 'Byte', what: 'The starter. Its antenna keeps a pulse.',
+    rows: ['......#.....', '......#.....', '..########..', '.##########.', '.##e####e##.', '.##e####e##.', '.##########.', '.##########.', '..########..', '..##....##..'],
+    pal: { '#': 'accent', e: INK },
+    over: ({ dot, ox, oy, t }) => dot(ox + 6, oy - 1, '#ffffff', 0.5 + 0.5 * Math.sin(t * 5)) },
+  { id: 'matcha', price: 3, name: 'Matcha', what: 'A warm cup. Steam curls off the top.',
+    rows: ['..ffffffff....', '.cggggggggc...', '.cccccccccccc.', '.cceccccecc.c.', '.cceccccecc.c.', '.cccccccccccc.', '..cccccccc....', '...cccccc.....'],
+    pal: { c: '#efe9d9', g: '#7fb53c', e: INK, f: (x, y, t) => (x + Math.floor(t * 3)) % 3 ? '#9ccc52' : '#c9e88f' }, lid: '#efe9d9',
+    over({ dot, ox, oy, t }) {
+      for (let i = 0; i < 3; i++) {
+        const rise = (t * 0.45 + i / 3) % 1, x = ox + 3 + i * 2.5 + Math.sin(t * 2 + i * 2 + rise * 5), y = oy - 1 - rise * 10, z = Math.sin(i * 2.1 + rise * 4) * 1.5
+        dot(x, y, '#e9f5d0', (1 - rise) * 0.9, z); dot(x, y + 1, '#e9f5d0', (1 - rise) * 0.4, z)
+      }
+    } },
+  { id: 'onigiri', price: 3, name: 'Onigiri', what: 'Hops on the spot and kicks up rice.',
+    rows: ['.....##.....', '....####....', '...######...', '..########..', '..#e####e#..', '.##e####e##.', '.##########.', '.###nnnn###.', '.###nnnn###.', '..##nnnn##..'],
+    pal: { '#': '#f6f3ea', n: '#1d2b24', e: INK },
+    bob: t => { const beat = t % 1.5; return beat < 0.5 ? -Math.round(Math.sin(beat / 0.5 * Math.PI) * 5) : 0 },
+    over({ dot, ox, oy, t }) {
+      const land = (t % 1.5 - 0.5) / 0.35
+      if (land < 0 || land > 1) return
+      for (const side of [-1, 1]) for (let i = 0; i < 2; i++) dot(ox + 5.5 + side * (5 + land * (3 + i * 2)), oy + 9 - land * i * 3, '#f6f3ea', 1 - land, i ? 1.5 : -1.5)
+    } },
+  { id: 'boombox', price: 4, name: 'Boombox', what: 'Keeps the beat. Bars and notes rise off it.', blink: false,
+    rows: ['##############', '#ooo######ooo#', '#oeo#mmmm#oeo#', '#ooo######ooo#', '##############', '.##........##.'],
+    pal: { '#': '#ffb224', o: '#2a2233', e: (x, y, t) => t * 2 % 1 < 0.25 ? '#ffffff' : 'accent', m: (x, y, t) => (x + Math.floor(t * 4)) % 2 ? '#2a2233' : '#5b4f72' },
+    bob: t => t * 2 % 1 < 0.2 ? -1 : 0,
+    over({ dot, ox, oy, t }) {
+      for (let i = 0; i < 5; i++) {
+        const tall = 1 + Math.floor((0.5 + 0.5 * Math.sin(t * 7 + i * 1.9)) * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 0.8)) * 6)
+        for (let k = 0; k < tall; k++) for (const dx of [0, 1]) dot(ox + i * 3 + dx, oy - 2 - k, k === tall - 1 ? '#ffffff' : 'accent')
+      }
+      for (const side of [-1, 1]) {
+        const rise = (t * 0.6 + (side + 1) / 4) % 1, x = ox + 6.5 + side * (9 + rise * 2), y = oy + 3 - rise * 12
+        dot(x, y, '#ffffff', 1 - rise, 0); dot(x + 1, y - 1, '#ffffff', 1 - rise, 0); dot(x + 1, y - 2, '#ffffff', 1 - rise, 0)
+      }
+    } },
+  { id: 'ember', price: 5, name: 'Ember', what: 'A small flame that never sits still.', lid: '#ffc233',
+    rows: ['.....#.....', '....##.....', '....###....', '...#####...', '..#######..', '.#########.', '.##e###e##.', '.##e###e##.', '.#########.', '..#######..'],
+    pal: { e: INK, '#': (x, y, t) => {
+      const heat = y / 9 - Math.abs(x - 5) / 5 * 0.45 + (rnd(x, y, Math.floor(t * 9)) - 0.5) * 0.35
+      return heat > 0.75 ? '#fff3b0' : heat > 0.5 ? '#ffc233' : heat > 0.22 ? '#ff7a1a' : '#ff3b1f'
+    } },
+    shift: (y, t) => y < 4 ? Math.round(Math.sin(t * 6 + y * 0.9) * (4 - y) * 0.3) : 0,
+    over({ dot, ox, oy, t }) {
+      for (let i = 0; i < 5; i++) {
+        const rise = (t * 0.7 + i * 0.2) % 1
+        dot(ox + 5 + Math.sin(i * 9.1 + rise * 6) * (2 + rise * 3), oy - rise * 12, rise < 0.5 ? '#ffc233' : '#ff3b1f', 1 - rise, Math.cos(i * 4.7) * 2)
+      }
+    } },
+  { id: 'static', price: 5, name: 'Static', what: 'An old set that glitches every few seconds.', lid: '#15131f',
+    rows: ['..#......#..', '...#....#...', '############', '#ssssssssss#', '#ssessssess#', '#ssessssess#', '#ssssssssss#', '#sssmmmmsss#', '############', '.##......##.'],
+    pal: { '#': '#e9e7f2', e: '#3df2ff', m: '#3df2ff', s: (x, y, t) => glitching(t) ? (rnd(x, y, Math.floor(t * 24)) > 0.6 ? '#8d8aa0' : '#15131f') : (y === 3 + Math.floor(t * 5) % 5 ? '#2a2740' : '#15131f') },
+    shift: (y, t) => glitching(t) ? Math.round((rnd(y, Math.floor(t * 14)) - 0.5) * 4) : 0,
+    under({ dot, body, shift, ox, oy, t }) {
+      if (!glitching(t)) return
+      body((x, y) => { dot(ox + x + shift(y) - 2, oy + y, '#ff2bd6', 0.75, -4); dot(ox + x + shift(y) + 2, oy + y, '#3df2ff', 0.75, -6) })
+    } },
+  { id: 'blindfold', price: 6, name: 'Blindfold', what: 'Lifts the band now and then. Do not stare.', blink: false,
+    frames: [SHUT, OPEN], rows: t => unveiled(t) ? OPEN : SHUT,
+    pal: { w: '#f3f3f8', k: '#0d0d14', s: '#f0d6c2', d: '#191b3d', b: (x, y, t) => rnd(x, Math.floor(t * 10)) > 0.5 ? '#edfeff' : '#7ff3f8' },
+    over({ dot, ox, oy, t }) {
+      if (unveiled(t)) {
+        const spread = t * 1.2 % 1
+        // the ring comes forward off the face as it spreads
+        for (let k = 0; k < 10; k++) { const a = k / 10 * TURN + t * 0.5; dot(ox + 5.5 + Math.cos(a) * (3 + spread * 8), oy + 4 + Math.sin(a) * (3 + spread * 8) * 0.8, '#42a6e5', 1 - spread, 3 + spread * 3) }
+        return
+      }
+      const a = t * 4, x = ox + 14, y = oy + 1
+      dot(x, y, '#a24dff', 0.4 + 0.4 * Math.abs(Math.sin(t * 2)), 0)
+      dot(x + Math.cos(a) * 2, y, '#ff2440', 1, Math.sin(a) * 2); dot(x - Math.cos(a) * 2, y, '#2e9bff', 1, -Math.sin(a) * 2)
+    } },
+  { id: 'cosmo', price: 7, name: 'Cosmo', what: 'Made of night sky, with a moon in tow.', lid: '#07061a',
+    rows: ['...######...', '..########..', '.##########.', '.##########.', '.##e####e##.', '.##e####e##.', '.##########.', '.##########.', '..########..', '..#..##..#..'],
+    pal: { e: '#ffffff', '#': (x, y, t) => {
+      const sky = x + Math.floor(t * 3), star = rnd(sky, y)
+      return star > 0.9 ? (rnd(sky, y, Math.floor(t * 2)) > 0.4 ? '#ffffff' : '#9a8cff') : star > 0.8 ? '#3b2f7a' : '#07061a'
+    } },
+    under({ dot, rows, ox, oy, w, h }) {
+      const full = (x, y) => (rows[y]?.[x] ?? '.') !== '.'
+      for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) if (!full(x, y) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1))) dot(ox + x, oy + y, 'accent')
+    },
+    // the moon really circles: z takes it behind the body and round to the front, with a fading tail
+    over({ dot, ox, oy, t }) {
+      for (const [lag, alpha] of [[0.5, 0.15], [0.25, 0.4], [0, 1]]) { const a = t * 1.3 - lag; dot(ox + 5.5 + Math.cos(a) * 10, oy + 4.5 + Math.sin(a) * 2, '#ffe9a8', alpha, Math.sin(a) * 8) }
+    } },
+  { id: 'prism', price: 8, name: 'Prism', what: 'Cut glass. Every colour runs across it.', lid: '#ffffff',
+    rows: ['....####....', '...######...', '..########..', '.##########.', '###e####e###', '###e####e###', '.##########.', '..########..', '...######...', '....####....', '.....##.....'],
+    pal: { e: INK, '#': (x, y, t) => Math.abs(x + y + 10 - t * 16 % 44) < 1 ? '#ffffff' : `hsl(${(x * 16 + y * 12 + t * 90) % 360}, 95%, 68%)` },
+    bob: t => Math.round(Math.sin(t * 1.8) * 1.2),
+    over({ dot, ox, oy, t }) {
+      [[-3, 1, 2], [14, 3, -2], [0, -3, 3], [13, -2, -3]].forEach(([x, y, z], i) => {
+        const twinkle = (t * 0.8 + i * 0.27) % 1
+        if (twinkle > 0.4) return
+        dot(ox + x, oy + y, '#ffffff', 1, z)
+        if (twinkle > 0.12 && twinkle < 0.28) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(ox + x + dx, oy + y + dy, '#ffffff', 0.7, z)
+      })
+    } },
+].map((a, i) => ({ ...a, lag: i * 0.7 }))
+for (const a of AVATARS) for (const rows of a.frames ?? [a.rows]) console.assert(rows.every(row => row.length === rows[0].length), 'uneven rows in ' + a.id)
+const avatarById = id => AVATARS.find(a => a.id === id) ?? AVATARS[0]
+
+// one frame of an avatar: the body cells, and the loose balls its effect floats around it
+function build(av, time) {
+  const t = time + av.lag
+  const rows = typeof av.rows === 'function' ? av.rows(t) : av.rows, w = rows[0].length, h = rows.length
+  const ox = SIZE - w >> 1, oy = SIZE - 2 - h + (av.bob ? av.bob(t) : Math.round(Math.sin(t * 2.2) * 0.6))
+  const shift = y => av.shift ? av.shift(y, t) : 0
+  const cells = new Map(), loose = []
+  const dot = (x, y, colour, alpha = 1, z, eye = false) => {
+    const free = z !== undefined, block = { x: free ? x : Math.round(x), y: free ? y : Math.round(y), z: z ?? 0, eye, colour: colour === 'accent' ? colours.accent : colour, alpha }
+    if (free) loose.push(block)
+    else if (alpha === 1 || !cells.has(block.x + ',' + block.y)) cells.set(block.x + ',' + block.y, block)
+  }
+  const body = each => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') each(x, y, ch) }))
+  const api = { t, ox, oy, w, h, rows, dot, body, shift }
+  const blink = av.blink !== false && t % 3.4 > 3.25
+  av.under?.(api)
+  body((x, y, ch) => {
+    const colour = ch === 'e' && blink ? av.lid ?? av.pal['#'] : av.pal[ch]
+    dot(ox + x + shift(y), oy + y, typeof colour === 'function' ? colour(x, y, t) : colour, 1, undefined, ch === 'e')
+  })
+  av.over?.(api)
+  return { cells, loose, w }
+}
+// Draws the avatar turned by yaw and pitch, with no perspective: balls behind the body, the body's sides, its near face, then balls in front.
+const look = { x: 0, y: 0, on: false }
+const clamp = v => Math.max(-1, Math.min(1, v))
+let spinAt = -SPIN, worn = state.avatar
+function show(p, av, time) {
+  const { canvas, ctx } = p, box = canvas.getBoundingClientRect()
+  if (!box.width || box.bottom < 0 || box.top > innerHeight) return
+  // clientWidth, not the box: the box changes size as the case tilts, and resizing a canvas every frame is costly
+  const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2))
+  if (canvas.width !== size) canvas.width = canvas.height = size
+  let { yaw, pitch } = REST
+  if (!calm) {
+    // sways on its own, turns to face a mouse pointer, and spins once when it is put on
+    const t = time + av.lag, sway = Math.sin(t * 0.9) * (look.on ? 0.2 : 0.55)
+    const turn = look.on ? clamp((look.x - box.left - box.width / 2) / 420) * 0.6 : 0, nod = look.on ? clamp((box.top + box.height / 2 - look.y) / 420) * 0.4 : 0
+    p.yaw += (turn + sway - p.yaw) * 0.1
+    p.pitch += (nod - 0.2 + Math.sin(t * 0.6) * 0.08 - p.pitch) * 0.1
+    const left = av.id === state.avatar ? Math.max(0, 1 - (time - spinAt) / SPIN) : 0
+    yaw = p.yaw + TURN * left ** 3; pitch = p.pitch
+  }
+  // the canvas shows VIEW cells of the grid with a cell of floor under the feet: the empty rim is cropped so the model reads larger
+  const sinY = Math.sin(yaw), cosY = Math.cos(yaw), sinP = Math.sin(pitch), cosP = Math.cos(pitch), unit = size / VIEW, mid = size / 2, half = SIZE / 2, level = SIZE - VIEW / 2 + 1
+  const fore = (x, z) => z * cosY - (x - half) * sinY
+  const at = (x, y, z) => [mid + ((x - half) * cosY + z * sinY) * unit, mid + ((y - level) * cosP - fore(x, z) * sinP) * unit]
+  const near = b => (b.y + 0.5 - level) * sinP + fore(b.x + 0.5, b.z) * cosP
+  const tint = (colour, k) => { ctx.fillStyle = colour; const n = parseInt(ctx.fillStyle.slice(1), 16); return `rgb(${(n >> 16) * k | 0}, ${(n >> 8 & 255) * k | 0}, ${(n & 255) * k | 0})` }
+  const { cells, loose, w } = build(av, time)
+  const toward = cosY > 0 ? 1 : -1, has = (x, y) => cells.has(x + ',' + y)
+  // The body is one smooth shape, not blocks: outside corners of the pixel outline are rounded, and inside corners are filled in with a curve.
+  const shapes = []
+  for (const c of cells.values()) {
+    const { x, y } = c, l = !has(x - 1, y), r = !has(x + 1, y), u = !has(x, y - 1), d = !has(x, y + 1)
+    const outline = { ...c, edge: l || r || u || d, radii: [u && l ? ROUND : 0, u && r ? ROUND : 0, d && r ? ROUND : 0, d && l ? ROUND : 0] }
+    if (c.eye) {
+      // an eye is a rounded pill, sitting on a patch of its neighbour's colour
+      const eye = (dx, dy) => cells.get(x + dx + ',' + (y + dy))?.eye, top = eye(0, -1) ? 0 : ROUND, foot = eye(0, 1) ? 0 : ROUND
+      shapes.push({ ...outline, colour: cells.get(x - 1 + ',' + y)?.colour ?? c.colour }, { ...c, edge: false, radii: [top, top, foot, foot] })
+    } else shapes.push(outline)
+    for (const sy of [-1, 1]) for (const sx of [-1, 1]) if (!has(x, y - sy) && has(x + sx, y - sy)) shapes.push({ ...c, edge: true, fillet: [x + (sx > 0 ? 1 : 0), y + (sy > 0 ? 0 : 1), sx, sy] })
+  }
+  // one slice of that shape at depth z and brightness k. The canvas transform does the projection, so shapes are drawn in grid units.
+  const slice = (z, k, edgesOnly) => {
+    ctx.setTransform(cosY * unit, sinY * sinP * unit, 0, cosP * unit, mid + (z * sinY - half * cosY) * unit, mid - (level * cosP + (z * cosY + half * sinY) * sinP) * unit)
+    ctx.lineWidth = 1.2 / unit
+    for (const s of shapes) {
+      if (edgesOnly && !s.edge) continue
+      const colour = k === 1 ? s.colour : tint(s.colour, k)
+      ctx.beginPath()
+      if (s.fillet) {
+        const [cx, cy, sx, sy] = s.fillet
+        ctx.moveTo(cx, cy); ctx.lineTo(cx - sx * ROUND, cy); ctx.arc(cx - sx * ROUND, cy - sy * ROUND, ROUND, sy * Math.PI / 2, sx > 0 ? 0 : Math.PI, sx * sy > 0); ctx.closePath()
+      } else ctx.roundRect(s.x, s.y, 1, 1, s.radii)
+      ctx.globalAlpha = s.alpha; ctx.fillStyle = colour; ctx.fill()
+      if (s.alpha === 1) { ctx.strokeStyle = colour; ctx.stroke() } // the stroke closes the hairline gaps between neighbours
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+  }
+  const ball = b => {
+    const [px, py] = at(b.x + 0.5, b.y + 0.5, b.z), r = 0.58 * unit
+    ctx.globalAlpha = b.alpha
+    ctx.fillStyle = tint(b.colour, 0.6); ctx.beginPath(); ctx.arc(px, py, r, 0, TURN); ctx.fill()
+    ctx.fillStyle = b.colour; ctx.beginPath(); ctx.arc(px - r * 0.16, py - r * 0.16, r * 0.78, 0, TURN); ctx.fill()
+  }
+  const balls = [...loose].sort((a, c) => near(a) - near(c))
+  ctx.clearRect(0, 0, size, size)
+  ctx.lineJoin = 'round'
+  const [gx, gy] = at(half, SIZE - 1.7, 0)
+  ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'
+  ctx.beginPath(); ctx.ellipse(gx, gy, w * 0.45 * unit, Math.max(0.5, Math.abs(sinP) * 3) * unit, 0, 0, TURN); ctx.fill()
+  balls.filter(b => b.z * toward < 0).forEach(ball)
+  // the sides are the outline swept from the far face to the near one, lighter as it comes forward; then the near face itself
+  for (let k = 0; k < SWEEP; k++) slice(toward * DEPTH * (k / SWEEP - 0.5), 0.46 + 0.3 * k / SWEEP, true)
+  slice(toward * DEPTH / 2, toward > 0 ? 1 : 0.5, false)
+  balls.filter(b => b.z * toward >= 0).forEach(ball)
+  ctx.globalAlpha = 1
+}
+addEventListener('pointermove', event => { if (event.pointerType === 'mouse') { look.x = event.clientX; look.y = event.clientY; look.on = true } })
+root.addEventListener('pointerleave', () => { look.on = false })
+const painters = []
+const watch = (canvas, id) => { painters.push({ canvas, ctx: canvas.getContext('2d'), id, ...REST }); return canvas }
+const paintAll = time => painters.forEach(p => show(p, avatarById(p.id()), time))
+for (const id of ['#mini', '#mine', '#pal']) watch($(id), () => state.avatar)
+// the glass of one case: RINGS layers from its back to its front (see .ring in the styles)
+const rings = () => Array.from({ length: RINGS }, (_, i) => {
+  const ring = el('i', { className: i === RINGS - 1 ? 'ring front' : 'ring' })
+  ring.style.setProperty('--at', i / (RINGS - 1))
+  return ring
+})
+$('.mine .case').append(...rings())
+$('#avatars').after(...rings())
+const avatarCards = AVATARS.map(a => {
+  const slot = el('div'), art = el('canvas', { className: 'av', ariaHidden: 'true' })
+  const li = el('li', { className: 'bay' }, [el('div', { className: 'cell' }, [watch(art, () => a.id), el('i', { className: 'puck' })]), el('div', { className: 'tag' }, [el('b', { textContent: a.name }), el('span', { textContent: a.what }), slot])])
+  $('#avatars').append(li)
+  return { a, li, slot }
+})
+// the display cases tilt towards a mouse pointer, or drift a little on their own
+const cases = [...document.querySelectorAll('.case')].map(node => ({ node, turn: -9, lean: 4 }))
+function tilt(time) {
+  for (const c of cases) {
+    const box = c.node.parentElement.getBoundingClientRect()
+    const turn = look.on ? clamp((look.x - box.left - box.width / 2) / box.width) * 10 : Math.sin(time * 0.5) * 8
+    const lean = look.on ? clamp((box.top + box.height / 2 - look.y) / box.height) * 5 : 3 + Math.sin(time * 0.37) * 2
+    c.turn += (turn - c.turn) * 0.08; c.lean += (lean - c.lean) * 0.08
+    c.node.style.transform = `rotateX(${c.lean}deg) rotateY(${c.turn}deg)`
+  }
+}
+// the avatar in the corner trots while the page is scrolling
+const pal = $('#pal')
+let kick = 0, lastY = scrollY
+addEventListener('scroll', () => { kick = Math.min(14, kick + Math.abs(scrollY - lastY) * 0.08); lastY = scrollY }, { passive: true })
+const lockedPrizes = () => [
+  ...UNLOCKS.filter(u => !state.owned.includes(u.id)).map(item => ({ item, avatar: false })),
+  ...AVATARS.filter(a => !state.avatars.includes(a.id)).map(item => ({ item, avatar: true })),
+]
+
+// ---------- the machine ----------
+const machine = $('#machine'), prizeEl = $('#prize'), reveal = $('#reveal')
+const NS = 'http://www.w3.org/2000/svg'
+const BALLS = [[66, 134], [94, 136], [122, 134], [150, 136], [176, 132], [80, 109], [108, 110], [136, 109], [163, 107], [100, 84], [130, 83]]
+BALLS.forEach(([x, y], i) => {
+  const ball = document.createElementNS(NS, 'g'), shell = document.createElementNS(NS, 'circle'), seam = document.createElementNS(NS, 'path')
+  ball.setAttribute('class', i % 4 === 1 ? 'ball hot' : 'ball')
+  shell.setAttribute('cx', x); shell.setAttribute('cy', y); shell.setAttribute('r', 13)
+  seam.setAttribute('d', `M${x - 13} ${y}h26`); seam.setAttribute('transform', `rotate(${i * 47 % 180} ${x} ${y})`)
+  ball.append(shell, seam)
+  $('#balls').append(ball)
+})
+
+function card(kind, label, glyph, title, body, foot) {
+  reveal.replaceChildren(el('article', { className: 'card ' + kind }, [
+    el('header', {}, [el('span', { textContent: label }), el('span', { className: 'glyph', textContent: glyph })]),
+    el('h3', { textContent: title }), el('p', { textContent: body }), el('footer', { textContent: foot }),
+  ]))
+}
+function rest() {
+  reveal.replaceChildren(el('p', { className: 'card rest', textContent: `Each turn costs ${PULL_COST} coins. Most capsules hold one of your picks. About one in six holds an unlock, and the fifth turn in a row without one always does.` }))
+}
+function unlock(u, extra = {}) {
+  set({ owned: [...state.owned, u.id], ...(u.pointer ? { equipped: u.id } : {}), ...extra })
+}
+async function pull() {
+  if (busy || state.coins < PULL_COST) return
+  const locked = lockedPrizes()
+  const rare = locked.length > 0 && (state.pity >= PITY - 1 || Math.random() < RARE_CHANCE)
+  const prize = pick(rare ? locked : RECS)
+  busy = true
+  set({ coins: state.coins - PULL_COST })
+  prizeEl.classList.toggle('rare', rare)
+  if (!calm) {
+    machine.classList.add('turning'); await wait(750)
+    machine.classList.remove('turning'); machine.classList.add('drop'); await wait(750)
+    machine.classList.remove('drop')
+  }
+  busy = false
+  if (rare && prize.avatar) {
+    set({ avatars: [...state.avatars, prize.item.id], avatar: prize.item.id, pity: 0 })
+    card('rare', 'Rare avatar', '★', prize.item.name, prize.item.what, 'Wearing it now. It is in the corner of the screen.')
+    return
+  }
+  if (rare) {
+    unlock(prize.item, { pity: 0 })
+    card('rare', 'Rare unlock', '★', prize.item.name, prize.item.what, prize.item.pointer ? 'Equipped. Try it on the drawing below.' : 'Unlocked. It is in the list.')
+    return
+  }
+  const had = state.shelf[prize.id] || 0
+  set({ shelf: { ...state.shelf, [prize.id]: had + 1 }, coins: state.coins + (had ? DUPE_BACK : 0), pity: locked.length ? state.pity + 1 : 0 })
+  card('common', prize.kind, prize.glyph, prize.name, 'Placeholder. Your real pick goes here.', had ? `You had this one. ${DUPE_BACK} coin back.` : 'New on the shelf.')
+}
+
+// ---------- actions ----------
+const ACTIONS = {
+  pull,
+  buy(id) {
+    const u = byId(id)
+    if (state.coins < u.price) return
+    state = { ...state, coins: state.coins - u.price }
+    unlock(u)
+    toast(u.pointer ? `${u.name} equipped.` : `${u.name} unlocked.`)
+  },
+  buyAvatar(id) {
+    const a = avatarById(id)
+    if (state.coins < a.price) return
+    set({ coins: state.coins - a.price, avatars: [...state.avatars, id], avatar: id })
+    toast(`${a.name} is with you now.`)
+  },
+  wear(id) { set({ avatar: id }) },
+  equip(id) { set({ equipped: id }) },
+  accent(id) { set({ accent: id }) },
+  play() { toast('On the site, this plays the entrance again.') },
+  earn(id) {
+    if (state.earned.includes(id)) return
+    set({ coins: state.coins + EARN.find(e => e.id === id).coins, earned: [...state.earned, id] })
+  },
+  test() { set({ coins: state.coins + 10 }) },
+  reset() { set(fresh()); rest(); toast('Started over.') },
+}
+document.addEventListener('click', event => {
+  const b = event.target.closest('button[data-act]')
+  if (b && !b.disabled) ACTIONS[b.dataset.act](b.dataset.id)
+})
+let toastTimer
+function toast(text) {
+  const t = $('#toast')
+  t.textContent = text; t.hidden = false
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true }, 3200)
+}
+
+// ---------- render ----------
+function shopRow(u) {
+  const owned = state.owned.includes(u.id), on = state.equipped === u.id
+  const action = !owned ? btn(`Buy · ${u.price}`, 'buy', u.id, { disabled: state.coins < u.price })
+    : u.pointer ? btn(on ? 'Equipped' : 'Equip', 'equip', u.id, { ariaPressed: String(on) })
+    : u.id === 'colour' ? el('span', { className: 'swatches' }, ACCENTS.map(a => btn('', 'accent', a, { className: 'swatch ' + a, ariaLabel: a, ariaPressed: String(root.dataset.accent === a) })))
+    : btn('Play', 'play', u.id)
+  return el('li', {}, [el('b', { textContent: u.name }), el('span', { textContent: u.what }), action])
+}
+function shelfSlot(r) {
+  const n = state.shelf[r.id] || 0
+  if (!n) return el('li', {}, [el('span', { className: 'top' }, [el('span', { textContent: r.kind }), el('span', { className: 'glyph', textContent: '?' })]), el('span', { textContent: 'Not pulled yet' })])
+  return el('li', { className: 'found' }, [
+    el('span', { className: 'top' }, [el('span', { textContent: n > 1 ? `${r.kind} × ${n}` : r.kind }), el('span', { className: 'glyph', textContent: r.glyph })]),
+    el('b', { textContent: r.name }), el('i', { textContent: 'Placeholder' }),
+  ])
+}
+function earnRow(e) {
+  const done = state.earned.includes(e.id)
+  return el('li', {}, [el('b', { textContent: e.name }), el('span', { textContent: e.what }), done ? el('em', { textContent: 'Done' }) : btn(`+ ${e.coins}`, 'earn', e.id)])
+}
+function render() {
+  const key = document.activeElement?.dataset?.key
+  root.dataset.accent = state.accent || luck
+  readColours()
+  if (worn !== state.avatar) { worn = state.avatar; spinAt = performance.now() / 1000 }
+  const locked = lockedPrizes().length, turns = PITY - state.pity, mine = avatarById(state.avatar)
+  $('#coins').textContent = state.coins
+  $('#acount').textContent = `${state.avatars.length} of ${AVATARS.length}`
+  $('#mine-name').textContent = mine.name
+  $('#mine-what').textContent = mine.what
+  avatarCards.forEach(({ a, li, slot }) => {
+    const owned = state.avatars.includes(a.id), on = state.avatar === a.id
+    li.classList.toggle('on', on)
+    slot.replaceChildren(owned ? btn(on ? 'Wearing' : 'Wear', 'wear', a.id, { ariaPressed: String(on) }) : btn(`Buy · ${a.price}`, 'buyAvatar', a.id, { disabled: state.coins < a.price }))
+  })
+  $('#pity').textContent = locked ? `An unlock within ${turns} ${turns === 1 ? 'turn' : 'turns'}` : 'Every unlock is yours'
+  $('#pull').disabled = busy || state.coins < PULL_COST
+  $('#short').hidden = busy || state.coins >= PULL_COST
+  $('#shop').replaceChildren(...UNLOCKS.map(shopRow))
+  $('#shelf').replaceChildren(...RECS.map(shelfSlot))
+  $('#count').textContent = `${RECS.filter(r => state.shelf[r.id]).length} of ${RECS.length}`
+  $('#earn').replaceChildren(...EARN.map(earnRow))
+  $('#hint').textContent = byId(state.equipped).hint
+  if (key) document.querySelector(`[data-key="${key}"]`)?.focus()
+  if (calm) { draw(0); paintAll(1.2) }
+}
+
+// ---------- the stage: a small drawing the equipped pointer acts on ----------
+const cv = $('#stage'), g = cv.getContext('2d')
+const TAU = Math.PI * 2, GRID = 28, PULL_R = 260, PUSH_R = 240, EYES_R = 140, ZENO = { inner: 62, zone: 230 }, SPEED = 150, TRAIL_LIFE = 1.5
+const NODES = [[0.08, 0.5], [0.36, 0.2], [0.36, 0.5], [0.36, 0.8], [0.64, 0.5], [0.92, 0.5]]
+const WIRES = [
+  [[0.08, 0.5], [0.22, 0.5], [0.22, 0.2], [0.36, 0.2]], [[0.08, 0.5], [0.36, 0.5]], [[0.08, 0.5], [0.22, 0.5], [0.22, 0.8], [0.36, 0.8]],
+  [[0.36, 0.2], [0.5, 0.2], [0.5, 0.5], [0.64, 0.5]], [[0.36, 0.5], [0.64, 0.5]], [[0.36, 0.8], [0.5, 0.8], [0.5, 0.5], [0.64, 0.5]],
+  [[0.64, 0.5], [0.92, 0.5]],
+]
+const lights = WIRES.map((_, i) => i * 0.37 % 1)
+const ptr = { x: 0, y: 0, on: false, down: false }
+let W = 0, H = 0, paths = [], colours = {}, trail = [], waves = [], voidR = 0, last = 0
+
+function readColours() {
+  const css = getComputedStyle(root), read = name => css.getPropertyValue(name).trim()
+  colours = { bg: read('--bg'), line: read('--line'), faint: read('--faint'), accent: read('--accent') }
+}
+function layout() {
+  const box = cv.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2)
+  W = box.width; H = box.height
+  cv.width = W * ratio; cv.height = H * ratio
+  g.setTransform(ratio, 0, 0, ratio, 0, 0)
+  // each wire cut into short steps, so a pointer effect can bend it
+  paths = WIRES.map(wire => {
+    const corners = wire.map(([x, y]) => [x * W, y * H]), fine = [corners[0]]
+    let length = 0
+    for (let i = 1; i < corners.length; i++) {
+      const [ax, ay] = corners[i - 1], [bx, by] = corners[i], run = Math.hypot(bx - ax, by - ay), steps = Math.max(1, Math.round(run / 8))
+      for (let k = 1; k <= steps; k++) fine.push([ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps])
+      length += run
+    }
+    return { corners, fine, length }
+  })
+}
+function along(path, t) {
+  const at = t * (path.fine.length - 1), i = Math.min(path.fine.length - 2, Math.floor(at)), f = at - i
+  const [ax, ay] = path.fine[i], [bx, by] = path.fine[i + 1]
+  return [ax + (bx - ax) * f, ay + (by - ay) * f]
+}
+function warp(x, y) {
+  const mode = state.equipped
+  let ox = 0, oy = 0
+  if (ptr.on && (mode === 'blue' || mode === 'red')) {
+    const dx = x - ptr.x, dy = y - ptr.y, d = Math.hypot(dx, dy) || 1
+    if (mode === 'blue' && d < PULL_R) {
+      const k = (1 - d / PULL_R) ** 2, a = k * 0.9, c = Math.cos(a), s = Math.sin(a), keep = 1 - k * 0.55
+      return [ptr.x + (dx * c - dy * s) * keep, ptr.y + (dx * s + dy * c) * keep]
+    }
+    if (mode === 'red' && d < PUSH_R) { const push = (1 - d / PUSH_R) ** 2 * 46; ox += dx / d * push; oy += dy / d * push }
+  }
+  for (const w of waves) {
+    const dx = x - w.x, dy = y - w.y, d = Math.hypot(dx, dy) || 1, off = Math.abs(d - w.r)
+    if (off < 40) { const push = (1 - off / 40) * 34 * w.life; ox += dx / d * push; oy += dy / d * push }
+  }
+  return [x + ox, y + oy]
+}
+function draw(dt) {
+  const mode = state.equipped, frozen = mode === 'void' && ptr.down
+  g.globalAlpha = 1
+  g.fillStyle = colours.bg; g.fillRect(0, 0, W, H)
+  g.fillStyle = colours.faint
+  for (let y = GRID / 2; y < H; y += GRID) for (let x = GRID / 2; x < W; x += GRID) { const [px, py] = warp(x, y); g.fillRect(px - 0.75, py - 0.75, 1.5, 1.5) }
+
+  if (mode === 'eyes' && ptr.on) {
+    g.save()
+    g.beginPath(); g.arc(ptr.x, ptr.y, EYES_R, 0, TAU); g.clip()
+    g.strokeStyle = colours.accent; g.lineWidth = 1; g.globalAlpha = 0.4
+    g.beginPath()
+    for (let x = GRID / 2; x < W; x += GRID) { g.moveTo(x, 0); g.lineTo(x, H) }
+    for (let y = GRID / 2; y < H; y += GRID) { g.moveTo(0, y); g.lineTo(W, y) }
+    g.stroke()
+    g.globalAlpha = 1
+    for (const p of paths) for (const [x, y] of p.corners) g.strokeRect(x - 6, y - 6, 12, 12)
+    g.restore()
+    g.strokeStyle = colours.accent; g.beginPath(); g.arc(ptr.x, ptr.y, EYES_R, 0, TAU); g.stroke()
+  }
+
+  g.globalAlpha = frozen ? 0.35 : 1
+  g.strokeStyle = colours.line; g.lineWidth = 1.2
+  for (const p of paths) {
+    g.beginPath()
+    p.fine.forEach(([x, y], i) => { const [px, py] = warp(x, y); if (i) g.lineTo(px, py); else g.moveTo(px, py) })
+    g.stroke()
+  }
+  g.fillStyle = colours.bg
+  for (const [x, y] of NODES) { const [px, py] = warp(x * W, y * H); g.beginPath(); g.arc(px, py, 11, 0, TAU); g.fill(); g.stroke() }
+  g.globalAlpha = 1
+
+  paths.forEach((p, i) => {
+    const [x, y] = along(p, lights[i])
+    let speed = SPEED / p.length
+    if (mode === 'infinity' && ptr.on) speed *= Math.max(0, Math.min(1, (Math.hypot(x - ptr.x, y - ptr.y) - ZENO.inner) / ZENO.zone))
+    if (!frozen) lights[i] = (lights[i] + speed * dt) % 1
+    const [px, py] = warp(x, y)
+    g.fillStyle = frozen ? colours.line : colours.accent
+    g.beginPath(); g.arc(px, py, 3.4, 0, TAU); g.fill()
+  })
+
+  // purple: paint the page colour over the pointer's wake, shrinking as it ages
+  g.fillStyle = colours.bg
+  for (const t of trail) { g.beginPath(); g.arc(t.x, t.y, 34 * Math.min(1, t.life * 2), 0, TAU); g.fill() }
+  trail = trail.map(t => ({ ...t, life: t.life - dt / TRAIL_LIFE })).filter(t => t.life > 0)
+  waves = waves.map(w => ({ ...w, r: w.r + 520 * dt, life: w.life - dt / 0.9 })).filter(w => w.life > 0)
+  if (frozen) {
+    voidR = Math.min(Math.hypot(W, H), voidR + 900 * dt)
+    g.strokeStyle = colours.line; g.lineWidth = 1; g.beginPath(); g.arc(ptr.x, ptr.y, voidR, 0, TAU); g.stroke()
+  }
+}
+function frame(now) {
+  draw(Math.min(0.05, (now - last) / 1000))
+  last = now
+  paintAll(now / 1000)
+  tilt(now / 1000)
+  kick *= 0.9
+  pal.style.translate = `0 ${-Math.abs(Math.sin(now / 90)) * kick}px`
+  requestAnimationFrame(frame)
+}
+function place(event) {
+  ptr.x = event.offsetX; ptr.y = event.offsetY; ptr.on = true
+  if (state.equipped === 'purple') trail = [...trail.slice(-90), { x: ptr.x, y: ptr.y, life: 1 }]
+  if (calm) draw(0)
+}
+cv.addEventListener('pointermove', place)
+cv.addEventListener('pointerdown', event => {
+  place(event); ptr.down = true; voidR = 0
+  if (state.equipped === 'red') waves = [...waves, { x: ptr.x, y: ptr.y, r: 0, life: 1 }]
+})
+addEventListener('pointerup', () => { ptr.down = false })
+cv.addEventListener('pointerleave', () => { ptr.on = false; ptr.down = false; if (calm) draw(0) })
+addEventListener('resize', () => { layout(); if (calm) { draw(0); paintAll(1.2) } })
+
+// ---------- start ----------
+rest()
+render()
+layout()
+if (calm) draw(0)
+else requestAnimationFrame(now => { last = now; requestAnimationFrame(frame) })
+</script>
