@@ -237,3 +237,75 @@ html:not(.live) .steps { margin-top: 22px; }
 html:not(.drawn) #hub-tags, html:not(.drawn) .dial { display: none; }
 .dial { position: absolute; inset: 0; pointer-events: none; }
 .dial span { position: absolute; left: 0; top: 0; opacity: 0; font: 500 9px/1 var(--sans); color: var(--line); }
+
+/* music: the now-playing badge in the bar, and the "On repeat" section before Contact (lib/music) */
+.m-badge { position: relative; transition: opacity 0.35s, visibility 0.35s, transform 0.35s; }
+.m-badge.gone { opacity: 0; visibility: hidden; transform: translateY(-6px); }
+html.entrance .m-badge { display: none; } /* the entrance has the screen to itself, and phones show the full name then */
+.m-badge > button { display: flex; align-items: center; gap: 9px; max-width: min(300px, 34vw); min-height: 32px; padding: 7px 13px 7px 10px; font: 500 12px/1 var(--sans); color: inherit; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; cursor: pointer; }
+.m-badge-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-pop { position: absolute; right: 0; top: calc(100% + 10px); width: min(340px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px; background: var(--deep); color: var(--line); border: 1px solid rgba(236, 234, 226, 0.16); border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); }
+.m-pop ol, .m-list, .m-top { margin: 8px 0 0; padding: 0; list-style: none; }
+.m-pop .go { margin-top: 6px; }
+.eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; flex: none; }
+.eq i { width: 3px; height: 12px; background: var(--accent); border-radius: 1px; animation: m-eq 0.9s ease-in-out infinite alternate; }
+.eq i:nth-child(2) { animation-delay: -0.3s; }
+.eq i:nth-child(3) { animation-delay: -0.6s; }
+.eq.still i { height: 4px; animation: none; background: var(--dim); }
+@keyframes m-eq { from { height: 3px; } to { height: 12px; } }
+.m-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(236, 234, 226, 0.1); }
+.m-art { display: block; width: 44px; height: 44px; border-radius: 6px; }
+.m-disc { background: radial-gradient(circle, rgba(236, 234, 226, 0.7) 0 6%, transparent 7%), repeating-radial-gradient(circle, rgba(236, 234, 226, 0.22) 0 1px, transparent 1px 9%), var(--deep); }
+.m-what { min-width: 0; }
+.m-what b, .m-what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-what b { font: 500 16px/1.25 var(--sans); }
+.m-what span { color: var(--dim); font-size: 14px; }
+.m-when { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.music { position: relative; z-index: 2; background: var(--bg); padding: clamp(84px, 14vh, 160px) var(--gr) clamp(60px, 10vh, 120px) var(--gl); }
+.music h2 { margin: 0; font: 500 clamp(42px, min(7.4vw, 15vh), 132px)/0.9 var(--sans); font-stretch: 118%; letter-spacing: -0.035em; text-transform: uppercase; }
+.m-head { margin-bottom: clamp(28px, 5vh, 56px); }
+.m-grid { display: grid; gap: clamp(28px, 3vw, 48px); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .m-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr); } }
+.m-now { margin: 0; }
+.m-cover { display: block; width: 100%; max-width: 340px; height: auto; aspect-ratio: 1; border-radius: 14px; }
+.m-live { display: flex; gap: 10px; align-items: center; margin: 16px 0 0; color: var(--accent); }
+.m-title { margin: 8px 0 0; font: 600 clamp(24px, 2.4vw, 34px)/1.1 var(--sans); font-stretch: 105%; letter-spacing: -0.02em; }
+.m-by { margin: 4px 0 0; color: var(--dim); font-size: 17px; }
+.m-top li { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 12px 0; font-size: 15px; }
+.m-bar { height: 8px; border-radius: 4px; background: rgba(236, 234, 226, 0.1); }
+.m-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.m-top em { font-style: normal; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.m-src { margin: clamp(28px, 5vh, 48px) 0 0; color: var(--dim); font-size: 13px; }
+@media (max-width: 720px) {
+  .m-badge > button { max-width: 44vw; }
+  /* the badge sits mid-bar on a phone, so the list spans the screen under the bar instead of hanging off its edge */
+  .m-pop { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 58px); left: 16px; right: 16px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .eq i { animation: none; height: 8px; } .m-badge { transition: none; } }
+
+/* ---------- the shop's marks on this page: its link in the bar, and the visitor's avatar in the corner ---------- */
+/* The shop itself is /shop, styled by app/shop/shop.css. */
+/* The way to the shop is a button, in the music badge's own style, so it reads as a way out of this page and not as one
+   more section link. The shop itself is never on this page. */
+.bar nav a.sh-link { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 6px 0 13px; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.bar nav:has(.sh-link) { align-items: center; } /* the button is taller than the links, which would otherwise ride up */
+.bar nav a.sh-link:hover { border-color: var(--accent); text-decoration: none; }
+.bar.ink nav a.sh-link { border-color: color-mix(in srgb, var(--ink) 55%, transparent); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.sh-count { min-width: 1.7em; padding: 3px 6px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; animation: sh-kick 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.bar.ink .sh-count { background: var(--ink); color: var(--accent); }
+@keyframes sh-kick { from { transform: translateY(-5px) scale(1.25); } }
+.sh-pet { display: block; width: 100%; aspect-ratio: 1; }
+.sh-pal { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 12; display: block; width: 78px; }
+div.sh-pal { pointer-events: none; }
+html.entrance .sh-pal { display: none; }
+@media (max-width: 720px) {
+  .sh-pal { width: 52px; }
+  /* beside the music badge a phone's bar has no room for the outline or the count: the word alone is the way in, in the
+     accent so it still stands apart from the section links, and the badge gives a little */
+  .bar:has(.m-badge) .sh-count { display: none; }
+  .bar:has(.m-badge) nav a.sh-link { min-height: 0; padding: 6px 0; border: 0; background: none; color: var(--accent); }
+  .bar.ink:has(.m-badge) nav a.sh-link { color: inherit; }
+  .bar:has(.sh-link) .m-badge > button { max-width: 33vw; }
+  .bar:has(.m-badge) nav:has(.sh-link) { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .sh-count { animation: none; } }

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
-import { SITE } from "@/lib/schematic/content";
-
-// The sessionStorage key that stops the entrance playing twice in a tab.
-const SEEN = "sch-entrance";
+import { ENTRANCE_SEEN as SEEN, SITE } from "@/lib/schematic/content";
+import { SHOP_KEY } from "@/lib/shop/catalog";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
@@ -49,7 +47,8 @@ const personJsonLd = {
   ],
 };
 
-// Runs before first paint: picks the accent for this load and, if motion is allowed and the graphics card can draw
+// Runs before first paint: picks the accent for this load (at random, unless the visitor bought the shop's colour
+// unlock and chose one: only one of the three names is ever taken from what is saved) and, if motion is allowed and the graphics card can draw
 // (not a software fallback), switches on the pinned layout, sized by the visible height (phone toolbars make it
 // shorter than 100vh) so a reload or shared link lands where it will stay. A string, so it need not wait for React.
 // If one of the app's own scripts fails to load before the app has started (StageLoader marks that), the pinned layout
@@ -58,7 +57,7 @@ const personJsonLd = {
 // Until the 3D starts drawing it (when lib/schematic/entrance.ts takes over), a click, key or scroll, or 1.8 s
 // without it, shows the page instead: the cover must never become a loader that people wait on. A key that would
 // scroll only skips: its keydown listener is registered first, while the class is still there to be seen.
-const boot = `(function(){var d=document.documentElement;d.classList.add('js');addEventListener('error',function(e){var s=e.target&&e.target.src;if(s&&s.indexOf('/_next/')>-1&&!d.dataset.app)d.classList.remove('live')},true);d.dataset.accent=['purple','red','blue'][Math.random()*3|0];if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(location.pathname==='/'&&!location.hash&&!sessionStorage.getItem('${SEEN}')){sessionStorage.setItem('${SEEN}','seen');d.classList.add('entrance');addEventListener('keydown',function(e){if(d.classList.contains('entrance')&&/^( |PageDown|ArrowDown|End)$/.test(e.key))e.preventDefault()});var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,1800);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
+const boot = `(function(){var d=document.documentElement;d.classList.add('js');addEventListener('error',function(e){var s=e.target&&e.target.src;if(s&&s.indexOf('/_next/')>-1&&!d.dataset.app)d.classList.remove('live')},true);var c=['purple','red','blue'],a=c[Math.random()*3|0];try{var s=JSON.parse(localStorage.getItem('${SHOP_KEY}'));if(s&&s.owned.indexOf('colour')>-1&&c.indexOf(s.accent)>-1)a=s.accent}catch(e){}d.dataset.accent=a;if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true})){d.classList.add('live');d.style.setProperty('--vh',innerHeight+'px');try{if(location.pathname==='/'&&!location.hash&&!sessionStorage.getItem('${SEEN}')){sessionStorage.setItem('${SEEN}','seen');d.classList.add('entrance');addEventListener('keydown',function(e){if(d.classList.contains('entrance')&&/^( |PageDown|ArrowDown|End)$/.test(e.key))e.preventDefault()});var skip=function(){if(!d.dataset.entrance)d.classList.remove('entrance')};setTimeout(skip,1800);['keydown','pointerdown','click','scroll'].forEach(function(n){addEventListener(n,skip,{passive:true})})}}catch(e){}}})()`;
 
 export default function RootLayout({
   children,

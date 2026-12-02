@@ -3,6 +3,7 @@
 // page's background shows through. The eyes are drawn here; only their colours come from the anime, measured from a
 // frame Riyan sent. Loaded and run only while the section is near (app/components/schematic/AwardsStage.tsx).
 
+import { did } from './dom'
 import { linger } from './linger'
 
 const VERTEX = `#version 300 es
@@ -245,6 +246,8 @@ export function createAwards(canvas: HTMLCanvasElement, { still, onLost }: { sti
   let real: { x: number; y: number } | null = null
   let at = { x: 0.5, y: 0.5 }, was = at, gaze = { x: 0, y: 0 }
   let open: [number, number] = still ? [1, 1] : [0, 0]
+  // which eyes have been fully open at some point, and whether the page has been told that both have
+  let opened: [boolean, boolean] = [false, false], told = false
   let leftAt = -Infinity, drawing = false, last = 0, raf = 0
 
   const place = (event: PointerEvent) => {
@@ -311,6 +314,11 @@ export function createAwards(canvas: HTMLCanvasElement, { still, onLost }: { sti
     }
     // stacked, the first eye is the upper line and the second the lower, so up and down stand in for left and right
     open = linger(open, to && eyes.stacked ? { x: to.y > 0.5 ? 0.25 : 0.75, y: Math.abs(to.x - 0.5) < 0.45 ? 0.5 : 0 } : to, dt)
+    opened = [opened[0] || open[0] >= 1, opened[1] || open[1] >= 1]
+    if (opened[0] && opened[1] && !told) {
+      told = true
+      did('eyes')
+    }
     const k = 1 - Math.exp(-dt * 5)
     gaze = { x: gaze.x + (clamp((at.x - 0.5) * 3, -1, 1) - gaze.x) * k, y: gaze.y + (clamp((at.y - 0.5) * 2.6, -1, 1) - gaze.y) * k }
     // the wake grows with movement: a resting cursor lets it settle away

@@ -2,6 +2,7 @@
 // draws itself, welcomes the visitor and breaks like glass to show the page. An original drawing: a nod to a famous
 // throne-room welcome, with nobody else's character or art in it.
 
+import { did } from './dom'
 import { L, RAD, TAU, discard, flush, glint, lerp, setCam, setLight, span, type Vec3 } from './kit'
 import type { Renderer, Rgb } from './renderer'
 
@@ -264,7 +265,10 @@ export function createEntrance() {
         finish()
         return false
       }
-      if (t >= ENTRANCE.end) finish()
+      if (t >= ENTRANCE.end) {
+        did('entrance') // watched to the end, not skipped
+        finish()
+      }
       return true
     },
     destroy: stopListening,
