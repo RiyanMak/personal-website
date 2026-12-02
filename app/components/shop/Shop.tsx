@@ -1,14 +1,14 @@
 'use client'
 
 // The shop page (/shop). Nothing is for sale: coins come from exploring the home page, and buy avatars, changes to the
-// site and turns of the capsule machine. Ported from design/prototypes/capsule-shop-liquid.html.
+// site and turns of the capsule machine. Its look was tried first in design/prototypes/shop-glass/.
 import { useEffect, useState } from 'react'
 import { ENTRANCE_SEEN } from '@/lib/schematic/content'
-import { ACCENTS, AVATARS, MUSIC_TASK, PICKS, PITY, TASKS, UNLOCKS, type Accent, type Item } from '@/lib/shop/catalog'
+import { ACCENTS, MUSIC_TASK, PICKS, PITY, TASKS, UNLOCKS, type Accent, type Item } from '@/lib/shop/catalog'
 import { repaintPets } from '@/lib/shop/pets'
 import { buyUnlock, locked, pickAccent, type ShopState } from '@/lib/shop/state'
 import { today, update, useShop } from '@/lib/shop/store'
-import Case from './Case'
+import Avatars from './Avatars'
 import Companion from './Companion'
 import Machine from './Machine'
 import Pet from './Pet'
@@ -22,7 +22,7 @@ function forgetEntrance() {
 }
 
 function choose(accent: Accent) {
-  document.documentElement.dataset.accent = accent // before the save, so the glass captures its backdrop in the new colour
+  document.documentElement.dataset.accent = accent // before the save, so the 3D scenes read the new colour when it lands
   update(current => pickAccent(current, accent))
   repaintPets() // under reduced motion nothing else would redraw the avatars that wear the page's colour
 }
@@ -74,48 +74,51 @@ export default function Shop({ music }: { music: boolean }) {
       </header>
 
       <main className="sh">
+        <div className="sh-lights" aria-hidden="true"><i /><i /><i /><i /></div>
         <h1>Shop</h1>
         <p>Nothing here is for sale. Explore the site to earn coins, then spend them on an avatar, on a change to the site, or on a turn of the machine. It is all kept in this browser.</p>
 
-        <section aria-labelledby="sh-avatars">
-          <h2 id="sh-avatars">Avatars <small>{shop.avatars.length} of {AVATARS.length}</small></h2>
-          <p>The one you wear follows you around the site and trots along as you scroll.</p>
-          <Case shop={shop} say={setNote} />
-        </section>
+        <Avatars shop={shop} say={setNote} />
 
-        <div className="sh-floor">
-          <Machine shop={shop} />
-          <section aria-labelledby="sh-unlocks">
+        <Machine shop={shop}>
+          <section className="sh-tile" aria-labelledby="sh-unlocks">
             <h2 id="sh-unlocks">Unlocks</h2>
             <p>Changes to the site itself, for you only. Buy one outright, or hope the machine drops it.</p>
             <ul className="sh-rows">{UNLOCKS.map(item => <Unlock key={item.id} item={item} shop={shop} say={setNote} />)}</ul>
           </section>
-        </div>
+        </Machine>
 
-        <section aria-labelledby="sh-shelf">
+        <section className="sh-tile" aria-labelledby="sh-shelf">
           <h2 id="sh-shelf">The shelf <small>{PICKS.filter(pick => shop.shelf[pick.id]).length} of {PICKS.length}</small></h2>
           <p>Every pick the machine has dropped for you.</p>
           <ul className="sh-shelf">
             {PICKS.map(pick => {
               const n = shop.shelf[pick.id] ?? 0
-              return n
-                ? <li key={pick.id} className="found"><span className="top"><span>{n > 1 ? `${pick.kind} × ${n}` : pick.kind}</span><span className="sh-glyph">{pick.glyph}</span></span><b>{pick.name}</b><i>Placeholder</i></li>
-                : <li key={pick.id}><span className="top"><span>{pick.kind}</span><span className="sh-glyph">?</span></span><span>Not pulled yet</span></li>
+              return (
+                <li key={pick.id} className={n ? 'found' : undefined}>
+                  <i className="sh-cap">{n ? pick.glyph : '?'}</i>
+                  <span>{pick.kind}</span>
+                  <b>{n > 1 ? `${pick.name} × ${n}` : n ? pick.name : 'Not pulled yet'}</b>
+                </li>
+              )
             })}
           </ul>
         </section>
 
-        <section aria-labelledby="sh-earn">
+        <section className="sh-tile" aria-labelledby="sh-earn">
           <h2 id="sh-earn">Earning coins</h2>
           <p>These happen on the <a href={HOME}>home page</a>. Each pays once a day.</p>
-          <ul className="sh-rows">
-            {tasks.map(task => (
-              <li key={task.id} data-needs={task.id}>
-                <b>{task.name}</b>
-                <span>{task.what}</span>
-                <em>{shop.earned[task.id] === day ? 'Done today' : `+ ${task.coins}`}</em>
-              </li>
-            ))}
+          <ul className="sh-earn">
+            {tasks.map(task => {
+              const done = shop.earned[task.id] === day
+              return (
+                <li key={task.id} data-needs={task.id} className={done ? 'done' : undefined}>
+                  <b>{task.name}</b>
+                  <span>{task.what}</span>
+                  <em>{done ? 'Done today' : `+ ${task.coins}`}</em>
+                </li>
+              )
+            })}
           </ul>
         </section>
       </main>

@@ -20,7 +20,7 @@ export interface Model {
 export const cellKey = (x: number, y: number) => `${x},${y}`
 
 type Rows = readonly string[]
-type Paint = string | ((x: number, y: number, t: number) => string)
+type Paint = string | ((x: number, y: number, t: number, on: boolean) => string)
 type Dot = (x: number, y: number, colour: string, alpha?: number, z?: number, eye?: boolean) => void
 interface Brush {
   t: number
@@ -30,14 +30,18 @@ interface Brush {
   w: number
   h: number
   rows: Rows
+  /** The avatar's switch: see `on` in Art. */
+  on: boolean
   dot: Dot
   body(each: (x: number, y: number, ch: string) => void): void
   shift(y: number): number
 }
 interface Art {
-  rows: Rows | ((t: number) => Rows)
+  rows: Rows | ((on: boolean) => Rows)
   /** Every set of rows `rows` can return, when it is a function. */
   frames?: readonly Rows[]
+  /** For an avatar with a switch (Blindfold's band is up, Static is glitching): whether it is on at time t when nobody says. */
+  on?(t: number): boolean
   pal: Record<string, Paint>
   /** The colour of a closed eye. Without it, the body's. */
   lid?: string
@@ -45,7 +49,7 @@ interface Art {
   /** Rows the body is lifted by at time t. */
   bob?(t: number): number
   /** Cells row y slides sideways at time t. */
-  shift?(y: number, t: number): number
+  shift?(y: number, t: number, on: boolean): number
   under?(brush: Brush): void
   over?(brush: Brush): void
 }
@@ -122,14 +126,15 @@ const ART: Record<string, Art> = {
   },
   static: {
     lid: '#15131f',
+    on: glitching,
     rows: ['..#......#..', '...#....#...', '############', '#ssssssssss#', '#ssessssess#', '#ssessssess#', '#ssssssssss#', '#sssmmmmsss#', '############', '.##......##.'],
     pal: {
       '#': '#e9e7f2', e: '#3df2ff', m: '#3df2ff',
-      s: (x, y, t) => (glitching(t) ? (rnd(x, y, Math.floor(t * 24)) > 0.6 ? '#8d8aa0' : '#15131f') : y === 3 + (Math.floor(t * 5) % 5) ? '#2a2740' : '#15131f'),
+      s: (x, y, t, on) => (on ? (rnd(x, y, Math.floor(t * 24)) > 0.6 ? '#8d8aa0' : '#15131f') : y === 3 + (Math.floor(t * 5) % 5) ? '#2a2740' : '#15131f'),
     },
-    shift: (y, t) => (glitching(t) ? Math.round((rnd(y, Math.floor(t * 14)) - 0.5) * 4) : 0),
-    under({ dot, body, shift, ox, oy, t }) {
-      if (!glitching(t)) return
+    shift: (y, t, on) => (on ? Math.round((rnd(y, Math.floor(t * 14)) - 0.5) * 4) : 0),
+    under({ dot, body, shift, ox, oy, on }) {
+      if (!on) return
       body((x, y) => {
         dot(ox + x + shift(y) - 2, oy + y, '#ff2bd6', 0.75, -4)
         dot(ox + x + shift(y) + 2, oy + y, '#3df2ff', 0.75, -6)
@@ -139,10 +144,11 @@ const ART: Record<string, Art> = {
   blindfold: {
     blink: false,
     frames: [SHUT, OPEN],
-    rows: t => (unveiled(t) ? OPEN : SHUT),
+    on: unveiled,
+    rows: on => (on ? OPEN : SHUT),
     pal: { w: '#f3f3f8', k: '#0d0d14', s: '#f0d6c2', d: '#191b3d', b: (x, _y, t) => (rnd(x, Math.floor(t * 10)) > 0.5 ? '#edfeff' : '#7ff3f8') },
-    over({ dot, ox, oy, t }) {
-      if (unveiled(t)) {
+    over({ dot, ox, oy, t, on }) {
+      if (on) {
         const spread = (t * 1.2) % 1
         // the ring comes forward off the face as it spreads
         for (let k = 0; k < 10; k++) {
@@ -207,12 +213,15 @@ export const framesOf = (id: string) => {
 /** Each avatar runs a little out of step with the next, so a row of them does not move as one. */
 export const lagOf = (id: string) => Math.max(0, AVATARS.findIndex(avatar => avatar.id === id)) * 0.7
 
-/** One frame of an avatar at `time` seconds: its body cells, and the loose balls its effect floats around it. */
-export function build(id: string, time: number, accent: string): Model {
-  const art = artOf(id), t = time + lagOf(id)
-  const rows = typeof art.rows === 'function' ? art.rows(t) : art.rows, w = rows[0].length, h = rows.length
+/**
+ * One frame of an avatar at `time` seconds: its body cells, and the loose balls its effect floats around it.
+ * `lit` sets the switch of an avatar that has one (see `on` in Art). Left out, its own clock decides.
+ */
+export function build(id: string, time: number, accent: string, lit?: boolean): Model {
+  const art = artOf(id), t = time + lagOf(id), on = lit ?? art.on?.(t) ?? false
+  const rows = typeof art.rows === 'function' ? art.rows(on) : art.rows, w = rows[0].length, h = rows.length
   const ox = (SIZE - w) >> 1, oy = SIZE - 2 - h + (art.bob ? art.bob(t) : Math.round(Math.sin(t * 2.2) * 0.6))
-  const shift = (y: number) => (art.shift ? art.shift(y, t) : 0)
+  const shift = (y: number) => (art.shift ? art.shift(y, t, on) : 0)
   const cells = new Map<string, Block>(), loose: Block[] = []
   const dot: Dot = (x, y, colour, alpha = 1, z, eye = false) => {
     const paint = colour === ACCENT ? accent : colour
@@ -222,12 +231,12 @@ export function build(id: string, time: number, accent: string): Model {
     if (alpha === 1 || !cells.has(key)) cells.set(key, cell)
   }
   const body: Brush['body'] = each => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') each(x, y, ch) }))
-  const brush: Brush = { t, ox, oy, w, h, rows, dot, body, shift }
+  const brush: Brush = { t, ox, oy, w, h, rows, on, dot, body, shift }
   const blink = art.blink !== false && t % 3.4 > 3.25
   art.under?.(brush)
   body((x, y, ch) => {
     const paint = ch === 'e' && blink ? (art.lid ?? art.pal['#']) : art.pal[ch]
-    dot(ox + x + shift(y), oy + y, typeof paint === 'function' ? paint(x, y, t) : paint, 1, undefined, ch === 'e')
+    dot(ox + x + shift(y), oy + y, typeof paint === 'function' ? paint(x, y, t, on) : paint, 1, undefined, ch === 'e')
   })
   art.over?.(brush)
   return { cells, loose, w }

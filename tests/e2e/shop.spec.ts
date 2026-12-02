@@ -10,27 +10,27 @@ const withShop = (page: Page, shop: Record<string, unknown>) =>
   page.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value) }, [SHOP_KEY, JSON.stringify(shop)] as const)
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), SHOP_KEY)
 
-test('the shop opens with the starter avatar worn, real glass on both cases and no errors', async ({ page }) => {
+test('the shop opens with the starter avatar worn, both 3D scenes running and no errors', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/shop')
   await expect(page.getByRole('heading', { level: 1, name: 'Shop' })).toBeVisible()
   await expect(page.locator('.sh-wallet output')).toHaveText(String(START_COINS))
-  await expect(page.locator('.sh-mine b')).toHaveText('Byte')
+  await expect(page.locator('.sh-worn h2')).toHaveText('Byte')
   await expect(page.getByRole('button', { name: 'Wearing Byte' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.sh-case.lit')).toHaveCount(2)
+  await expect(page.locator('.sh-figure.live, .sh-machine.live')).toHaveCount(2)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   expect(errors).toEqual([])
 })
 
-test('an avatar can be bought through the glass and is then worn; one that costs too much cannot', async ({ page }) => {
+test('an avatar can be bought and is then worn; one that costs too much cannot', async ({ page }) => {
   await page.goto('/shop')
   await expect(page.getByRole('button', { name: 'Buy Prism for 8 coins' })).toBeDisabled()
   await page.getByRole('button', { name: 'Buy Matcha for 3 coins' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Matcha is with you now.' })).toBeVisible() // first: the note only stays a few seconds
   await expect(page.locator('.sh-wallet output')).toHaveText(String(START_COINS - 3))
-  await expect(page.locator('.sh-mine b')).toHaveText('Matcha')
+  await expect(page.locator('.sh-worn h2')).toHaveText('Matcha')
   await page.getByRole('button', { name: 'Wear Byte' }).click()
-  await expect(page.locator('.sh-mine b')).toHaveText('Byte')
+  await expect(page.locator('.sh-worn h2')).toHaveText('Byte')
   expect(await saved(page)).toMatchObject({ coins: START_COINS - 3, avatars: ['byte', 'matcha'], avatar: 'byte', visited: true })
 })
 
@@ -100,15 +100,51 @@ test('opening the music badge pays too', async ({ page }) => {
   await expect(page.getByRole('link', { name: `Shop, ${START_COINS + 3} coins` })).toBeVisible()
 })
 
-test('after a visit to the shop, the worn avatar waits in the corner of the home page and leads back', async ({ page }) => {
-  await withShop(page, { avatars: ['byte', 'ember'], avatar: 'ember', visited: true })
+const EMBER = { avatars: ['byte', 'ember'], avatar: 'ember', visited: true }
+const palOf = (page: Page) => page.getByRole('button', { name: 'Ember, your avatar. Press to make it bounce' })
+const moving = (pal: ReturnType<typeof palOf>) => pal.evaluate(el => el.getAnimations().length > 0)
+
+test('after a visit to the shop, the worn avatar waits in the corner of the home page and bounces when pressed', async ({ page }) => {
+  const errors = watchErrors(page)
+  await withShop(page, EMBER)
   await page.goto('/')
-  const pal = page.getByRole('link', { name: 'Ember, your avatar. Open the shop' })
+  const pal = palOf(page)
   await expect(pal).toBeVisible()
   // it is really drawn: the canvas has been sized and painted
   await expect.poll(() => pal.locator('canvas').evaluate((c: HTMLCanvasElement) => c.width > 40 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true)
+  expect(await moving(pal)).toBe(false)
   await pal.click()
-  await page.waitForURL(url => url.pathname === '/shop')
+  expect(await moving(pal)).toBe(true)
+  expect(new URL(page.url()).pathname).toBe('/') // the bar's link is the way to the shop now
+  expect(errors).toEqual([])
+})
+
+test('the avatar says its own line once the reader settles on a stop, and hops when the stop pays', async ({ page }) => {
+  await withShop(page, EMBER)
+  await page.goto('/')
+  await stageReady(page)
+  const says = page.locator('.sh-say')
+  await expect(says).not.toHaveClass(/\bon\b/)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('ares', 0.5)))
+  await expect(says).toHaveText('A fire drill? I am the fire.') // Ember's own line for Ares, not the one every avatar has
+  await expect(says).toHaveClass(/\bon\b/)
+  // the stop's step caption sits just above the avatar: the bubble goes over it, not on it
+  expect(await page.evaluate(() => {
+    const bubble = document.querySelector('.sh-say')!.getBoundingClientRect(), caption = document.querySelector('#ares .steps')!.getBoundingClientRect()
+    return bubble.bottom <= caption.top || bubble.left >= caption.right
+  })).toBe(true)
+  await page.waitForTimeout((DWELL + 1) * 1000)
+  await page.evaluate(() => scrollTo(0, window.__sch!.stopY('ares', 1)))
+  await expect(page.locator('.sh-gain')).toHaveText('+2')
+  await expect.poll(() => moving(palOf(page))).toBe(true)
+})
+
+test('opening the music badge has the avatar name the song', async ({ page }) => {
+  await withShop(page, EMBER)
+  await page.goto('/')
+  await expect(palOf(page)).toBeVisible()
+  await page.getByRole('button', { name: /Listening to/ }).click()
+  await expect(page.locator('.sh-say')).toHaveText(/^On now: .+, .+\.$/)
 })
 
 test.describe('on a phone', () => {
@@ -124,7 +160,7 @@ test.describe('on a phone', () => {
       expect(box.x + box.width).toBeLessThanOrEqual(390 - 12) // with some of the page's margin left beside it
     }
     await shop.click()
-    await expect(page.locator('.sh-case.lit')).toHaveCount(2)
+    await expect(page.locator('.sh-figure.live, .sh-machine.live')).toHaveCount(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   })
 })
@@ -135,10 +171,20 @@ test.describe('with reduced motion', () => {
   test('the shop still works, and the avatars are drawn standing still', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/shop')
-    const canvas = page.locator('.sh-mine canvas').first()
+    const canvas = page.locator('.sh-avatars canvas').first()
     await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width > 100 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(v => v > 0))).toBe(true)
     await page.getByRole('button', { name: /Turn the crank/ }).click()
     await expect(page.locator('.sh-card:not(.rest)')).toBeVisible()
     expect(errors).toEqual([])
+  })
+
+  test('pressing the avatar still answers, by dimming for a moment and not by moving', async ({ page }) => {
+    await withShop(page, EMBER)
+    await page.goto('/')
+    const pal = palOf(page)
+    await pal.click()
+    const played = await pal.evaluate(el => el.getAnimations().flatMap(animation => (animation.effect as KeyframeEffect).getKeyframes().flatMap(frame => Object.keys(frame))))
+    expect(played).toContain('opacity')
+    expect(played).not.toContain('translate')
   })
 })

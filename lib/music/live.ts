@@ -24,6 +24,9 @@ async function poll() {
   listeners.forEach(update => update())
 }
 
+/** The newest listening a poll has brought, or null before the first one. For code that is not a component. */
+export const polled = () => latest
+
 /** The listening to show and the time to count "ago" from, starting from what the server rendered. */
 export function useListening(initial: Listening) {
   const [, rerender] = useState(0)
