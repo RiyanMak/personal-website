@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop glass preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  /* The site's own tokens (app/schematic.css): one dark world, no light theme.
+     Layout, top to bottom, over a few soft lights:
+       Avatars:   [ case: worn ][ case: the nine, 3 by 3 ]     both cases have real depth and tilt
+       Machine:   [ 3D machine + crank ][ what it dropped / unlocks ]
+       Shelf:     eight capsules on a glass ledge
+       Earning:   a row of pills
+     Narrow: one column, and the nine keep their 3 by 3. */
+  :root {
+    color-scheme: dark;
+    --bg: #180534; --deep: #2c0a5e; --accent: #a24dff;
+    --line: #eceae2; --dim: #a8a69c; --faint: #4a4943; --ink: #0c0c0a;
+    --soft: color-mix(in srgb, var(--line) 78%, transparent);
+    --sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --frost: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 42%, rgba(255, 255, 255, 0.09));
+    --blur: blur(26px) saturate(140%);
+    --edge: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 18px 34px -22px rgba(0, 0, 0, 0.65);
+  }
+  :root[data-accent="red"] { --accent: #ff2440; --deep: #5e0612; --bg: #38040b; }
+  :root[data-accent="blue"] { --accent: #2e9bff; --deep: #06205c; --bg: #041337; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  h1, h2, h3, p { margin: 0; }
+  [hidden] { display: none !important; }
+  .label { font: 600 12px/1.2 var(--sans); font-stretch: 112%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); font-style: normal; }
+  .label small { margin-left: 8px; font: inherit; color: var(--soft); letter-spacing: 0.04em; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 72px; }
+
+  /* ── the preview's own controls ── */
+  .lab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--faint); font-size: 13px; color: var(--dim); }
+  .lab .grow { flex: 1; }
+  .lab button.text { padding: 4px 12px; border: 1px solid var(--faint); border-radius: 999px; background: none; color: var(--line); }
+  .lab button.text:hover { border-color: var(--dim); }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button { width: 20px; height: 20px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--c); }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--line); }
+
+  /* ── the shop ── */
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-top: 36px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 700; font-stretch: 118%; text-transform: uppercase; line-height: 1; }
+  .lede { margin-top: 10px; max-width: 52ch; color: var(--dim); }
+  .purse { display: flex; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .purse i { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
+  .shop { position: relative; isolation: isolate; margin-top: 40px; }
+  .shop > h2 { font-size: clamp(24px, 3.2vw, 32px); font-weight: 700; font-stretch: 118%; text-transform: uppercase; line-height: 1; }
+  .shop > h2 small { margin-left: 8px; font-size: 0.5em; font-weight: 600; color: var(--dim); letter-spacing: 0.04em; }
+  .shop > h2 + p { margin-top: 8px; color: var(--dim); }
+
+  /* a few soft lights down the page, so the frost has something to show */
+  .light { position: absolute; inset: 0 -8px; z-index: -1; pointer-events: none; }
+  .light i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--deep)) 52%, color-mix(in srgb, var(--deep) 60%, var(--bg)) 82%, var(--bg)); }
+  .light i:nth-child(1) { left: 0; top: 3%; width: 34%; opacity: 0.5; }
+  .light i:nth-child(2) { right: 4%; top: 18%; width: 34%; opacity: 0.5; }
+  .light i:nth-child(3) { left: 8%; top: 50%; width: 40%; opacity: 0.5; }
+  .light i:nth-child(4) { right: 0; top: 72%; width: 34%; opacity: 0.4; }
+
+  /* every button is the same pill. The one that is "on" takes the page colour */
+  .pill { flex: none; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, 0.34); border-radius: 999px; background: rgba(255, 255, 255, 0.06); font-size: 14px; white-space: nowrap; }
+  .pill:hover:not(:disabled) { border-color: var(--line); }
+  .pill:disabled { color: var(--dim); border-color: rgba(255, 255, 255, 0.16); }
+  .pill.on, .pill.main:not(:disabled) { border-color: var(--accent); background: var(--accent); color: var(--ink); font-weight: 600; }
+
+  /* ── the display cases: real depth. A rounded wall cannot be folded from flat planes, so a case's glass is a stack of
+     identical layers from its back (--at: 0) to its front (--at: 1), feathered so they blend into one thick wall; only
+     the front layer is crisp. The back of the case is the frosted pane, the avatars stand halfway in, and the labels
+     sit on the front. The whole case tilts (main.ts). ── */
+  .wardrobe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); align-items: start; margin: 14px -20px 0; }
+  .stand { perspective: 1300px; --depth: 84px; --thick: 16px; --round: 22px; min-width: 0; padding: calc(var(--depth) * 0.4); }
+  .case { position: relative; transform-style: preserve-3d; transform: rotateX(4deg) rotateY(-9deg); border-radius: var(--round); box-shadow: 0 44px 60px -34px rgba(0, 0, 0, 0.75); }
+  .avatars, .bay, .cell { transform-style: preserve-3d; }
+  .pane { position: absolute; inset: 0; border-radius: var(--round); background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+  /* a layer's outer wall is a pair of shadows, one each side of its edge, --thick wide in all */
+  .ring { --glass: rgba(255, 255, 255, 0.05); --feather: 5px; --half: calc(var(--thick) / 2); position: absolute; inset: calc(var(--half) * -1); pointer-events: none; border-radius: calc(var(--round) + var(--half)); box-shadow: 0 0 var(--feather) var(--half) var(--glass), inset 0 0 var(--feather) var(--half) var(--glass); transform: translateZ(calc(var(--depth) * var(--at))); }
+  .ring.front { --glass: rgba(255, 255, 255, 0.2); --feather: 0px; background: linear-gradient(112deg, transparent 22%, rgba(255, 255, 255, 0.09) 30%, transparent 38%, transparent 58%, rgba(255, 255, 255, 0.05) 62%, transparent 68%); }
+  /* the panes between the bays of the grid: two upright and two level bars in each layer, masked so the crossings are not doubled */
+  .avatars ~ .ring::before { --stops: #0000 calc(33.333% - var(--half) - var(--feather)), #000 calc(33.333% - var(--half)), #000 calc(33.333% + var(--half)), #0000 calc(33.333% + var(--half) + var(--feather)), #0000 calc(66.667% - var(--half) - var(--feather)), #000 calc(66.667% - var(--half)), #000 calc(66.667% + var(--half)), #0000 calc(66.667% + var(--half) + var(--feather)); content: ""; position: absolute; inset: calc(var(--half) - 2px); background: var(--glass); -webkit-mask: linear-gradient(90deg, var(--stops)), linear-gradient(var(--stops)); mask: linear-gradient(90deg, var(--stops)), linear-gradient(var(--stops)); }
+  .bay { position: relative; display: flex; flex-direction: column; min-width: 0; padding: calc(var(--thick) / 2 + 6px); }
+  .cell { position: relative; cursor: pointer; }
+  .cell canvas { display: block; width: 66%; margin: 0 auto; aspect-ratio: 1; transform: translateZ(calc(var(--depth) / 2)); }
+  /* a round glass coaster lying flat under the avatar, halfway back */
+  .puck { position: absolute; left: 50%; top: 88%; width: calc(var(--depth) * 0.86); aspect-ratio: 1; border-radius: 50%; pointer-events: none; background: radial-gradient(rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.1) 70%); transform: translate(-50%, -50%) translateZ(calc(var(--depth) / 2)) rotateX(90deg); }
+  .bay.on { background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 72%); }
+  .bay.on .puck { background: radial-gradient(color-mix(in srgb, var(--accent) 85%, transparent), color-mix(in srgb, var(--accent) 22%, transparent) 70%); }
+  .tag { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 2px 8px 10px; transform: translateZ(calc(var(--depth) + 1px)); }
+  .mine .cell { cursor: default; }
+  .mine .cell canvas { width: 88%; }
+  .mine b { font-size: 26px; font-stretch: 112%; line-height: 1; text-transform: uppercase; }
+  .mine span { color: var(--soft); font-size: 14px; }
+  .avatars { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; } /* equal rows, so the panes sit at exact thirds */
+  .avatars b { font-size: 16px; }
+  .avatars span { flex: 1; color: var(--soft); font-size: 13px; line-height: 1.35; }
+  .avatars button { align-self: flex-start; margin-top: 4px; }
+
+  /* ── under the cases: frosted tiles ── */
+  .tile { min-width: 0; padding: 20px; border-radius: 22px; background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--edge); }
+  .floor { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-top: 28px; }
+  .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  /* the machine */
+  .machine { display: flex; flex-direction: column; align-items: center; }
+  .machine h2 { align-self: flex-start; }
+  .machine canvas { display: block; width: 100%; height: 400px; }
+  .machine .pill { margin-top: 12px; }
+  #short { margin-top: 10px; font-size: 13px; color: var(--dim); }
+
+  /* what it dropped: a card that swings round into place */
+  .drop { flex: 1; display: grid; perspective: 900px; }
+  .drop:empty::before { content: 'Each turn costs 2 coins. Most capsules hold one of my picks. About one in six holds an unlock or an avatar, and the fifth turn in a row without one always does.'; align-self: center; padding: 20px; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: var(--dim); font-size: 15px; text-wrap: pretty; }
+  .card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 22px; background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--edge); transform-origin: 50% 50%; animation: land 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  .card header { display: flex; align-items: center; justify-content: space-between; font: 600 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  .card header i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); font-style: normal; font-size: 14px; color: var(--line); }
+  .card h3 { font-size: 24px; font-weight: 700; font-stretch: 112%; line-height: 1.15; }
+  .card p { color: var(--soft); font-size: 15px; }
+  .card footer { margin-top: auto; font-size: 14px; color: var(--dim); }
+  .card.rare { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 40px -8px var(--accent); }
+  .card.rare header, .card.rare footer { color: var(--accent); }
+  .card.rare header i { background: var(--accent); color: var(--ink); }
+  @keyframes land { from { opacity: 0; transform: rotateY(-70deg) translateX(-30px) scale(0.94); } }
+
+  /* unlocks */
+  .unlocks ul { display: grid; gap: 14px; margin-top: 14px; }
+  .unlocks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+  .unlocks b { font-size: 16px; font-weight: 700; }
+  .unlocks span { grid-column: 1; font-size: 14px; line-height: 1.4; color: var(--soft); text-wrap: pretty; }
+  .unlocks button { grid-column: 2; grid-row: 1 / span 2; }
+
+  /* the shelf: capsules standing on a ledge of glass. Each slot carries its own piece of the ledge, and they join */
+  .shelf, .earn { margin-top: 14px; }
+  .shelf ul { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: 18px; }
+  .shelf li { display: grid; justify-items: center; align-content: start; text-align: center; }
+  .cap { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, 0.28); font: 600 16px/1 var(--sans); font-style: normal; color: var(--dim); }
+  .shelf li::after { content: ''; grid-row: 2; justify-self: stretch; height: 9px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1)); box-shadow: 0 10px 14px -6px rgba(0, 0, 0, 0.55); }
+  .shelf li:first-child::after { border-radius: 5px 0 0 5px; }
+  .shelf li:last-child::after { border-radius: 0 5px 5px 0; }
+  .shelf span { grid-row: 3; margin-top: 12px; font: 600 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  .shelf b { grid-row: 4; margin-top: 4px; padding: 0 6px; font-size: 13px; font-weight: 400; line-height: 1.3; color: var(--dim); text-wrap: balance; }
+  /* a capsule that has been pulled: pale lid, base in the page colour, a glint */
+  .found .cap { border: 0; color: var(--ink); background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9) 0 7%, transparent 9%), linear-gradient(var(--line) 0 50%, var(--accent) 50%); box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.22), 0 6px 14px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .found b { color: var(--line); font-weight: 600; }
+  .shelf .new .cap { animation: drop 0.6s cubic-bezier(0.3, 0, 0.4, 1); }
+  @keyframes drop { 0% { transform: translateY(-46px); opacity: 0; } 55% { transform: translateY(0); opacity: 1; } 72% { transform: translateY(-9px); } 100% { transform: none; } }
+
+  /* earning coins */
+  .earn .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+  .earn .head p { font-size: 14px; color: var(--dim); }
+  .earn ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .earn li { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); font-size: 14px; }
+  .earn b { font-weight: 600; }
+  .earn span { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .earn .done { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .earn .done b, .earn .done span { color: var(--dim); font-weight: 400; }
+
+  @media (max-width: 820px) {
+    .wardrobe { grid-template-columns: minmax(0, 1fr); margin: 4px -8px 0; }
+    .stand { --depth: 44px; --thick: 10px; --round: 14px; }
+    .stand.mine { width: min(100%, 300px); margin: 0 auto; }
+    .tag { padding: 0 3px 6px; }
+    .avatars span { display: none; }
+    .avatars b { font-size: 14px; }
+    .avatars button { padding: 6px 10px; font-size: 12px; }
+    .floor { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .machine canvas { height: 340px; }
+    .tile { padding: 16px; }
+    .shelf ul { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
+    .shelf li:nth-child(4)::after { border-radius: 0 5px 5px 0; }
+    .shelf li:nth-child(5)::after { border-radius: 5px 0 0 5px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="lab">
+    <span class="label">Preview</span>
+    <div class="swatches" id="swatches" role="group" aria-label="Page colour">
+      <button type="button" data-accent="purple" style="--c: #a24dff" aria-pressed="false" aria-label="Purple"></button>
+      <button type="button" data-accent="red" style="--c: #ff2440" aria-pressed="false" aria-label="Red"></button>
+      <button type="button" data-accent="blue" style="--c: #2e9bff" aria-pressed="true" aria-label="Blue"></button>
+    </div>
+    <span class="grow"></span>
+    <button type="button" class="text" id="gift">+5 coins</button>
+    <button type="button" class="text" id="reset">Start over</button>
+  </div>
+
+  <header class="top">
+    <div>
+      <h1>Shop</h1>
+      <p class="lede">Nothing here is for sale. Explore the site to earn coins, then spend them here.</p>
+    </div>
+    <p class="purse"><i></i><output id="coins"></output></p>
+  </header>
+
+  <div class="shop">
+    <div class="light" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <h2 id="t-avatars">Avatars <small id="count"></small></h2>
+    <p>The one you wear follows you around the site. Press one to spin it.</p>
+    <div class="wardrobe">
+      <div class="stand mine"><div class="case">
+        <i class="pane"></i>
+        <div class="bay">
+          <div class="cell"><canvas id="mine" aria-hidden="true"></canvas><i class="puck"></i></div>
+          <div class="tag"><em class="label">Wearing now</em><b id="mine-name"></b><span id="mine-what"></span></div>
+        </div>
+      </div></div>
+      <div class="stand"><div class="case">
+        <i class="pane"></i>
+        <ul class="avatars" id="avatars" aria-labelledby="t-avatars"></ul>
+      </div></div>
+    </div>
+
+    <div class="floor">
+      <section class="tile machine" aria-labelledby="t-machine">
+        <h2 class="label" id="t-machine">The machine</h2>
+        <canvas id="machine" aria-hidden="true"></canvas>
+        <button type="button" class="pill main" id="crank">Turn the crank · 2 coins</button>
+        <p id="short" hidden>Out of coins. Explore the home page to earn more.</p>
+      </section>
+      <div class="side">
+        <div class="drop" id="drop" role="status"></div>
+        <section class="tile unlocks" aria-labelledby="t-unlocks">
+          <h2 class="label" id="t-unlocks">Unlocks</h2>
+          <ul id="unlocks"></ul>
+        </section>
+      </div>
+    </div>
+
+    <section class="tile shelf" aria-labelledby="t-shelf">
+      <h2 class="label" id="t-shelf">The shelf <small id="shelf-count"></small></h2>
+      <ul id="shelf"></ul>
+    </section>
+
+    <section class="tile earn" aria-labelledby="t-earn">
+      <div class="head">
+        <h2 class="label" id="t-earn">Earning coins <small id="earned"></small></h2>
+        <p>Scroll a project to its end on the home page, or do one of the extras. Each pays once a day.</p>
+      </div>
+      <ul id="tasks"></ul>
+    </section>
+  </div>
+</main>
+<script type="module" src="design/prototypes/shop-glass/main.js"></script>
+</body>
+</html>

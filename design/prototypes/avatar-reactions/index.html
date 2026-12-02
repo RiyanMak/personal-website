@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="purple">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar reactions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  /* The site's own tokens (app/schematic.css). One dark world, as the site is; no light theme.
+     Layout: a sticky bar with the preview controls, one tall section per stop, and the avatar fixed in the corner. */
+  :root {
+    color-scheme: dark;
+    --bg: #180534; --deep: #2c0a5e; --accent: #a24dff;
+    --line: #eceae2; --dim: #a8a69c; --faint: #4a4943;
+    --paper: #f2efe6; --ink: #0c0c0a;
+    --sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  :root[data-accent="red"] { --accent: #ff2440; --deep: #5e0612; --bg: #38040b; }
+  :root[data-accent="blue"] { --accent: #2e9bff; --deep: #06205c; --bg: #041337; }
+
+  * { box-sizing: border-box; }
+  html { scrollbar-color: #3a3934 var(--bg); scrollbar-width: thin; }
+  body { margin: 0; background: var(--bg); color: var(--line); font: 400 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .label { font: 600 12px/1.2 var(--sans); font-stretch: 112%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+
+  /* ── the bar ── */
+  .bar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--faint); }
+  .bar > * { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  .site { display: flex; align-items: center; gap: 16px; height: 46px; }
+  .site .grow { flex: 1; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--faint); border-radius: 999px; background: none; font-size: 13px; }
+  .badge[aria-expanded="true"] { border-color: var(--accent); }
+  .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .eq i { width: 3px; height: 100%; background: var(--accent); transform-origin: bottom; animation: eq 0.9s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay: -0.3s; }
+  .eq i:nth-child(3) { animation-delay: -0.6s; }
+  .badge.quiet .eq i { animation: none; transform: scaleY(0.25); }
+  @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+  .coins { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .coins b { color: var(--accent); font-weight: 700; }
+  .lab { display: flex; align-items: center; gap: 16px; padding-bottom: 8px; }
+  .chips { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; padding: 3px; scrollbar-width: none; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 3px 12px 3px 4px; border: 1px solid var(--faint); border-radius: 999px; background: none; color: var(--dim); font-size: 13px; }
+  .chip canvas { width: 30px; height: 30px; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--line); }
+  .swatches { display: flex; gap: 8px; flex: none; }
+  .swatches button { width: 20px; height: 20px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; background: var(--c); }
+  .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--line); }
+  .trait { margin: 0 auto; padding-bottom: 10px; font-size: 14px; color: var(--line); }
+  .music { padding-bottom: 12px; font-size: 14px; color: var(--dim); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+  .music[hidden] { display: none; }
+  .music strong { color: var(--line); font-weight: 600; }
+  .music label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .music input { accent-color: var(--accent); }
+
+  /* ── the stand-in page ── */
+  main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  h1, h2 { margin: 0; font-weight: 700; font-stretch: 118%; text-transform: uppercase; line-height: 1; text-wrap: balance; }
+  h1 { font-size: clamp(32px, 6vw, 60px); }
+  h2 { font-size: clamp(28px, 4.6vw, 48px); }
+  #top { padding: 56px 0 80px; max-width: 62ch; }
+  #top p { color: var(--dim); }
+  #top ol { margin: 20px 0 0; padding-left: 1.3em; display: grid; gap: 8px; }
+  #top li::marker { color: var(--accent); font-weight: 700; }
+  .stop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; min-height: 130vh; padding: 56px 0; border-top: 1px solid var(--faint); }
+  .copy, .scene { position: sticky; top: 190px; }
+  .lede { margin: 14px 0 0; max-width: 40ch; font-size: 18px; }
+  .award { margin: 10px 0 0; color: var(--accent); }
+  .steps { margin: 20px 0 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 46ch; font-size: 14px; color: var(--dim); }
+  .scene { margin: 0; display: grid; place-items: center; align-content: center; gap: 24px; min-height: 46vh; padding: 24px; border: 1px dashed var(--faint); border-radius: 14px; background: color-mix(in srgb, var(--deep) 40%, transparent); color: var(--dim); font-size: 14px; text-align: center; text-wrap: balance; }
+  .pair { display: flex; gap: 28px; }
+  .eye { width: 104px; height: 52px; border: 1.5px solid var(--accent); border-radius: 50%; overflow: hidden; display: grid; place-items: center; transform: scaleY(0.05); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .eye.open { transform: none; }
+  .eye::after { content: ""; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, var(--ink) 0 26%, var(--accent) 28% 100%); }
+  #contact { min-height: 90vh; }
+
+  /* ── the avatar, where the site puts it (.sh-pal) ── */
+  .pal { position: fixed; right: 16px; bottom: 16px; z-index: 12; width: 78px; pointer-events: none; }
+  .pal canvas { display: block; width: 100%; aspect-ratio: 1; }
+  .say { position: absolute; right: 8px; bottom: calc(100% + 8px); width: max-content; max-width: min(232px, calc(100vw - 48px)); margin: 0; padding: 8px 12px; border-radius: 12px 12px 3px 12px; background: var(--paper); color: var(--ink); font: 500 13px/1.35 var(--sans); opacity: 0; translate: 0 6px; transition: opacity 0.2s, translate 0.2s; }
+  .say.on { opacity: 1; translate: none; }
+  .gain { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; color: var(--accent); font-weight: 800; font-size: 15px; opacity: 0; text-shadow: 0 0 6px var(--bg); }
+  .gain.rise { animation: rise 1.1s ease-out; }
+  .hop { animation: hop 0.55s ease-out; }
+  .flinch { animation: flinch 0.75s ease-out; }
+  @keyframes rise { from { opacity: 1; translate: -50% 0; } to { opacity: 0; translate: -50% -36px; } }
+  @keyframes hop { 35% { translate: 0 -22px; } 70% { translate: 0 0; } 85% { translate: 0 -6px; } }
+  @keyframes flinch { 12% { transform: translate(12px, -16px) rotate(9deg); } 26% { transform: translate(8px, 0) rotate(-5deg); } 40% { transform: translate(11px, 0) rotate(5deg); } 54% { transform: translate(8px, 0) rotate(-3deg); } }
+
+  @media (max-width: 720px) {
+    .stop { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 150vh; }
+    .copy, .scene { position: static; }
+    .scene { min-height: 28vh; }
+    .pal { width: 52px; }
+    .who { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="site">
+    <span class="label who">Home page stand-in</span>
+    <span class="grow"></span>
+    <button type="button" class="badge" id="badge" aria-expanded="false" aria-controls="music"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>On repeat</button>
+    <span class="coins"><b id="coins">6</b> coins</span>
+  </div>
+  <div class="music" id="music" hidden>
+    <span><span id="song-state">On now</span>: <strong>Nights</strong>, Frank Ocean (a sample song)</span>
+    <label for="playing"><input type="checkbox" id="playing" checked> A song is playing</label>
+  </div>
+  <div class="lab">
+    <div class="chips" id="chips" role="group" aria-label="Avatar to wear"></div>
+    <div class="swatches" id="swatches" role="group" aria-label="Page colour">
+      <button type="button" data-accent="purple" style="--c: #a24dff" aria-pressed="true" aria-label="Purple"></button>
+      <button type="button" data-accent="red" style="--c: #ff2440" aria-pressed="false" aria-label="Red"></button>
+      <button type="button" data-accent="blue" style="--c: #2e9bff" aria-pressed="false" aria-label="Blue"></button>
+    </div>
+  </div>
+  <p class="trait" id="trait"></p>
+</header>
+
+<main>
+  <section id="top">
+    <h1>An avatar that notices the page</h1>
+    <p>This is a stand-in for the home page with the 3D left out, so the avatar in the corner is the thing to watch. The site's own code draws it, at the size it has on the site. Its lines are placeholders for you to rewrite.</p>
+    <p class="label">Things to try</p>
+    <ol>
+      <li>Scroll to a project and stop. It turns to the scene and says a line.</li>
+      <li>Read a stop to its end. The coins are paid and it hops.</li>
+      <li>Stay on Awards until both eyes open.</li>
+      <li>Open “On repeat” in the bar, then untick the song.</li>
+      <li>Pick another avatar in the row above. The line under the row says what that one cares about.</li>
+    </ol>
+  </section>
+
+  <div id="stops"></div>
+
+  <section class="stop" id="awards">
+    <div class="copy">
+      <h2>Awards</h2>
+      <p class="lede">On the site, two eyes open here if you stay.</p>
+    </div>
+    <div class="scene">
+      <div class="pair" aria-hidden="true"><span class="eye"></span><span class="eye"></span></div>
+      <span>Stand-in eyes. They open after a couple of seconds.</span>
+    </div>
+  </section>
+
+  <section class="stop" id="contact">
+    <div class="copy">
+      <h2>Contact</h2>
+      <p class="lede">The end of the page.</p>
+    </div>
+    <p class="scene">The contact block goes here.</p>
+  </section>
+</main>
+
+<div class="pal" id="pal">
+  <p class="say" id="say" role="status"></p>
+  <span class="gain" id="gain" aria-hidden="true">+2</span>
+  <div id="pal-body"><canvas aria-hidden="true"></canvas></div>
+</div>
+
+<script type="module" src="design/prototypes/avatar-reactions/main.js"></script>
+</body>
+</html>

@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import { SIZE, build, framesOf } from '../../lib/shop/avatars'
 import { AVATARS, DUPE_BACK, PICKS, PITY, PULL_COST, START_COINS, TASKS, UNLOCKS } from '../../lib/shop/catalog'
 import { DWELL, explore } from '../../lib/shop/explore'
+import { STOPS } from '../../lib/schematic/content'
+import { voxels } from '../../lib/shop/figure3d'
+import { PLACES, eyesLine, lineFor, songLine } from '../../lib/shop/lines'
+import { CALM, FAST, SETTLE, act, fading, liftOver, pace, placeAt, settle, type Mood } from '../../lib/shop/mood'
 import { buyAvatar, buyUnlock, earn, fresh, locked, parse, pickAccent, pull, wear } from '../../lib/shop/state'
 
 /** A stand-in for Math.random that hands out these numbers in turn. */
@@ -122,4 +126,101 @@ test('each avatar builds a body in real colours at any moment, the accent includ
       }
     }
   expect([...build('byte', 0, '#123456').cells.values()].some(cell => cell.colour === '#123456')).toBe(true)
+})
+
+test('Blindfold lifts its band and Static glitches when told to, whatever their own clocks say', () => {
+  const eyes = (lit?: boolean, time = 0) => [...build('blindfold', time, '#123456', lit).cells.values()].some(cell => ['#edfeff', '#7ff3f8'].includes(cell.colour))
+  expect(eyes(undefined, 0)).toBe(true) // left alone, its band is up at this moment
+  expect(eyes(false, 0)).toBe(false)
+  expect(eyes(undefined, 1)).toBe(false) // and down at this one
+  expect(eyes(true, 1)).toBe(true)
+  // Static's ghost images are the only loose blocks it has
+  expect(build('static', 0, '#123456').loose).toHaveLength(0)
+  expect(build('static', 0, '#123456', true).loose.length).toBeGreaterThan(0)
+})
+
+test('each avatar answers to its own signal from the page', () => {
+  const at = (id: string, mood: Partial<Mood> = {}) => act(id, { ...CALM, ...mood })
+  expect(at('byte', { unpaid: true }).rate).toBeGreaterThan(at('byte').rate)
+  expect(at('matcha', { stop: 'offduty' }).rate).toBeGreaterThan(at('matcha', { stop: 'ares' }).rate)
+  expect(at('ember', { stop: 'ares' }).rate).toBeGreaterThan(at('ember', { stop: 'offduty' }).rate)
+  expect(at('onigiri', { speed: 1 }).rate).toBeGreaterThan(at('onigiri').rate)
+  expect(at('prism', { paid: true }).rate).toBeGreaterThan(at('prism').rate)
+  expect(at('boombox', { playing: true }).rate).toBe(1)
+  expect(at('boombox', { playing: false }).rate).toBe(0)
+  expect(at('boombox').rate).toBe(1) // a page with no music: it plays on
+  expect(at('cosmo', { speed: 1, dir: 1 }).rate).toBeGreaterThan(1)
+  expect(at('cosmo', { speed: 1, dir: -1 }).rate).toBeLessThan(0) // scrolling up turns its sky back
+  expect(at('static').lit).toBeUndefined() // left to glitch on its own
+  expect(at('static', { speed: 1 }).lit).toBe(true)
+  expect(at('blindfold').lit).toBe(false)
+  expect(at('blindfold', { eyes: true }).lit).toBe(true)
+  expect(at('no-such-avatar')).toEqual({ rate: 1 })
+  const stirred: Mood = { stop: 'offduty', eyes: true, playing: false, speed: 1, dir: -1, unpaid: true, paid: true }
+  for (const { id } of AVATARS) {
+    expect(Number.isFinite(at(id).rate), id).toBe(true)
+    // Ember's stop is Ares; every other signal is already on
+    expect([stirred, { ...stirred, stop: 'ares' }].some(mood => act(id, mood).rate !== at(id).rate || act(id, mood).lit !== at(id).lit), `${id} has a trait`).toBe(true)
+  }
+})
+
+test('scroll speed tops out at 1 and fades once the page stops', () => {
+  expect(pace(0, 16)).toBe(0)
+  expect(pace(-FAST, 1000)).toBe(1)
+  expect(pace(FAST * 9, 1000)).toBe(1)
+  expect(pace(FAST / 2, 1000)).toBeCloseTo(0.5)
+  expect(fading(0.8, 0)).toBe(0.8)
+  expect(fading(0.8, 150)).toBeLessThan(0.8)
+  expect(fading(0.8, 60_000)).toBe(0)
+})
+
+test('the reader is on the place at the middle of the screen, and has settled once they stay', () => {
+  const boxes = [{ id: 'ares', top: -900, bottom: 300 }, { id: 'bsg', top: 300, bottom: 1500 }]
+  expect(placeAt(boxes, 800)).toBe('bsg')
+  expect(placeAt(boxes, 400)).toBe('ares')
+  expect(placeAt(boxes, 4000)).toBe('')
+  let seen = settle({ id: '', secs: 0 }, 'ares', 0.25)
+  expect(seen).toEqual({ id: 'ares', secs: 0 })
+  seen = settle(settle(seen, 'ares', 0.25), 'ares', 0.25)
+  expect(seen.secs).toBeGreaterThanOrEqual(SETTLE)
+  expect(settle(seen, 'bsg', 0.25)).toEqual({ id: 'bsg', secs: 0 }) // moving on starts the count again
+})
+
+test('the speech bubble rises over a caption in the avatar’s corner, and only then', () => {
+  // as measured on the site at 1728 × 936: the avatar, and a stop's step caption just above and left of it
+  const pal = { left: 1634, top: 842, right: 1712, bottom: 920 }
+  const caption = { left: 1289, top: 727, right: 1680, bottom: 841 }
+  expect(liftOver(pal, caption, 936)).toBe(842 - 727)
+  expect(liftOver(pal, null, 936)).toBe(0)
+  expect(liftOver(pal, { ...caption, left: 100, right: 500 }, 936)).toBe(0) // across the screen from it
+  expect(liftOver(pal, { ...caption, top: 300, bottom: 420 }, 936)).toBe(0) // well above it
+  expect(liftOver(pal, { ...caption, top: -2000 }, 936)).toBe(0) // the text version's long list: nothing to rise over
+})
+
+test('the avatar has a line for every place, and an avatar’s own line wins', () => {
+  for (const place of PLACES) expect(lineFor('byte', place), place).toBeTruthy()
+  expect(STOPS.every(stop => PLACES.includes(stop.id))).toBe(true)
+  expect(lineFor('ember', 'ares')).not.toBe(lineFor('byte', 'ares'))
+  expect(lineFor('ember', 'bsg')).toBe(lineFor('byte', 'bsg'))
+  expect(lineFor('byte', '')).toBeUndefined()
+  expect(lineFor('byte', 'music')).toBeUndefined()
+  const song = { name: 'Nights', artist: 'Frank Ocean', playing: true }
+  expect(songLine('byte', song)).toContain('Nights, Frank Ocean')
+  expect(songLine('boombox', song)).not.toBe(songLine('byte', song))
+  expect(songLine('byte', { ...song, playing: false })).not.toContain('Nights')
+  expect(eyesLine('blindfold')).not.toBe(eyesLine('byte'))
+})
+
+test('the 3D figure stands every avatar on the floor, with its eyes as thin blocks in front of its face', () => {
+  for (const { id } of AVATARS) {
+    const model = build(id, 1.2, '#a24dff'), blocks = voxels(model), eyes = [...model.cells.values()].filter(cell => cell.eye).length
+    expect(blocks, id).toHaveLength(model.cells.size + eyes)
+    for (const block of blocks) {
+      expect(block.y, id).toBeGreaterThan(0)
+      expect(Math.abs(block.x), id).toBeLessThan(SIZE / 2)
+    }
+    const front = blocks.filter(block => block.z > 0)
+    expect(front, id).toHaveLength(eyes)
+    for (const eye of front) expect(eye.z - eye.deep / 2, id).toBeCloseTo(2) // it starts where the body, 4 cells deep, ends
+  }
 })

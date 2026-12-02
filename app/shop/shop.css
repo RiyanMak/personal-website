@@ -1,15 +1,24 @@
-/* The shop (/shop). Ported from design/prototypes/capsule-shop-liquid.html, on the home page's colours and type
-   (schematic.css). Its class names start with sh- so they cannot meet the home page's. */
+/* The shop (/shop). Tried first in design/prototypes/shop-glass/, on the home page's colours and type
+   (schematic.css). Its class names start with sh- so they cannot meet the home page's.
+   Top to bottom, over a few soft lights:
+     the avatar being worn, alone: a 3D figure beside its name
+     the nine avatars, a grid of frosted tiles
+     the machine (3D) beside what it dropped and the unlocks
+     the shelf, then earning coins
+   The glass is plain frost: the browser's own blur behind a faint white sheet. */
 
-/* overflow-x: the glass draws its shadow a little outside each case, which on a phone is past the edge of the screen */
-.sh { max-width: 1180px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 88px) var(--gr) 140px var(--gl); overflow-x: clip; --edge: rgba(236, 234, 226, 0.22); }
+.sh { position: relative; isolation: isolate; max-width: 1180px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 88px) var(--gr) 140px var(--gl); overflow-x: clip;
+  --edge: rgba(236, 234, 226, 0.22);
+  --frost: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 42%, rgba(255, 255, 255, 0.09));
+  --blur: blur(26px) saturate(140%);
+  --rim: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 18px 34px -22px rgba(0, 0, 0, 0.65); }
 .sh h1, .sh h2 { margin: 0; font-weight: 500; font-stretch: 118%; letter-spacing: -0.025em; line-height: 0.95; text-transform: uppercase; text-wrap: balance; }
 .sh h1 { font-size: clamp(34px, 7vw, 76px); }
 .sh h2 { margin-top: 64px; font-size: clamp(24px, 3.4vw, 38px); }
 .sh h2 small { font-size: 0.5em; font-weight: 400; letter-spacing: 0; color: var(--dim); font-variant-numeric: tabular-nums; }
 .sh p { margin: 10px 0 0; max-width: 62ch; color: var(--dim); }
 .sh ul { list-style: none; margin: 16px 0 0; padding: 0; }
-.sh button, .sh-play { padding: 9px 14px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--line); font: 500 13px/1 var(--sans); font-variant-numeric: tabular-nums; text-decoration: none; cursor: pointer; }
+.sh button, .sh-play { padding: 9px 14px; border: 1px solid var(--edge); border-radius: 999px; background: rgba(255, 255, 255, 0.05); color: var(--line); font: 500 13px/1 var(--sans); font-variant-numeric: tabular-nums; text-decoration: none; cursor: pointer; }
 .sh button:hover, .sh-play:hover { border-color: var(--line); }
 .sh button:disabled { opacity: 0.4; border-color: var(--edge); cursor: not-allowed; }
 .sh button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--ink); }
@@ -20,80 +29,73 @@
 .sh-purse { display: flex; align-items: center; gap: 8px; color: var(--line); font-weight: 600; font-size: 15px; white-space: nowrap; }
 .sh-coin { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
 
-/* ---------- the glass cases ---------- */
-/* Each .sh-case is a LiquidGlass root. From back to front: the backdrop, the avatar canvases, the sheet of glass with
-   the labels on it, and the glass rods between the bays, all direct children laid over one another in one grid. */
-.sh-wardrobe { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 24px; }
-/* --thick is a rod's width, --round the sheet's corner and --bevel how far in from its rim the glass bends what is behind it */
-.sh-case { --thick: 14px; --round: 26px; --bevel: 22px; --pad: 14px; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; min-width: 0; }
-.sh-mine { grid-template-columns: minmax(0, 1fr); }
-.sh-backdrop, .sh-sheet { grid-column: 1 / -1; grid-row: 1 / span 3; }
-.sh-mine .sh-backdrop, .sh-mine .sh-sheet { grid-row: 1; }
-.sh-mine > canvas { grid-area: 1 / 1; }
-.sh-backdrop { border-radius: var(--round); background: radial-gradient(circle, var(--edge) 1px, transparent 1.6px) 0 0 / 20px 20px, linear-gradient(var(--deep), var(--bg)); }
-.sh-case > canvas { align-self: start; width: calc(100% - 2 * var(--pad)); margin: var(--pad); }
-.sh-glass { position: relative; border-radius: var(--round); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
-.sh-sheet { z-index: 1; }
-.sh-rod { z-index: 2; border-radius: 99px; background: rgba(255, 255, 255, 0.3); }
-.sh-rod.v1, .sh-rod.v2 { grid-row: 1 / span 3; justify-self: end; width: var(--thick); margin: 10px calc(var(--thick) / -2) 10px 0; }
-.sh-rod.h1, .sh-rod.h2 { grid-column: 1 / -1; align-self: end; height: var(--thick); margin: 0 10px calc(var(--thick) / -2); }
-.sh-rod.v1 { grid-column: 1; }
-.sh-rod.v2 { grid-column: 2; }
-.sh-rod.h1 { grid-row: 1; }
-.sh-rod.h2 { grid-row: 2; }
-.sh-case.lit .sh-glass { background: none; box-shadow: none; } /* the real glass has started: the stand-in goes */
-.sh .sh-avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; margin: 0; } /* equal rows, so the rods sit at exact thirds */
-.sh-bay { display: flex; flex-direction: column; min-width: 0; padding: var(--pad); }
-.sh-bay::before { content: ""; flex: none; aspect-ratio: 1; } /* holds the label below the avatar, whose canvas sits behind the glass */
-.sh-bay.on { background: radial-gradient(ellipse 85% 50% at 50% 100%, color-mix(in srgb, var(--accent) 50%, transparent), transparent); } /* rises from the foot of the bay, clear of the avatar */
-.sh-tag { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 0; }
-.sh-tag b { font-size: 16px; }
-.sh-tag span { flex: 1; color: var(--dim); font-size: 13px; line-height: 1.35; }
-.sh-tag button { align-self: flex-start; margin-top: 4px; }
-.sh-mine em { font-style: normal; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-.sh-mine b { font-size: 26px; font-stretch: 112%; line-height: 1; text-transform: uppercase; }
-.sh-mine .sh-tag span { font-size: 14px; }
+/* ---------- soft lights behind everything, so the frost has something to show ---------- */
+.sh-lights { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sh-lights i { position: absolute; aspect-ratio: 1; border-radius: 50%; opacity: 0.34; background: radial-gradient(closest-side, var(--accent), color-mix(in srgb, var(--accent) 62%, var(--deep)) 52%, color-mix(in srgb, var(--deep) 60%, var(--bg)) 82%, var(--bg)); }
+.sh-lights i:nth-child(1) { right: 2%; top: 26%; width: 34%; }
+.sh-lights i:nth-child(2) { left: 0; top: 44%; width: 38%; }
+.sh-lights i:nth-child(3) { right: 6%; top: 62%; width: 34%; opacity: 0.3; }
+.sh-lights i:nth-child(4) { left: 16%; top: 82%; width: 30%; opacity: 0.26; }
 
-/* ---------- the machine and the unlocks ---------- */
-.sh-floor { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 64px; }
-.sh-floor h2 { margin-top: 0; }
-.sh-booth { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.sh-machine { display: block; width: 100%; max-width: 280px; margin: 0 auto; fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-.sh-machine .solid { fill: var(--bg); }
-.sh-machine .hot { stroke: var(--accent); }
-.sh-machine text { fill: var(--dim); stroke: none; font: 500 10px var(--sans); letter-spacing: 0.12em; }
-.sh-machine .ball, .sh-machine .crank, .sh-machine .prize { transform-box: fill-box; transform-origin: center; }
-.sh-machine .prize { opacity: 0; }
-.sh-machine .prize.rare circle { fill: var(--accent); stroke: var(--accent); }
-.sh-machine .prize.rare path { stroke: var(--ink); }
-.sh-machine.turning .crank { animation: sh-turn 0.75s cubic-bezier(0.3, 0, 0.2, 1); }
-.sh-machine.turning .ball { animation: sh-jiggle 0.25s ease-in-out 3 alternate; }
-.sh-machine.turning .ball:nth-child(even) { --jx: -4px; animation-delay: 0.06s; }
-.sh-machine.drop .prize { animation: sh-drop 0.5s cubic-bezier(0.5, 0, 0.8, 0.5) forwards; }
-@keyframes sh-turn { to { transform: rotate(360deg); } }
-@keyframes sh-jiggle { to { transform: translate(var(--jx, 4px), -7px) rotate(10deg); } }
-@keyframes sh-drop { from { transform: translateY(-44px); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes sh-rise { from { transform: translateY(10px); opacity: 0; } }
-.sh button.sh-go { align-self: center; padding: 13px 22px; border-color: var(--accent); background: var(--accent); color: var(--ink); font-size: 15px; font-weight: 700; }
+/* a frosted tile: every box in the shop is one */
+.sh-tile { min-width: 0; padding: 20px; border-radius: 22px; background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim); }
+.sh > .sh-tile { margin-top: 14px; }
+/* inside a tile a heading is a small label, not a title */
+.sh .sh-tile h2, .sh-worn em { margin: 0; font: 600 12px/1.2 var(--sans); font-stretch: 112%; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.sh .sh-tile h2 small { margin-left: 8px; font-size: inherit; font-weight: inherit; letter-spacing: 0.04em; color: var(--line); }
+.sh .sh-tile > p { font-size: 14px; }
+
+/* ---------- the avatar being worn: nothing around it but room ---------- */
+.sh-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4vw, 56px); margin-top: clamp(20px, 4vw, 44px); }
+.sh-stand { min-width: 0; }
+/* pan-y: a finger dragged sideways turns the figure, and one dragged up or down still scrolls the page */
+.sh-figure { display: block; width: 100%; height: clamp(300px, 36vw, 440px); cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity 0.5s; }
+.sh-figure:active { cursor: grabbing; }
+.sh-figure.live, .sh-machine.live { opacity: 1; }
+.sh-stand .sh-pet { width: min(100%, 320px); margin: 0 auto; }
+.sh .sh-worn h2 { margin-top: 10px; font-size: clamp(44px, 8vw, 104px); }
+.sh .sh-worn p { font-size: 18px; color: var(--line); }
+.sh .sh-worn .sh-hint { margin-top: 18px; max-width: 40ch; font-size: 14px; color: var(--dim); }
+
+/* ---------- the nine ---------- */
+.sh .sh-avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.sh-avatars .sh-tile { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 2px 14px; align-items: start; padding: 14px 18px 16px 12px; cursor: pointer; transition: translate 0.2s; }
+.sh-avatars .sh-tile:hover { translate: 0 -3px; }
+.sh-avatars .sh-tile.on { box-shadow: inset 0 0 0 1.5px var(--accent), 0 18px 34px -22px rgba(0, 0, 0, 0.65); }
+.sh-pose { grid-row: 1 / -1; align-self: center; }
+.sh-avatars b { margin-top: 6px; font-size: 17px; }
+.sh-avatars span { color: color-mix(in srgb, var(--line) 76%, transparent); font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+.sh-avatars button { justify-self: start; margin-top: 10px; }
+
+/* ---------- the machine, what it dropped, and the unlocks ---------- */
+.sh-floor { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-top: 64px; }
+.sh-booth { display: flex; flex-direction: column; align-items: center; }
+.sh .sh-booth h2 { align-self: flex-start; }
+.sh-machine { display: block; width: 100%; height: 400px; opacity: 0; transition: opacity 0.5s; }
+.sh button.sh-go { margin-top: 12px; padding: 13px 22px; border-color: var(--accent); background: var(--accent); color: var(--ink); font-size: 15px; font-weight: 700; }
 .sh button.sh-go:disabled { background: none; color: var(--line); }
-.sh p.sh-short { margin: 0; text-align: center; font-size: 14px; }
-.sh .sh-card { display: flex; flex-direction: column; gap: 8px; max-width: none; margin: 0; padding: 16px; border-radius: 14px; animation: sh-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.sh-card header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-.sh-card h3 { margin: 0; font-size: 22px; font-weight: 600; font-stretch: 112%; line-height: 1; text-transform: uppercase; text-wrap: balance; }
-.sh .sh-card p { margin: 0; max-width: none; color: inherit; font-size: 14px; }
-.sh-card footer { padding-top: 8px; border-top: 1px dotted currentColor; font-size: 13px; font-weight: 600; }
-.sh .sh-card.common { background: var(--paper); color: var(--ink); }
-.sh .sh-card.common p { color: var(--note); }
-.sh .sh-card.rare { border: 2px solid var(--accent); background: var(--deep); color: var(--line); }
-.sh .sh-card.rest { border: 1px dashed var(--edge); color: var(--dim); font-size: 14px; animation: none; }
-.sh-glyph { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid currentColor; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.sh p.sh-short { margin: 10px 0 0; text-align: center; font-size: 14px; }
+.sh-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* what it dropped: a card that swings round into place */
+.sh-drop { display: grid; min-height: 190px; perspective: 900px; }
+.sh-side > .sh-tile { flex: 1; }
+.sh .sh-card { display: flex; flex-direction: column; gap: 8px; max-width: none; margin: 0; padding: 20px; border-radius: 22px; background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--rim); color: var(--line); animation: sh-land 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.sh-card header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.sh-card h3 { margin: 0; font-size: 26px; font-weight: 600; font-stretch: 112%; line-height: 1.05; text-transform: uppercase; text-wrap: balance; }
+.sh .sh-card p { margin: 0; max-width: none; font-size: 15px; }
+.sh-card footer { margin-top: auto; font-size: 14px; color: var(--dim); }
+.sh .sh-card.rare { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 40px -8px var(--accent); }
+.sh-card.rare header, .sh-card.rare footer { color: var(--accent); }
+.sh-card.rare .sh-glyph { border-color: var(--accent); background: var(--accent); color: var(--ink); }
+.sh .sh-card.rest { justify-content: center; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: var(--dim); font-size: 15px; animation: none; }
+.sh-glyph { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--edge); border-radius: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--line); }
+@keyframes sh-land { from { opacity: 0; transform: rotateY(-70deg) translateX(-30px) scale(0.94); } }
 
-.sh-rows { border-top: 1px solid var(--edge); }
-.sh-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--edge); }
+.sh .sh-rows { display: grid; gap: 14px; margin-top: 14px; }
+.sh-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; }
 .sh-rows b { font-size: 17px; }
-.sh-rows li > span { grid-column: 1; color: var(--dim); font-size: 14px; }
-.sh-rows button, .sh-rows em, .sh-rows .sh-play, .sh-rows li > .sh-swatches { grid-column: 2; grid-row: 1 / span 2; }
-.sh-rows em { font-style: normal; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.sh-rows li > span { grid-column: 1; color: color-mix(in srgb, var(--line) 76%, transparent); font-size: 14px; }
+.sh-rows button, .sh-rows .sh-play, .sh-rows li > .sh-swatches { grid-column: 2; grid-row: 1 / span 2; }
 .sh-swatches { display: flex; gap: 8px; }
 .sh button.sh-swatch { width: 30px; height: 30px; padding: 0; border: 2px solid var(--bg); outline: 1px solid var(--edge); }
 .sh button.sh-swatch.purple { background: #a24dff; }
@@ -103,26 +105,59 @@
 .sh button.sh-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } /* the rules above would otherwise hide the focus ring */
 /* The entrance only plays where the home page's 3D runs (the boot script marks that with .live), so a visitor with
    reduced motion or no graphics card is not offered the replay, or the coins for watching it. */
-html:not(.live) .sh-rows [data-needs="entrance"] { display: none; }
+html:not(.live) .sh [data-needs="entrance"] { display: none; }
 
-/* ---------- the shelf ---------- */
-.sh .sh-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.sh-shelf li { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 104px; padding: 12px; border: 1px dashed var(--edge); border-radius: 12px; color: var(--dim); font-size: 13px; }
-.sh-shelf li.found { border: 1px solid var(--line); color: var(--line); }
-.sh-shelf .top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
-.sh-shelf b { font-size: 16px; line-height: 1.15; }
-.sh-shelf i { font-style: normal; color: var(--dim); }
+/* ---------- the shelf: capsules standing on a ledge of glass. Each slot carries its own piece of the ledge, and they join ---------- */
+.sh .sh-shelf { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: 20px; }
+.sh-shelf li { display: grid; justify-items: center; align-content: start; min-width: 0; text-align: center; }
+.sh-cap { display: grid; place-items: center; width: 54px; height: 54px; border: 1.5px dashed rgba(255, 255, 255, 0.28); border-radius: 50%; font: 600 16px/1 var(--sans); font-style: normal; color: var(--dim); }
+.sh-shelf li::after { content: ""; grid-row: 2; justify-self: stretch; height: 9px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1)); box-shadow: 0 10px 14px -6px rgba(0, 0, 0, 0.55); }
+.sh-shelf li:first-child::after { border-radius: 5px 0 0 5px; }
+.sh-shelf li:last-child::after { border-radius: 0 5px 5px 0; }
+.sh-shelf span { grid-row: 3; margin-top: 12px; font: 600 11px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.sh-shelf b { grid-row: 4; margin-top: 4px; padding: 0 6px; font-size: 13px; font-weight: 400; line-height: 1.3; color: var(--dim); text-wrap: balance; }
+/* a capsule that has been pulled: pale lid, base in the page colour, a glint. It drops onto the ledge */
+.sh-shelf .found .sh-cap { border: 0; color: var(--ink); background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9) 0 7%, transparent 9%), linear-gradient(var(--line) 0 50%, var(--accent) 50%); box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.22), 0 6px 14px -4px color-mix(in srgb, var(--accent) 70%, transparent); animation: sh-drop 0.6s cubic-bezier(0.3, 0, 0.4, 1); }
+.sh-shelf .found b { color: var(--line); font-weight: 600; }
+@keyframes sh-drop { 0% { transform: translateY(-46px); opacity: 0; } 55% { transform: translateY(0); opacity: 1; } 72% { transform: translateY(-9px); } 100% { transform: none; } }
+
+/* ---------- earning coins ---------- */
+.sh .sh-earn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.sh-earn li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.sh-earn b { font-size: 15px; }
+.sh-earn span { grid-column: 1; color: var(--dim); font-size: 13px; }
+.sh-earn em { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font-size: 14px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-earn .done { background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.sh-earn .done b, .sh-earn .done em { color: var(--dim); font-weight: 400; }
 
 .sh-note { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); z-index: 25; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 600; }
 .sh-note:empty { opacity: 0; pointer-events: none; }
 
+@media (max-width: 980px) {
+  .sh .sh-avatars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh .sh-earn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 820px) {
-  .sh-wardrobe, .sh-floor { grid-template-columns: minmax(0, 1fr); }
-  .sh-case { --thick: 10px; --round: 18px; --bevel: 9px; --pad: 8px; } /* a narrow bevel: the bays are tight, and a wide one smears the avatars */
-  .sh-tag { padding: 0 2px; }
-  .sh-all .sh-tag span { display: none; }
-  .sh-all .sh-tag button { padding: 8px 10px; font-size: 12px; }
-  .sh .sh-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-hero, .sh-floor { grid-template-columns: minmax(0, 1fr); }
+  .sh-hero { gap: 0; text-align: center; }
+  .sh .sh-worn p { margin-inline: auto; }
+  .sh-figure { height: 300px; }
+  /* three across, each one upright: the avatar, its name, its button */
+  .sh .sh-avatars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sh-avatars .sh-tile { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; justify-items: center; gap: 4px; padding: 8px 6px 12px; border-radius: 16px; text-align: center; }
+  .sh-pose { grid-row: auto; width: min(100%, 84px); }
+  .sh-avatars b { margin-top: 0; font-size: 14px; }
+  .sh-avatars span { display: none; }
+  .sh-avatars button { justify-self: center; margin-top: 4px; padding: 8px 10px; font-size: 12px; }
+  .sh-tile { padding: 16px; }
+  .sh-machine { height: 340px; }
+  .sh .sh-shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
+  .sh-shelf li:nth-child(4)::after { border-radius: 0 5px 5px 0; }
+  .sh-shelf li:nth-child(5)::after { border-radius: 5px 0 0 5px; }
+  .sh .sh-earn { grid-template-columns: minmax(0, 1fr); }
   .sh-pity { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .sh-card, .sh-machine * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .sh-card, .sh-cap { animation: none !important; }
+  .sh-figure, .sh-machine, .sh-avatars .sh-tile { transition: none; }
+}

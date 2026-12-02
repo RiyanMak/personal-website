@@ -38,7 +38,7 @@ export default async function Home() {
         <Contact />
       </main>
       <Earner />
-      <Companion home />
+      <Companion home listening={listening} />
     </>
   )
 }
