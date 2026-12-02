@@ -36,7 +36,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
   const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
   // not stops, but the reader can be looking at one when the layout changes: Awards and the photo rows
-  let blocks = $$('#awards, .shots').map(el => ({ el, top: 0, len: 1 }))
+  let blocks = $$('#awards, .shots, #music').map(el => ({ el, top: 0, len: 1 }))
   const hub = createHub()
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null

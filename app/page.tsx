@@ -4,17 +4,21 @@ import Contact from './components/schematic/Contact'
 import Deck from './components/schematic/Deck'
 import Entrance from './components/schematic/Entrance'
 import Hero from './components/schematic/Hero'
+import Music from './components/schematic/Music'
 import { PhotoRow } from './components/schematic/Photo'
 import StageLoader from './components/schematic/StageLoader'
 import Stop from './components/schematic/Stop'
 import TopBar from './components/schematic/TopBar'
+import { getListening } from '@/lib/music/server'
 import { ROWS, STOPS } from '@/lib/schematic/content'
 import './schematic.css'
 
-export default function Home() {
+export default async function Home() {
+  // rendered with the listening of the moment (kept 60 s), so the music is in the HTML and nothing shifts on load
+  const listening = await getListening()
   return (
     <>
-      <TopBar />
+      <TopBar listening={listening} />
       <Entrance />
       <StageLoader />
       <main>
@@ -28,6 +32,7 @@ export default function Home() {
             {stop.id === 'leading' && <Awards />}
           </Fragment>
         ))}
+        {listening && <Music initial={listening} />}
         <Contact />
       </main>
     </>
