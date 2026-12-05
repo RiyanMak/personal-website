@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import Awards from './components/schematic/Awards'
+import CarveStage from './components/schematic/CarveStage'
 import Contact from './components/schematic/Contact'
 import Deck from './components/schematic/Deck'
 import Entrance from './components/schematic/Entrance'
@@ -35,7 +36,11 @@ export default async function Home() {
           </Fragment>
         ))}
         {listening && <Music initial={listening} />}
-        <Contact />
+        {/* The ending: the contact block waits under a wall of words that Hollow Purple carves open. */}
+        <div className="ending">
+          <CarveStage />
+          <Contact />
+        </div>
       </main>
       <Earner />
       <Companion home listening={listening} />

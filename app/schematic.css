@@ -200,6 +200,25 @@ html:not(.live) .agents li { color: var(--line); }
 .webring a { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .webring svg { width: 16px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 
+/* ---------- the ending: the contact block waits under a wall of words, and Hollow Purple carves it open ---------- */
+/* The wall stays pinned for 3.5 screens with the block pinned under it, so the page ends on the block filling the screen
+   (lib/schematic/carve.ts). Only where the block fits on one screen; with reduced motion, without WebGL, or when the
+   wall cannot run (.flat), the page ends on the block as it always did. A phone's toolbar changes the screen's height
+   without a new layout: the wall is as tall as the screen at its largest, the block fits the screen at its smallest,
+   and the accent behind them fills the difference. */
+.carve { display: none; }
+@media (min-height: 520px) {
+  html.live .ending:not(.flat) { display: flex; flex-direction: column; min-height: calc(var(--vh, 100vh) * 4.5); background: var(--accent); }
+  html.live .ending:not(.flat) .carve { display: block; position: sticky; top: 0; z-index: 3; height: var(--vh, 100vh); height: 100lvh; pointer-events: none; }
+  html.live .ending:not(.flat) .contact { position: sticky; bottom: 0; margin-top: auto; min-height: var(--vh, 100vh); min-height: 100svh; }
+}
+.carve canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease-out; }
+.ending.drawn .carve canvas { opacity: 1; }
+/* its name, for a moment, beside Purple as it is made (carve.ts puts it there) */
+.carve-tag { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; opacity: 0; transition: opacity 0.25s; will-change: transform; }
+.carve-tag.on { opacity: 1; }
+.carve-tag span { margin-right: 5px; font: 400 16px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; letter-spacing: 0; vertical-align: -1px; }
+
 @media (max-width: 720px) {
   .mark .full, .bar nav .wide { display: none; }
   .mark .short { display: inline; }

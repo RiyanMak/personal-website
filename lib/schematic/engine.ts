@@ -2,7 +2,7 @@
 // Ported from the frame function in design/prototypes/schematic.html. Scrolling itself belongs to Lenis.
 
 import { createCards } from './cards'
-import { $, $$, docTop } from './dom'
+import { $, $$, contactY, docTop } from './dom'
 import { createEntrance } from './entrance'
 import { HUB_D, HUB_R, createHub } from './hub'
 import { RAD, clamp, discard, eInOut, eOut, flush, lerp, seg, setCam, setLight, setLive, setTorch, setViewport, sm } from './kit'
@@ -34,9 +34,9 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
   discard()
   const root = document.documentElement
   const name = $('#name'), lines = $$('.ln > span'), heroFoot = $('#hero-foot'), hubTagBox = $('#hub-tags')
-  const deckSec = $('#skills'), contact = $('#contact'), bar = $('.bar')
-  // not stops, but the reader can be looking at one when the layout changes: Awards and the photo rows
-  let blocks = $$('#awards, .shots, #music').map(el => ({ el, top: 0, len: 1 }))
+  const deckSec = $('#skills'), bar = $('.bar')
+  // not stops, but the reader can be looking at one when the layout changes: Awards, the photo rows, the ending
+  let blocks = $$('#awards, .shots, #music, .ending').map(el => ({ el, top: 0, len: 1 }))
   const hub = createHub()
   // the card moves exist only when motion is allowed; otherwise CSS lays the cards out face up
   const cards = motion ? createCards(deckSec) : null
@@ -93,13 +93,21 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     dTop = docTop(deckSec)
     dLen = Math.max(1, deckSec.offsetHeight - H)
     dBot = dTop + deckSec.offsetHeight
-    kTop = docTop(contact)
-    blocks = blocks.map(({ el }) => ({ el, top: docTop(el), len: Math.max(1, el.offsetHeight) }))
+    measureEnd()
     cards?.layout(W, H, phone, dLen)
     Object.assign(view, { W, H, phone, par, mouse })
     stops.measure(H, phone)
     measured = true
   }
+
+  // Where the last blocks are, and where the page stops for Contact. They move without the screen changing size: the
+  // music block grows as Last.fm answers, the ending can give up its wall (CarveStage.tsx), and a toolbar moves the end.
+  function measureEnd() {
+    kTop = contactY()
+    blocks = blocks.map(({ el }) => ({ el, top: docTop(el), len: Math.max(1, el.offsetHeight) }))
+  }
+  const grown = new ResizeObserver(() => { if (measured) measureEnd() })
+  grown.observe($('main'))
 
   function remember(y: number, p: number) {
     if (!settledLayout()) return
@@ -236,7 +244,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     measure: firstMeasure,
     resize() {
       if (!measured) { firstMeasure(); return }
-      if (settledLayout()) return
+      if (settledLayout()) { measureEnd(); return }
       const place = reading
       measure()
       if (place) restore(place)
@@ -244,6 +252,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     },
     positionOf(id) {
       if (id === 'top') return 0
+      if (id === 'contact') return contactY() // the block waits under the wall, which is open there
       const stop = stops.list.find(s => s.def.id === id)
       if (stop && motion) return stop.top + stop.len * 0.03
       const el = document.getElementById(id)
@@ -251,6 +260,7 @@ export function createEngine(renderer: Renderer, { reduce, fine }: EngineOptions
     },
     destroy() {
       alive = false
+      grown.disconnect()
       entrance?.destroy()
       window.clearTimeout(settleTimer)
       window.removeEventListener('pointermove', onMove)

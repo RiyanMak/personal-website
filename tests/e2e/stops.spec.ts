@@ -18,12 +18,17 @@ test('CareRelay plays: caption, legend, labels and drawing follow the scroll', a
 test('the top bar turns to ink only when the contact block is under it', async ({ page }) => {
   await page.goto('/')
   await stageReady(page)
-  // on a normal window the block is shorter than the screen and never reaches the bar
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  // on a normal window the block waits under the wall at the end of the page, and fills the screen once that is open
+  await page.evaluate(() => {
+    const ending = document.querySelector<HTMLElement>('.ending')!
+    scrollTo(0, ending.getBoundingClientRect().top + scrollY + 0.6 * (ending.offsetHeight - innerHeight))
+  })
   await page.waitForTimeout(500)
   await expect(page.locator('.bar')).not.toHaveClass(/\bink\b/)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('.bar')).toHaveClass(/\bink\b/)
 
-  await page.setViewportSize({ width: 1440, height: 240 }) // shorter than the block itself
+  await page.setViewportSize({ width: 1440, height: 240 }) // shorter than the block itself: no wall, and it reaches the bar
   await page.waitForTimeout(500)
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await expect(page.locator('.bar')).toHaveClass(/\bink\b/)
