@@ -30,7 +30,7 @@ test('the badge leaves the bar once the first project reaches it, and comes back
 
 test('"On repeat" sits after Off duty and before Contact, with the plays and the top artists', async ({ page }) => {
   await page.goto('/')
-  const order = await page.locator('main > section').evaluateAll(all => all.map(s => s.id))
+  const order = await page.locator('main > section, main > .ending > section').evaluateAll(all => all.map(s => s.id))
   expect(order.indexOf('music')).toBe(order.indexOf('contact') - 1)
   expect(order.indexOf('music')).toBeGreaterThan(order.indexOf('offduty'))
   const music = page.locator('#music')

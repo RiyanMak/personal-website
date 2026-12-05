@@ -22,7 +22,11 @@ export function watchErrors(page: Page) {
 export const stageReady = (page: Page) => page.waitForFunction(() => window.__sch?.ready === true, null, { timeout: 15_000 })
 
 /** The colours in a patch of the screen, most common first, as [r, g, b]. */
-export async function patchColours(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+export const patchColours = async (page: Page, clip: { x: number; y: number; width: number; height: number }) =>
+  (await patchCounts(page, clip)).map(([rgb]) => rgb)
+
+/** The colours in a patch of the screen with how many pixels have each, most common first, as [[r, g, b], count]. */
+export async function patchCounts(page: Page, clip: { x: number; y: number; width: number; height: number }) {
   const png = (await page.screenshot({ clip })).toString('base64')
   return page.evaluate(async data => {
     const img = new Image()
@@ -39,6 +43,6 @@ export async function patchColours(page: Page, clip: { x: number; y: number; wid
       const key = `${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`
       counts.set(key, (counts.get(key) ?? 0) + 1)
     }
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([key]) => key.split(',').map(Number))
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([key, n]): [number[], number] => [key.split(',').map(Number), n])
   }, png)
 }
