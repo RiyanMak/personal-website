@@ -30,7 +30,7 @@ test.describe('without JavaScript', () => {
       for (const step of stop.steps) await expect(page.locator(`#${stop.id} .steps`)).toContainText(step)
     }
     await expect(page.locator('#mail')).toHaveText('riyanmak123@gmail.com')
-    for (const href of ['/resume.pdf', '/projects', 'https://github.com/RiyanMak', 'https://www.linkedin.com/in/riyan-maknojia/'])
+    for (const href of ['/resume.pdf', 'https://github.com/RiyanMak', 'https://www.linkedin.com/in/riyan-maknojia/'])
       expect(await page.locator(`a[href="${href}"]`).count(), href).toBeGreaterThan(0)
   })
 

@@ -1,5 +1,5 @@
 // One frame of the page: where the scroll is, what colour the background is, and what gets drawn.
-// Ported from the frame function in design/prototypes/schematic.html. Scrolling itself belongs to Lenis.
+// Ported from the frame function in design/prototypes/schematic.html (in git history). Scrolling itself belongs to Lenis.
 
 import { createCards } from './cards'
 import { $, $$, contactY, docTop } from './dom'

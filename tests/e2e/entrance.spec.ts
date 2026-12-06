@@ -85,7 +85,7 @@ test('skipping with the space bar leaves the reader at the top, and the key then
 })
 
 test('another page does not use up the entrance', async ({ page }) => {
-  await page.goto('/projects')
+  await page.goto('/shop')
   await arrive(page)
   await expect(html(page)).toHaveClass(ENTERING)
 })

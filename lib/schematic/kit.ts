@@ -1,4 +1,4 @@
-// The drawing kit of The Schematic, ported from design/prototypes/schematic.html: a hand-written pinhole camera and the
+// The drawing kit of The Schematic, ported from design/prototypes/schematic.html (in git history): a hand-written pinhole camera and the
 // calls the scenes draw with. No DOM and no three.js here. Calls collect 2D primitives in CSS pixels; flush() hands
 // them to a Sink. Buffers are reused every frame on purpose: allocating per frame would drop frames.
 

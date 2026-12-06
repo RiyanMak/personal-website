@@ -1,4 +1,4 @@
-/* The Schematic. Ported from design/prototypes/schematic.html: one fixed canvas draws every background and line model,
+/* The Schematic. Ported from design/prototypes/schematic.html (in git history): one fixed canvas draws every background and line model,
    and the HTML scrolls over it with no backgrounds of its own, except the contact block at the end. */
 
 /* Browser defaults the design relies on, which Tailwind's reset removes. */
