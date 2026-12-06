@@ -20,7 +20,7 @@ const LINES: Record<string, string> = {
 /** Avatar id → place → the line only that avatar has for it. */
 const OWN: Record<string, Record<string, string>> = {
   byte: { headai: 'Several models, one answer. My kind of people.' },
-  matcha: { offduty: 'Matcha photos ahead. This stop is mine.' },
+  matcha: { offduty: 'Matcha is on this one. This stop is mine.' },
   onigiri: { offduty: 'Food is on this one. I checked.' },
   boombox: { offduty: 'Music is on this one. Turn it up.' },
   ember: { ares: 'A fire drill? I am the fire.' },
