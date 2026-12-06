@@ -5,6 +5,7 @@
 
 import { did } from './dom'
 import { COMMON, program, texture } from './gl'
+import { clamp } from './kit'
 import { linger } from './linger'
 
 // the wake: the light there was, carried a little by a slow swirl, plus a stroke where the cursor has just been
@@ -111,8 +112,6 @@ export interface Awards {
   show(visible: boolean): void
   destroy(): void
 }
-
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
 /** The word, painted once per size: red is the letters, green their outline. Returns where the eyes go. */
 function paintWord(canvas: HTMLCanvasElement) {
