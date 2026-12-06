@@ -90,11 +90,6 @@ export const ROWS: Partial<Record<StopId, Shot[]>> = {
   leading: [
     { file: 'riverhacks', width: 1800, height: 1350, alt: 'A large group posing together indoors in front of a wall of wooden silhouettes.', caption: 'RiverHacks: my team, our MLH coach, the judges, faculty and campus staff, and the volunteers who made it happen.' },
   ],
-  offduty: [
-    { file: 'matcha-trung-nguyen', width: 1050, height: 1400, alt: 'An iced matcha topped with a slice of cake and a Biscoff biscuit.', caption: 'Trung Nguyen Energy Café' },
-    { file: 'matcha-pair', width: 1050, height: 1400, alt: 'Two layered iced matcha drinks on a wooden table.', caption: 'Roche Coffee' },
-    { file: 'matcha-kilo', width: 1050, height: 1400, alt: 'An iced matcha with a cream top and an orange paper band.', caption: 'Kilo Coffee, Dallas' },
-  ],
 }
 
 export const STOPS: StopCopy[] = [

@@ -12,7 +12,7 @@ import { clamp, eInOut, seg, sm } from './kit'
  * Where on the way through the wall (0 to 1) Purple is made, and where it starts to take the screen; how many seconds a
  * cut stays open, and until its glow has gone. How long the wall is, in screens, is set in app/schematic.css.
  */
-export const CARVE = { make: 0.1, end: 0.86, hold: 3.2, life: 5.4 }
+export const CARVE = { make: 0.1, end: 0.6, hold: 3.2, life: 5.4 }
 
 export interface Orb { x: number; y: number; r: number }
 
