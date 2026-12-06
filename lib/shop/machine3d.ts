@@ -1,6 +1,6 @@
 // The capsule machine as a 3D scene (three.js): a glass globe of loose capsules on a body with a crank and a chute.
 // The capsules are simulated (gravity, the globe's wall, each other). A turn stirs them, then one rolls out of the
-// chute and opens. Tried first in design/prototypes/shop-glass/machine.ts.
+// chute and opens. Tried first in the shop-glass preview (in git history).
 import * as THREE from 'three'
 import { calm, ease, glass, mix, pageColours, stage } from './scene3d'
 

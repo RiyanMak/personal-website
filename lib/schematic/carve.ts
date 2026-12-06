@@ -1,8 +1,8 @@
 // The ending: a wall of the four card titles over the contact block. Blue and Red circle the cursor and meet in Hollow
 // Purple, a hole that then carves through the wall wherever the cursor goes; a cut closes a few seconds later, and at
 // the end of the page the hole takes the whole screen. One shader pass on a canvas of its own, see-through where it is
-// open, so what shows through is the real contact block with its text and links. Riyan picked it from the three in
-// design/prototypes/hollow-purple. Loaded and run only while the ending is near (app/components/schematic/CarveStage.tsx).
+// open, so what shows through is the real contact block with its text and links. Riyan picked it from three
+// previews (hollow-purple, in git history). Loaded and run only while the ending is near (app/components/schematic/CarveStage.tsx).
 
 import { CARDS } from './content'
 import { COMMON, program, texture } from './gl'

@@ -1,5 +1,5 @@
 // Draws one avatar on a canvas, turned by yaw and pitch, with no perspective: the balls behind the body, the body's
-// sides, its near face, then the balls in front. Ported from design/prototypes/capsule-shop-liquid.html.
+// sides, its near face, then the balls in front. Ported from the capsule-shop-liquid prototype (in git history).
 import { SIZE, cellKey, type Block, type Model } from './avatars'
 
 const VIEW = 24 // cells of the grid the canvas shows, with a cell of floor under the feet: the empty rim is cropped

@@ -1,7 +1,7 @@
 'use client'
 
 // The shop page (/shop). Nothing is for sale: coins come from exploring the home page, and buy avatars, changes to the
-// site and turns of the capsule machine. Its look was tried first in design/prototypes/shop-glass/.
+// site and turns of the capsule machine. Its look was tried first in a preview (shop-glass, in git history).
 import { useEffect, useState } from 'react'
 import { ENTRANCE_SEEN } from '@/lib/schematic/content'
 import { ACCENTS, MUSIC_TASK, PICKS, PITY, TASKS, UNLOCKS, type Accent, type Item } from '@/lib/shop/catalog'

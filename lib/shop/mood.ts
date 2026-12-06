@@ -1,5 +1,5 @@
 // What the page tells the avatar in the corner, and what each avatar does about it. Nothing here touches the browser,
-// so the unit tests can run it. The traits are Claude's picks, shown to Riyan in design/prototypes/avatar-reactions/.
+// so the unit tests can run it. The traits are Claude's picks, shown to Riyan in the avatar-reactions preview (in git history).
 
 export interface Mood {
   /** The stop or section the reader has settled on, by its id on the page, or '' for none. */
