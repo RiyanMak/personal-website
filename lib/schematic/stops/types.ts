@@ -1,5 +1,5 @@
 // The contract one stop's scene meets. Its text lives in ../content.ts; this is only its drawing.
-// design/prototypes/schematic/SCENE_RULES.md describes the space, the visual language and the drawing calls.
+// The prototype's design/prototypes/schematic/SCENE_RULES.md (in git history) describes the space, the visual language and the drawing calls.
 
 import type { StopId } from '../content'
 import type { Vec3 } from '../kit'

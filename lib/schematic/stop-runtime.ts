@@ -1,5 +1,5 @@
 // Plays the stops: each is a pinned block of server-rendered text with one scene drawn behind it. The scroll position
-// inside a stop drives the scene, its captions, legend and labels. Ported from design/prototypes/schematic.html.
+// inside a stop drives the scene, its captions, legend and labels. Ported from design/prototypes/schematic.html (in git history).
 
 import { $, $$, docTop, place } from './dom'
 import { RAD, clamp, discard, dot, far, flush, light, project, seg, setCam, setLight, setTorch, sm } from './kit'

@@ -1,6 +1,6 @@
 declare module "*.css"
 
-// Read-only handle the home page's 3D stage exposes, for the tests and the side-by-side comparison with the prototype.
+// Read-only handle the home page's 3D stage exposes, for the tests.
 interface SchematicDebug {
   ready: boolean
   stops: string[]

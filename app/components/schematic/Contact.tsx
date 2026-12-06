@@ -12,8 +12,6 @@ export default function Contact() {
           <a href={SITE.github} target="_blank" rel="noopener">GitHub</a>
           <a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a>
           <a href={SITE.resume} target="_blank" rel="noopener">Résumé</a>
-          {/* A plain link on purpose: a full page load keeps this page's global styles off the old pages. */}
-          <a href={SITE.projects}>All projects</a>
         </p>
       </div>
       {/* The webring: the arrows go to the sites before and after this one, the emblem to the ring itself. */}

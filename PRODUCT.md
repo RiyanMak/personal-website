@@ -60,7 +60,7 @@ Binding, from the brief:
 
 Working assumptions, not yet confirmed by Riyan:
 - Targets: fast lane 10 seconds, loading moment under 2 seconds, Lighthouse mobile performance at least 80, initial JavaScript at most 150 kB gzipped.
-- URLs that keep resolving: `/`, `/projects`, `/skills`, `/resume.pdf`, `/sitemap.xml`, `/robots.txt`.
+- URLs that keep resolving: `/`, `/resume.pdf`, `/sitemap.xml`, `/robots.txt`. `/projects` and `/skills` redirect to `/`; their pages were removed on 6 December.
 
 ## Brand Commitments
 
@@ -88,7 +88,7 @@ Working assumptions, not yet confirmed by Riyan:
 - Résumé: `public/resume.pdf`, last updated June 2026.
 - Projects with public repositories: BSG, YOLO, HerHope, HeadAI. NeuroCam appears on the résumé and as an achievement, with no repository link on the site.
 - Two photographs in `public/` (a research poster session and a class presentation), unused by any page. Both show other people. **Open:** permission to use them.
-- Fuller project write-ups in the uncommitted `app/projects/data.ts`. **Open:** which version of the write-ups is canonical.
+- Fuller project write-ups were in `app/projects/data.ts` until Riyan had them deleted on 6 December, so the home page's are the only ones left.
 - CareRelay, the work behind "AI Agents" in the role line. Repository `RiyanMak/AWSAgenticHackathon`, built 2026-10-23 for the AWS Austin Agentic AI Hackathon, Track 1 (Caregivers Challenge). Its README describes it as "a multi-agent navigator that turns a patient's lab PDF, X-ray, medical history and insurance card into a plain-language summary, budget-friendly wellness options to use while waiting, and in-network specialist follow-ups for both the expected and the incidental findings." Seven agents (Lab, Radiology, History, Summarize, Wellness, Insurance, Scheduling) on Amazon Bedrock, AgentCore and Strands Agents. It is a prototype on synthetic data, not a clinical system. Riyan's commits cover the research docs, the History Agent, the AWS infrastructure and the patient-portal demo. Result, per Riyan: first place overall. Credit the team, briefly, and lead with what CareRelay is and why it is a strong multi-agent system. Not yet on the résumé.
 - Ares, a second AI-agent project, which Riyan says won second overall at HackUTD. Its README calls it "a fire drill for AI agent containment": "Ares baits a real agent inside a sealed copy of its environment, pulls the kill switch when the bait is touched, and reports whether the boundary held and how fast the agent was stopped." Built 7 to 8 November 2026 by five commit authors. Source: the README of the local project at `~/projects/hackutd2026`, because the Devpost page (https://devpost.com/software/ares-crynpk) blocks automated reads. **Open:** Riyan's own part in it, and which link to show.
 - Riyan's ruling of 2026-11-29: no single project is the centre of the site. CareRelay and Ares both appear as projects.

@@ -1,4 +1,4 @@
-// Every word on the home page. Copied from the approved prototype in design/prototypes/. Server components render it, so it reads without 3D.
+// Every word on the home page. Copied from the approved prototype, design/prototypes/schematic.html (in git history). Server components render it, so it reads without 3D.
 
 export type StopId = 'carerelay' | 'ares' | 'bsg' | 'headai' | 'yolo' | 'leading' | 'offduty'
 
@@ -23,7 +23,6 @@ export const SITE = {
   // The UT Dallas CS webring (github.com/ryanpolasky/utdring). What follows the # must match the site listed there.
   webring: 'https://ecs.utdring.com/#riyanmaknojia.com',
   resume: '/resume.pdf',
-  projects: '/projects',
   shop: '/shop',
   roleLead: 'CS student at UT Dallas,',
   roleRest: 'building across AI Agents, Full Stack and Architecting Solutions.',
