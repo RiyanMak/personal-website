@@ -1,6 +1,6 @@
 # Portfolio revamp: progress
 
-Last updated: 1 December 2026, when the shop and the music were merged to `main`.
+Last updated: 5 December 2026, when the Hollow Purple ending went up as pull request 6.
 
 To resume, open Claude Code in this repo and say: **"Read PROGRESS.md and continue from 'What to do next'."**
 
@@ -78,8 +78,9 @@ One early Lighthouse run scored 51 and could not be reproduced. **Not checked:**
 
 ## Where we are
 
-- **The ending, built 4 December on `entrances`, not committed, waiting for Riyan's verdict.** Riyan picked the second of the three Hollow Purple previews (https://claude.ai/artifact/1Ea3Wc1DWhaGAXHPY8bgU2): "I like number 2 lets make the animation our ending of the website".
+- **The ending, built 4 December on `entrances`, in pull request 6, not merged.** Riyan picked the second of the three Hollow Purple previews (https://claude.ai/artifact/1Ea3Wc1DWhaGAXHPY8bgU2): "I like number 2 lets make the animation our ending of the website". On 5 December Riyan asked for it to be pushed ("can you push the code for the hollow purple effect that I added last night"); tests, type check, lint and a production build passed first.
   - **What a visitor gets:** after "On repeat", a wall of the four card titles stays pinned for 3.5 screens over the contact block, which waits pinned underneath. Blue and Red circle the cursor and merge into Hollow Purple with a flash and its name; the cursor then cuts through the wall to the real contact block, its text and links, and a cut closes again after about 3 seconds. At the end the hole fills the screen and the page ends on the contact block. On a touch screen the hole sits mid-screen and scrolling does the cutting.
+  - **Slower opening (5 December):** Riyan found the cuts "scratchy" and was shown a clean edge, a window-only hole and a hole that opens by itself (https://claude.ai/artifact/J21MorgRRyMejCKvv1oTmq), then kept the look as it is: "I like the current one more than all of these you created", "yes just make the opening slower". The hole now starts to widen 60% of the way through the wall instead of 86% (`CARVE.end` in `carve.ts`), so the opening gets about 2.9 times the scroll and the carving stops there.
   - **Where the code is:** `lib/schematic/carve.ts` (the choreography, `shot()`, and one shader pass on its own canvas), `app/components/schematic/CarveStage.tsx` (loads it as the ending comes near; the fallback, the keyboard and the `#contact` link), the `.ending` wrapper in `app/page.tsx` and its rules in `app/schematic.css`, and `contactY()` in `lib/schematic/dom.ts`, which the top bar's ink switch and the Contact link now use. `lib/schematic/gl.ts` holds the WebGL helpers `awards.ts` and `carve.ts` share. The preview's source is `design/prototypes/hollow-purple/` (untracked).
   - **Claude's calls, for Riyan to overrule:**
     - 3.5 screens long; the preview had 4.5.
