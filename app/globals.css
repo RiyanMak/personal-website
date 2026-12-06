@@ -26,10 +26,6 @@ body:has(.terminal-page) {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hide scrollbar inside scroll container */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
 /* Terminal syntax colors */
 .t-prompt   { color: var(--green); }
 .t-cmd      { color: var(--cyan); }
